@@ -1,9 +1,13 @@
 {
-  "code": 10,
-  "name": "1.4.4",
+  "code": 11,
+  "name": "1.4.5",
   "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
-  "notes": "Low-poly ape with a flat round face and three-fingered hands",
+  "notes": "New painted monkey face: pale fur, big dark eyes and a soft muzzle",
   "history": [
+    {
+      "name": "1.4.5",
+      "notes": "New painted monkey face: pale fur, big dark eyes and a soft muzzle"
+    },
     {
       "name": "1.4.4",
       "notes": "Low-poly ape with a flat round face and three-fingered hands"

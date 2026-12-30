@@ -4,14 +4,14 @@ part "Head" {
   color "#7a4a2c"
   made by print
   // Faceted head with a flat front for the face
-  sketch head_0 on xy(75 mm) { outline = polygon([[3.6 mm, -6 mm], [6 mm, -2.7 mm], [6 mm, 3.25 mm], [3.3 mm, 6.5 mm], [-3.3 mm, 6.5 mm], [-6 mm, 3.25 mm], [-6 mm, -2.7 mm], [-3.6 mm, -6 mm]]) }
-  sketch head_1 on xy(79 mm) { outline = polygon([[6.6 mm, -9.8 mm], [9.4 mm, -4.41 mm], [9.4 mm, 4.5 mm], [5.17 mm, 9 mm], [-5.17 mm, 9 mm], [-9.4 mm, 4.5 mm], [-9.4 mm, -4.41 mm], [-6.6 mm, -9.8 mm]]) }
+  sketch head_0 on xy(74.5 mm) { outline = polygon([[3.8 mm, -6.5 mm], [6 mm, -2.925 mm], [6 mm, 3.25 mm], [3.3 mm, 6.5 mm], [-3.3 mm, 6.5 mm], [-6 mm, 3.25 mm], [-6 mm, -2.925 mm], [-3.8 mm, -6.5 mm]]) }
+  sketch head_1 on xy(78.3 mm) { outline = polygon([[7.2 mm, -9.8 mm], [9.4 mm, -4.41 mm], [9.4 mm, 4.5 mm], [5.17 mm, 9 mm], [-5.17 mm, 9 mm], [-9.4 mm, 4.5 mm], [-9.4 mm, -4.41 mm], [-7.2 mm, -9.8 mm]]) }
   head1 = loft([head_0, head_1])
-  sketch head_2 on xy(87 mm) { outline = polygon([[7.9 mm, -9.8 mm], [11.4 mm, -4.41 mm], [11.4 mm, 5.5 mm], [6.27 mm, 11 mm], [-6.27 mm, 11 mm], [-11.4 mm, 5.5 mm], [-11.4 mm, -4.41 mm], [-7.9 mm, -9.8 mm]]) }
+  sketch head_2 on xy(87 mm) { outline = polygon([[8.5 mm, -9.8 mm], [11.6 mm, -4.41 mm], [11.6 mm, 5.5 mm], [6.38 mm, 11 mm], [-6.38 mm, 11 mm], [-11.6 mm, 5.5 mm], [-11.6 mm, -4.41 mm], [-8.5 mm, -9.8 mm]]) }
   head2 = loft([head_1, head_2])
-  sketch head_3 on xy(94.6 mm) { outline = polygon([[6.8 mm, -9.8 mm], [9.8 mm, -4.41 mm], [9.8 mm, 5 mm], [5.39 mm, 10 mm], [-5.39 mm, 10 mm], [-9.8 mm, 5 mm], [-9.8 mm, -4.41 mm], [-6.8 mm, -9.8 mm]]) }
+  sketch head_3 on xy(95.5 mm) { outline = polygon([[6.3 mm, -9.8 mm], [9.6 mm, -4.41 mm], [9.6 mm, 5 mm], [5.28 mm, 10 mm], [-5.28 mm, 10 mm], [-9.6 mm, 5 mm], [-9.6 mm, -4.41 mm], [-6.3 mm, -9.8 mm]]) }
   head3 = loft([head_2, head_3])
-  sketch head_4 on xy(99.5 mm) { outline = polygon([[3.6 mm, -5.5 mm], [5.6 mm, -2.475 mm], [5.6 mm, 3.5 mm], [3.08 mm, 7 mm], [-3.08 mm, 7 mm], [-5.6 mm, 3.5 mm], [-5.6 mm, -2.475 mm], [-3.6 mm, -5.5 mm]]) }
+  sketch head_4 on xy(100 mm) { outline = polygon([[3.4 mm, -5.5 mm], [5.6 mm, -2.475 mm], [5.6 mm, 3.5 mm], [3.08 mm, 7 mm], [-3.08 mm, 7 mm], [-5.6 mm, 3.5 mm], [-5.6 mm, -2.475 mm], [-3.4 mm, -5.5 mm]]) }
   head4 = loft([head_3, head_4])
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

@@ -11,6 +11,7 @@ const BODY_LENGTH := 0.52                       # neck to the bottom of the tors
 const PALM_HEIGHT := 0.025                      # palm centre above the surface it rests on
 
 static var material: StandardMaterial3D
+static var face_material: StandardMaterial3D
 
 var head: Node3D
 var body: Node3D
@@ -23,16 +24,22 @@ func _init() -> void:
 		material = StandardMaterial3D.new()
 		material.vertex_color_use_as_albedo = true  # colours are stored in the model
 		material.roughness = 0.9
+		face_material = StandardMaterial3D.new()
+		face_material.albedo_texture = load("res://models/face.png")
+		face_material.roughness = 0.85
 	var model: Node3D = load("res://models/ape.glb").instantiate()
 	body = _take(model, "Body")
 	head = _take(model, "Head")
+	var face := _take(model, "Face")
+	face.material_override = face_material
+	face.reparent(head, false)
 	for side in ["L", "R"]:
 		hands.append(_take(model, "Hand" + side))
 		upper.append(_take(model, "Upper" + side))
 		fore.append(_take(model, "Fore" + side))
 	model.free()
 
-func _take(model: Node, part: String) -> Node3D:
+func _take(model: Node, part: String) -> MeshInstance3D:
 	var n: MeshInstance3D = model.find_child(part)
 	n.get_parent().remove_child(n)
 	n.owner = null
