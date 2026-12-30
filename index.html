@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arm Swing VR</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  body { margin:0; font-family: system-ui, sans-serif; background:#0e1116; color:#e8ecf1; }
+  header { padding:32px 24px 8px; max-width:820px; margin:auto; }
+  h1 { margin:0 0 8px; font-size:2rem; }
+  p { line-height:1.5; color:#b8c2cf; }
+  .card { max-width:820px; margin:16px auto; padding:20px 24px; background:#171c24; border-radius:12px; }
+  .btn { display:inline-block; padding:14px 22px; margin:6px 8px 6px 0; border-radius:10px; font-size:1.05rem;
+         font-weight:600; text-decoration:none; border:0; cursor:pointer; }
+  .play { background:#4fd1a5; color:#0e1116; }
+  .apk { background:#2a3340; color:#e8ecf1; }
+  .apk[aria-disabled="true"] { opacity:.55; cursor:not-allowed; }
+  ol li { margin:6px 0; color:#b8c2cf; }
+  #game { display:none; position:fixed; inset:0; }
+  #hud { position:fixed; left:12px; top:12px; font-size:14px; background:#000a; padding:8px 12px; border-radius:8px; display:none; }
+  code { background:#0e1116; padding:2px 6px; border-radius:4px; }
+</style>
+</head>
+<body>
+<div id="site">
+  <header>
+    <h1>Arm Swing VR</h1>
+    <p>Walk by swinging your arms, like jogging. Pump both controllers up and down to move where your head faces. Find the robot buddy and the glowing orbs.</p>
+  </header>
+  <div class="card">
+    <button class="btn play" id="playBtn">Play in VR (browser)</button>
+    <a class="btn apk" id="apkBtn" href="armswing.apk" download aria-disabled="true">Download APK</a>
+    <p id="apkNote">APK not uploaded yet. Browser play works now on Quest, no install needed.</p>
+  </div>
+  <div class="card">
+    <h3>Install APK on headset</h3>
+    <ol>
+      <li>Turn on Developer Mode for the headset in the Meta Horizon phone app.</li>
+      <li>Open this page in the headset browser and tap Download APK.</li>
+      <li>Open Files, then Downloads, and tap the APK to install. It shows under Unknown Sources.</li>
+    </ol>
+    <h3>Controls</h3>
+    <ol>
+      <li>Hold either grip button and swing arms to walk. Faster swings mean faster walking.</li>
+      <li>Thumbstick left/right snaps your turn by 30 degrees.</li>
+      <li>On desktop: WASD to walk, mouse drag to look.</li>
+    </ol>
+  </div>
+</div>
+<div id="game"></div>
+<div id="hud">Orbs: <span id="score">0</span>/10</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { VRButton } from 'three/addons/webxr/VRButton.js';
+
+// APK button: enable only if the file exists on the server
+fetch('armswing.apk', { method: 'HEAD' }).then(r => {
+  if (r.ok) { apkBtn.removeAttribute('aria-disabled'); apkNote.textContent = 'APK ready.'; }
+}).catch(() => {});
+apkBtn.addEventListener('click', e => { if (apkBtn.getAttribute('aria-disabled') === 'true') e.preventDefault(); });
+
+// ---------- 3D model: robot buddy, built from primitives ----------
+function makeRobot() {
+  const g = new THREE.Group();
+  const body = new THREE.MeshStandardMaterial({ color: 0xf2a541, roughness: .4, metalness: .3 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x2b2f38, roughness: .6 });
+  const glow = new THREE.MeshStandardMaterial({ color: 0x4fd1a5, emissive: 0x4fd1a5, emissiveIntensity: 1.5 });
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  add(new THREE.CapsuleGeometry(.28, .45, 6, 16), body, 0, .75, 0);            // torso
+  const head = add(new THREE.SphereGeometry(.26, 24, 16), body, 0, 1.38, 0);    // head
+  add(new THREE.BoxGeometry(.34, .12, .05), dark, 0, 1.4, .23);                 // visor
+  add(new THREE.SphereGeometry(.04, 12, 8), glow, -.08, 1.41, .26);             // eyes
+  add(new THREE.SphereGeometry(.04, 12, 8), glow, .08, 1.41, .26);
+  add(new THREE.CylinderGeometry(.015, .015, .2), dark, 0, 1.72, 0);            // antenna
+  const tip = add(new THREE.SphereGeometry(.05, 12, 8), glow, 0, 1.84, 0);
+  const armL = add(new THREE.CapsuleGeometry(.07, .4, 4, 8), dark, -.38, .8, 0);
+  const armR = add(new THREE.CapsuleGeometry(.07, .4, 4, 8), dark, .38, .8, 0);
+  add(new THREE.CapsuleGeometry(.09, .3, 4, 8), dark, -.13, .2, 0);             // legs
+  add(new THREE.CapsuleGeometry(.09, .3, 4, 8), dark, .13, .2, 0);
+  g.userData = { head, armL, armR, tip };
+  return g;
+}
+
+// ---------- scene ----------
+let renderer, scene, camera, rig, robot, clock = new THREE.Clock();
+const orbs = []; let score = 0;
+
+function start() {
+  site.style.display = 'none'; game.style.display = 'block'; hud.style.display = 'block';
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight);
+  renderer.shadowMap.enabled = true; renderer.xr.enabled = true;
+  game.appendChild(renderer.domElement);
+  document.body.appendChild(VRButton.createButton(renderer));
+
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87b8e8); scene.fog = new THREE.Fog(0x87b8e8, 20, 70);
+  camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, .05, 200);
+  camera.position.set(0, 1.6, 0);
+  rig = new THREE.Group(); rig.add(camera); scene.add(rig);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x446644, .8));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(10, 20, 5);
+  sun.castShadow = true; sun.shadow.camera.left = sun.shadow.camera.bottom = -30;
+  sun.shadow.camera.right = sun.shadow.camera.top = 30; scene.add(sun);
+
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x5c9a4a }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+  // trees and rocks
+  const trunk = new THREE.MeshStandardMaterial({ color: 0x7a5230 }), leaf = new THREE.MeshStandardMaterial({ color: 0x2f7d32 });
+  for (let i = 0; i < 80; i++) {
+    const a = Math.random() * Math.PI * 2, r = 6 + Math.random() * 50;
+    const t = new THREE.Group();
+    const tr = new THREE.Mesh(new THREE.CylinderGeometry(.15, .2, 1.5), trunk); tr.position.y = .75;
+    const lf = new THREE.Mesh(new THREE.ConeGeometry(1, 2.5, 8), leaf); lf.position.y = 2.5;
+    tr.castShadow = lf.castShadow = true; t.add(tr, lf);
+    t.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); scene.add(t);
+  }
+  // orbs
+  const orbMat = new THREE.MeshStandardMaterial({ color: 0xffe066, emissive: 0xffc400, emissiveIntensity: 1 });
+  for (let i = 0; i < 10; i++) {
+    const o = new THREE.Mesh(new THREE.SphereGeometry(.25, 16, 12), orbMat);
+    const a = Math.random() * Math.PI * 2, r = 5 + Math.random() * 30;
+    o.position.set(Math.cos(a) * r, 1.2, Math.sin(a) * r); scene.add(o); orbs.push(o);
+  }
+  robot = makeRobot(); robot.position.set(0, 0, -4); scene.add(robot);
+
+  // controllers
+  for (let i = 0; i < 2; i++) {
+    const c = renderer.xr.getController(i);
+    c.add(new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .12), new THREE.MeshStandardMaterial({ color: 0x4fd1a5 })));
+    rig.add(c); controllers.push(c);
+  }
+  addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+  renderer.setAnimationLoop(loop);
+}
+playBtn.onclick = start;
+
+// ---------- arm-swing locomotion ----------
+const controllers = [], lastY = [null, null];
+let swingSpeed = 0, snapReady = true;
+const MAX_SPEED = 4.5, GAIN = 1.6, DECAY = 4;
+
+function armSwing(dt) {
+  const session = renderer.xr.getSession(); if (!session) return;
+  let gripping = false, stickX = 0, motion = 0, count = 0;
+  for (const src of session.inputSources) {
+    const gp = src.gamepad; if (!gp) continue;
+    if (gp.buttons[1]?.pressed) gripping = true;
+    if (Math.abs(gp.axes[2] ?? 0) > Math.abs(stickX)) stickX = gp.axes[2] ?? 0;
+  }
+  controllers.forEach((c, i) => {
+    const y = c.position.y;                       // local to rig, so rig movement does not count
+    if (lastY[i] !== null) { motion += Math.abs(y - lastY[i]); count++; }
+    lastY[i] = y;
+  });
+  const target = (gripping && count) ? Math.min(MAX_SPEED, (motion / dt) * GAIN) : 0;
+  swingSpeed += (target - swingSpeed) * Math.min(1, dt * DECAY);   // smooth
+  if (swingSpeed > .05) moveForward(swingSpeed * dt);
+
+  if (Math.abs(stickX) > .7 && snapReady) { rotateRig(-Math.sign(stickX) * Math.PI / 6); snapReady = false; }
+  if (Math.abs(stickX) < .3) snapReady = true;
+}
+
+const tmp = new THREE.Vector3();
+function moveForward(d) {
+  camera.getWorldDirection(tmp); tmp.y = 0; tmp.normalize();
+  rig.position.addScaledVector(tmp, d);
+}
+function rotateRig(a) {
+  const head = new THREE.Vector3(); camera.getWorldPosition(head);
+  rig.position.sub(head); rig.position.applyAxisAngle(new THREE.Vector3(0, 1, 0), a); rig.position.add(head);
+  rig.rotation.y += a;
+}
+
+// ---------- desktop fallback ----------
+const keys = {}; addEventListener('keydown', e => keys[e.code] = true); addEventListener('keyup', e => keys[e.code] = false);
+let yaw = 0, pitch = 0, drag = false;
+addEventListener('mousedown', () => drag = true); addEventListener('mouseup', () => drag = false);
+addEventListener('mousemove', e => { if (!drag || renderer?.xr.isPresenting) return;
+  yaw -= e.movementX * .004; pitch = Math.max(-1.4, Math.min(1.4, pitch - e.movementY * .004)); });
+function desktop(dt) {
+  camera.rotation.set(pitch, yaw, 0, 'YXZ');
+  const f = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0), s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+  camera.getWorldDirection(tmp); tmp.y = 0; tmp.normalize();
+  const side = new THREE.Vector3(-tmp.z, 0, tmp.x);
+  rig.position.addScaledVector(tmp, f * 3 * dt).addScaledVector(side, s * 3 * dt);
+}
+
+// ---------- loop ----------
+function loop() {
+  const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime;
+  if (renderer.xr.isPresenting) armSwing(dt); else desktop(dt);
+
+  // robot follows player and waves
+  const head = new THREE.Vector3(); camera.getWorldPosition(head);
+  const toP = head.clone().sub(robot.position); toP.y = 0;
+  const dist = toP.length();
+  robot.rotation.y = Math.atan2(toP.x, toP.z);
+  if (dist > 2.5) robot.position.addScaledVector(toP.normalize(), Math.min(dist - 2.5, 3 * dt));
+  const u = robot.userData;
+  u.armR.rotation.z = Math.sin(t * 6) * .6 + .6; u.armL.rotation.z = -.1;
+  u.head.rotation.y = Math.sin(t * 1.5) * .3; u.tip.material.emissiveIntensity = 1 + Math.sin(t * 4);
+  robot.position.y = Math.abs(Math.sin(t * 3)) * .05;
+
+  for (const o of orbs) {
+    if (!o.visible) continue;
+    o.position.y = 1.2 + Math.sin(t * 2 + o.position.x) * .15;
+    const op = o.position.clone(); op.y = head.y;
+    if (op.distanceTo(head) < .8) { o.visible = false; score++; document.getElementById('score').textContent = score; }
+  }
+  renderer.render(scene, camera);
+}
+</script>
+</body>
+</html>
