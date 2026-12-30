@@ -1,7 +1,7 @@
 partdown 3
 part "Ears" {
   material "PLA"
-  color "#7a4a2c"
+  color "#5e3d28"
   made by print
   // Flat ears
   sketch ear_l_plan on xz(-2 mm) { outline = polygon([[14.036 mm, 84.536 mm], [16.2 mm, 87.521 mm], [15.427 mm, 91.243 mm], [12.3 mm, 92.9 mm], [9.173 mm, 91.243 mm], [8.4 mm, 87.521 mm], [10.564 mm, 84.536 mm]]) }

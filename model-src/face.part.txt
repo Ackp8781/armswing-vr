@@ -1,7 +1,7 @@
 partdown 3
 part "Flat face" {
   material "PLA"
-  color "#e6bd92"
+  color "#dcc8a8"
   made by print
   // One flat, lighter mask. The game paints fur, skin and eyes on it
   sketch disc_plan on xz(9 mm) { outline = polygon([[0 mm, 95.4 mm], [4 mm, 94.7 mm], [6.9 mm, 92.2 mm], [7.9 mm, 88.8 mm], [7.5 mm, 86.1 mm], [6.9 mm, 85 mm], [7.1 mm, 82.4 mm], [5.8 mm, 80 mm], [3 mm, 78.8 mm], [0 mm, 78.5 mm], [-3 mm, 78.8 mm], [-5.8 mm, 80 mm], [-7.1 mm, 82.4 mm], [-6.9 mm, 85 mm], [-7.5 mm, 86.1 mm], [-7.9 mm, 88.8 mm], [-6.9 mm, 92.2 mm], [-4 mm, 94.7 mm]]) }

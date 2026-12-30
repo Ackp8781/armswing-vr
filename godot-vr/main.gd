@@ -3,7 +3,7 @@ extends Node3D
 # Press your hands on the ground, boxes or trees and push to move, jump and climb.
 # Right thumbstick left/right snap-turns 30 degrees.
 
-const VERSION_CODE := 11  # keep in step with version/code in export_presets.cfg
+const VERSION_CODE := 12  # keep in step with version/code in export_presets.cfg
 const UPDATE_URL := "https://ackp8781.github.io/armswing-vr/version.json"
 const HEAD_RADIUS := 0.25    # size of the body ball in metres
 const GRAVITY := 9.8          # m/s2

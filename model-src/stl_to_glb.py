@@ -1,48 +1,123 @@
-# Turns the STL parts from Claude 3D Builds into the low-poly game model.
-# blender --background --python stl_to_glb.py -- STL_DIR ape.glb
-# Every facet is flat shaded and gets its own slight colour shift.
-import bpy, bmesh, sys, os, random
+# Turns the STL parts from Claude 3D Builds into the painted low-poly game model.
+# blender --background --python stl_to_glb.py -- STL_DIR ape.glb body.png
+# Fur and skin are painted by 3D position, in the same style as the face (paint_face.py),
+# so there are no seams between texture pieces. Lengths are design millimetres.
+import bpy, bmesh, sys, os
 import numpy as np
-from mathutils import Matrix, Vector
-stl, out = sys.argv[sys.argv.index('--')+1:]
+from mathutils import Vector
+stl, out, png = sys.argv[sys.argv.index('--')+1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
-random.seed(3)
-lin=lambda h:[(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for x in (int(h[i:i+2],16)/255 for i in (1,3,5))]
-FUR,SKIN=map(lin,('#7a4a2c','#e6bd92'))
-def facets(b,colour,shift):
-    before=set(bpy.data.objects); bpy.ops.wm.stl_import(filepath=os.path.join(stl,b+'.stl')); o=(set(bpy.data.objects)-before).pop()
-    bm=bmesh.new(); bm.from_mesh(o.data); bpy.data.objects.remove(o)
-    bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.002)
-    # slightly twisted walls come out as many slivers: merge them back into facets
-    bmesh.ops.dissolve_limit(bm,angle_limit=.09,verts=bm.verts,edges=bm.edges)
-    bmesh.ops.triangulate(bm,faces=bm.faces)
-    fs=[]
-    for f in bm.faces: fs.append(([v.co.copy() for v in f.verts],f.normal.copy(),colour,shift))
-    bm.free(); return fs
-def build(name,parts,to_local,uv=None):
-    V,F,C=[],[],[]; tint={}
-    for fs in parts:
-        for vs,n,c,shift in fs:
-            key=tuple(round(x,1) for x in n)+(round(vs[0].dot(n)),)      # one tint per facet, not per triangle
-            k=tint.setdefault(key,1+random.uniform(-shift,shift)); i=len(V)
-            V+=[to_local(v) for v in vs]; F.append((i,i+1,i+2)); C+=[[min(1,x*k) for x in c]+[1]]*3
-    me=bpy.data.meshes.new(name); me.from_pydata([(v.x,-v.z,v.y) for v in V],[],F)   # Godot axes to Blender axes
-    a=me.color_attributes.new('Col','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.array(C).ravel()); me.color_attributes.active_color=a
-    if uv:
-        q=[uv(v) for fs in parts for f in fs for v in f[0]]; me.uv_layers.new(name='UV').data.foreach_set('uv',np.array(q).ravel())
-    bpy.context.scene.collection.objects.link(bpy.data.objects.new(name,me)); print('PART',name,len(F)); return len(F)
+rng=np.random.default_rng(11); SIZE=2048
+c=lambda h:np.array([int(h[i:i+2],16)/255 for i in (0,2,4)])
+CREAM,PALE,TAN,BROWN,DARK,SKIN,PAD=map(c,('dcc8a8','efe2ca','a5835f','6b4830','432a1d','d9ab94','b98c68'))
+sm=lambda a,b,t:(lambda q:q*q*(3-2*q))(np.clip((t-a)/(b-a),0,1))
+def value(u,v):
+    g=GRID; i,j=np.floor(u).astype(int),np.floor(v).astype(int); f,h=u-i,v-j; f,h=f*f*(3-2*f),h*h*(3-2*h)
+    G=lambda a,b:g[a%256,b%256]; return (G(i,j)*(1-f)+G(i+1,j)*f)*(1-h)+(G(i,j+1)*(1-f)+G(i+1,j+1)*f)*h-.5
+GRID=rng.random((256,256))
+def mix(im,col,m): return im*(1-m[:,None])+col*m[:,None]
+# round: angle about the limb. run: distance along the hair. width: radius, so strands keep one size.
+def hair(a,run,k): # k strands per turn, wraps cleanly
+    k=int(k); A=(a/(2*np.pi)+.5)
+    def ring(n,v): u=A*n; w=sm(.85,1,A); return value(u,v)*(1-w)+value(u-n,v)*w
+    return ring(k,run)+.6*ring(k*2.2,run*1.9+40)
+# dark fur needs more contrast than pale fur to show its strands
+strands=lambda col,h:col*(1+(.26+.42*(1-col.mean(1)))*h)[:,None]
+def torso(p,n):
+    a=np.arctan2(p[:,0],-(p[:,1]-3)); z=p[:,2]; f=np.abs(a); h=hair(a,z*.17,96); q=h*5
+    im=mix(np.tile(BROWN,(len(p),1)),DARK,.85*sm(1.5,2.8,f)); im=mix(im,DARK,.7*(1-sm(22,40,z+q)))
+    im=mix(im,TAN,.8*(1-sm(.5,1.15,f+h*.25))*sm(26,38,z+q))                         # belly
+    im=mix(im,CREAM,sm(52,64,z+q-13*sm(1.2,2.6,f)+9*(1-sm(.3,1.1,f))))               # shoulders and bib
+    im=mix(im,PALE,.5*sm(58,68,z+q)*(1-sm(.6,1.5,f))); return strands(im,h)*(1-.30*sm(72,77,z))[:,None]
+def skull(p,n):
+    x,z=p[:,0],p[:,2]-86.5; a=np.arctan2(x,z); r=np.hypot(x,z); back=p[:,1]+9.8; h=hair(a,(back+r)*.2,84)
+    im=mix(np.tile(DARK,(len(p),1)),BROWN,.75*sm(6,16,back)); low=sm(1.2,2.5,np.abs(a))
+    im=mix(im,TAN,(1-sm(.6,3.2+5*low,back+np.maximum(0,r-8.4)*(1.4-.8*low)+h*2))*.9)  # face fur fades into the cap
+    im=mix(im,CREAM,low*(1-sm(3,13,back+h*4))*.9); return strands(im,h)*(1-.18*sm(-9,-11.5,z))[:,None]
+def ears(p,n):
+    d=np.hypot((np.abs(p[:,0])-12.3)/4,(p[:,2]-88.5)/4.4); h=hair(np.arctan2(np.abs(p[:,0])-12.3,p[:,2]-88.5),d*3,26)
+    return strands(mix(np.tile(BROWN,(len(p),1)),CREAM,.55*sm(.8,1.05,d+h*.2)),h)
+def inner(p,n):
+    d=np.hypot((np.abs(p[:,0])-12.7)/2.4,(p[:,2]-88.4)/2.8); im=mix(np.tile(SKIN,(len(p),1)),c('8a5846'),.65*(1-sm(.1,.8,np.hypot((np.abs(p[:,0])-12)/2.2,(p[:,2]-87.8)/2.6))))
+    return mix(im,CREAM,.5*sm(.75,1,d))*(1+.12*value(p[:,0]*3+9,p[:,2]*3))[:,None]
+def limb(A,B,k,tone):
+    A,B=np.array(A,float),np.array(B,float); L=np.linalg.norm(B-A); y=(B-A)/L; zz=np.array([0,1.,0]); zz=zz-y*zz.dot(y); zz/=np.linalg.norm(zz); xx=np.cross(y,zz)
+    def f(p,n): q=p-A; l=q@y; a=np.arctan2(q@xx,q@zz); h=hair(a,l*.17,k)*sm(1.5,5,np.hypot(q@xx,q@zz)); return strands(tone(l/L,h,a),h)
+    return f
+def upper(t,h,a): im=mix(np.tile(CREAM,(len(t),1)),TAN,sm(.18,.5,t+h*.18)); im=mix(im,BROWN,sm(.38,.75,t+h*.2)); return mix(im,DARK,.5*sm(.8,1.1,t+h*.1))
+def fore(t,h,a): im=mix(np.tile(BROWN,(len(t),1)),DARK,.5+.4*sm(.1,.7,t+h*.2)); return mix(im,TAN,.35*sm(.86,1.0,t+h*.12))
+def hand(sx):
+    def f(p,n):
+        X,y,z=sx*p[:,0]-25,p[:,1],p[:,2]; top=sm(-.15,.45,n[:,2]); mo=value(p[:,0]*1.1+9,y*1.1+z)+.5*value(p[:,0]*3+5,y*3+z*2)
+        im=mix(np.tile(SKIN,(len(p),1)),PAD,.85*top)*(1+.17*mo)[:,None]
+        line=lambda d,w:1-sm(w*.3,w,np.abs(d))
+        fin=(y<-6.8)&(X>-5.8); im=mix(im,c('e8c4a6'),.45*top*fin*(1-sm(.5,1.5,np.abs(np.abs(X)-2.95))))           # lit middle of each finger
+        for yy,w in ((-7.4,.5),(-8.1,.35),(-11.1,.42),(-11.7,.45),(-12.3,.35),(-15,.35)): im=mix(im,c('80503e'),.27*line(y-yy+.12*np.abs(np.abs(X)-2.95)+.15*mo,w)*top*(X>-5.8))
+        for yy in (-4.2,-4.8): im=mix(im,c('80503e'),.5*line(y-yy+.15*mo,.4)*top*(X<-5.2))
+        for xx in (-2.9,0,2.9): im=mix(im,c('8a5846'),.35*line(X-xx+.02*y,.55)*top*sm(-6.5,-4.5,y))               # tendons
+        for g in ((lambda:y+1.2+.28*X),(lambda:y+3.8-.18*X),(lambda:X+2.2-.35*(y+2))): im=mix(im,c('9a5f4e'),.28*line(g(),.4)*(1-top)*(y>-7)*(X>-5.5))   # palm lines
+        im=mix(im,c('6e4634'),.5*(1-sm(.35,.95,np.abs(X)))*(y<-6.2)*(y>-9))                                        # shadow between the fingers
+        nail=np.minimum(np.hypot((np.abs(X)-3.05)/1.05,(y+16.3)/1.15)+9*(X<-5.6),np.hypot((X+8.15)/.95,(y+7.7)/1.1)); k=1-sm(.8,1.0,nail)
+        im=mix(im,c('6e4634'),.55*(1-sm(.95,1.35,nail))*top); im=mix(im,c('3c241c'),k*top); im=mix(im,c('8d6a58'),.4*top*(1-sm(.2,.6,nail)))
+        a=np.arctan2(X,z-3); h=hair(a,y*.45,34); w=sm(-1.6,2.2,y+h*3.2)*np.clip(.35+top,0,1); return mix(im,strands(mix(np.tile(DARK,(len(p),1)),BROWN,.4*np.ones(len(p))),h),w)
+    return f
+# ---- load, unwrap together at one scale, paint, then split into game parts
+NECK=(0,3,73); PARTS=[]; pieces=[]
+def piece(node,body,paint): pieces.append((node,body,paint))
+piece('Body','torso',torso); piece('Head','skull',skull); piece('Head','ears',ears); piece('Head','inner_ears',inner)
 def about(p): p=Vector(p); return lambda v:Vector((v.x-p.x,v.z-p.z,-(v.y-p.y)))*.01      # front +Z, up Y
 def turned(p): p=Vector(p); return lambda v:Vector((-(v.x-p.x),v.z-p.z,v.y-p.y))*.01     # fingers toward -Z
 def along(A,B):                                                                         # limb on +Y, elbow side +Z
     A,B=Vector(A),Vector(B); y=(B-A).normalized(); z=Vector((0,1,0)); z=(z-y*z.dot(y)).normalized(); x=y.cross(z)
     return lambda v:Vector(((v-A).dot(x),(v-A).dot(y),(v-A).dot(z)))*.01
-NECK=(0,3,73); n=build('Body',[facets('torso',FUR,.10)],about(NECK))
-n+=build('Head',[facets('skull',FUR,.10),facets('ears',FUR,.06),facets('inner_ears',SKIN,.03)],about(NECK))
-# The face is its own node, painted with face.png: 17 mm wide and 18 mm high around z = 87
-n+=build('Face',[facets('face',(1,1,1),0)],about(NECK),lambda v:((v.x+8.5)/17,(v.z-78)/18))
+where={'Body':about(NECK),'Head':about(NECK),'Face':about(NECK)}
 for s,sx,k in (('pos',1,'L'),('neg',-1,'R')):
-    A,E,W=(sx*19.5,2.5,66),(sx*26,6.5,39),(sx*25,4,7.2)
-    n+=build('Upper'+k,[facets(s+'_upper_arm',FUR,.10)],along(A,E)); n+=build('Fore'+k,[facets(s+'_forearm',FUR,.10)],along(E,W))
-    n+=build('Hand'+k,[facets(s+'_hand',SKIN,.06)],turned((sx*25,-5,2.5)))
-print('TOTAL',n)
-bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_yup=True,export_vertex_color='ACTIVE',export_active_vertex_color_when_no_material=True)
+    A,E,Wr=(sx*19.5,2.5,66),(sx*26,6.5,39),(sx*25,4,7.2)
+    piece('Upper'+k,s+'_upper_arm',limb(A,E,58,upper)); piece('Fore'+k,s+'_forearm',limb(E,Wr,46,fore)); piece('Hand'+k,s+'_hand',hand(sx))
+    where.update({'Upper'+k:along(A,E),'Fore'+k:along(E,Wr),'Hand'+k:turned((sx*25,-5,2.5))})
+def load(b):
+    before=set(bpy.data.objects); bpy.ops.wm.stl_import(filepath=os.path.join(stl,b+'.stl')); o=(set(bpy.data.objects)-before).pop()
+    bm=bmesh.new(); bm.from_mesh(o.data); bpy.data.objects.remove(o); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.002)
+    bmesh.ops.dissolve_limit(bm,angle_limit=.09,verts=bm.verts,edges=bm.edges); bmesh.ops.triangulate(bm,faces=bm.faces); return bm
+V,F,ID=[],[],[]
+for i,(node,b,_) in enumerate(pieces):
+    bm=load(b); bm.verts.index_update(); o=len(V); V+=[v.co.copy() for v in bm.verts]; F+=[tuple(v.index+o for v in f.verts) for f in bm.faces]; ID+=[i]*len(bm.faces); bm.free()
+me=bpy.data.meshes.new('all'); me.from_pydata(V,[],F); ob=bpy.data.objects.new('all',me); bpy.context.scene.collection.objects.link(ob)
+bpy.context.view_layer.objects.active=ob; ob.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=.004,scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
+UV=np.empty(len(me.loops)*2); me.uv_layers.active.data.foreach_get('uv',UV); UV=UV.reshape(-1,3,2)
+P=np.array(V)[np.array(F)]; ID=np.array(ID); N=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]); N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9)
+pos=np.zeros((SIZE,SIZE,3)); nor=np.zeros((SIZE,SIZE,3)); own=np.full((SIZE,SIZE),-1); near=np.full((SIZE,SIZE),-9.)
+for t in range(len(F)):
+    a,b,d=UV[t]*SIZE; den=(b[0]-a[0])*(d[1]-a[1])-(d[0]-a[0])*(b[1]-a[1])
+    if abs(den)<1e-6: continue
+    lo=np.maximum(np.floor(np.minimum(np.minimum(a,b),d)-4).astype(int),0); hi=np.minimum(np.ceil(np.maximum(np.maximum(a,b),d)+4).astype(int),SIZE)
+    X,Y=np.meshgrid(np.arange(lo[0],hi[0])+.5,np.arange(lo[1],hi[1])+.5); v=((X-a[0])*(d[1]-a[1])-(d[0]-a[0])*(Y-a[1]))/den; w=((b[0]-a[0])*(Y-a[1])-(X-a[0])*(b[1]-a[1]))/den; u=1-v-w
+    e=[abs(den)/max(np.linalg.norm(q-r),1e-6) for q,r in ((b,d),(a,d),(a,b))]; m=np.minimum(np.minimum(u*e[0],v*e[1]),w*e[2])   # pixels inside the edge
+    sl=(slice(lo[1],hi[1]),slice(lo[0],hi[0])); g=(m>-4)&(np.minimum(m,0)>near[sl])
+    near[sl][g]=np.minimum(m,0)[g]; own[sl][g]=ID[t]; nor[sl][g]=N[t]; pos[sl][g]=(u[...,None]*P[t,0]+v[...,None]*P[t,1]+w[...,None]*P[t,2])[g]
+img=np.tile(BROWN,(SIZE,SIZE,1)).astype(float)
+for i,(_,_,paint) in enumerate(pieces):
+    g=own==i; img[g]=paint(pos[g],nor[g])
+img=np.clip(img,0,1).reshape(SIZE//2,2,SIZE//2,2,3).mean((1,3)); print('ATLAS used',round((own>=0).mean(),2))
+im=bpy.data.images.new('body',SIZE//2,SIZE//2,alpha=False); im.pixels.foreach_set(np.dstack([img,np.ones(img.shape[:2])]).astype('f').ravel()); im.filepath_raw=png; im.file_format='PNG'; im.save()
+bpy.data.objects.remove(ob); total=0
+def build(node,tris,uvs):
+    global total
+    key,vs,fs={},[],[]
+    for tri in tris:
+        f=[]
+        for v in tri:
+            k=tuple(round(q,3) for q in v)
+            if k not in key: key[k]=len(vs); g=where[node](Vector(v)); vs.append((g.x,-g.z,g.y))
+            f.append(key[k])
+        fs.append(f)
+    ok=[i for i,f in enumerate(fs) if len(set(f))==3]
+    m=bpy.data.meshes.new(node); m.from_pydata(vs,[],[fs[i] for i in ok]); m.uv_layers.new(name='UV').data.foreach_set('uv',np.array([uvs[i] for i in ok]).ravel())
+    o=bpy.data.objects.new(node,m); bpy.context.scene.collection.objects.link(o); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
+    bpy.ops.object.shade_smooth_by_angle(angle=1.0); print('PART',node,len(ok)); total+=len(ok)
+for node in dict.fromkeys(q[0] for q in pieces):
+    g=np.isin(ID,[i for i,q in enumerate(pieces) if q[0]==node]); build(node,P[g],UV[g])
+# The face has its own texture, face.png: 17 mm wide and 18 mm high around z = 87
+bm=load('face'); tri=[[tuple(v.co) for v in f.verts] for f in bm.faces]; build('Face',tri,[[((v[0]+8.5)/17,(v[2]-78)/18) for v in t] for t in tri])
+print('TOTAL',total); bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_yup=True)

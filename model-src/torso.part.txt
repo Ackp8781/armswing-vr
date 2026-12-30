@@ -1,7 +1,7 @@
 partdown 3
 part "Torso" {
   material "PLA"
-  color "#7a4a2c"
+  color "#5e3d28"
   made by print
   // Wide chest that tapers to a blunt end: no legs
   sketch body_0 on xy(22 mm) { outline = polygon([[1.913 mm, -2.157 mm], [4.619 mm, 0.278 mm], [4.619 mm, 3.722 mm], [1.913 mm, 6.157 mm], [-1.913 mm, 6.157 mm], [-4.619 mm, 3.722 mm], [-4.619 mm, 0.278 mm], [-1.913 mm, -2.157 mm]]) }
@@ -13,9 +13,9 @@ part "Torso" {
   body3 = loft([body_2, body_3])
   sketch body_4 on xy(67 mm) { outline = polygon([[5.74 mm, -5.701 mm], [13.858 mm, -0.018 mm], [13.858 mm, 8.018 mm], [5.74 mm, 13.701 mm], [-5.74 mm, 13.701 mm], [-13.858 mm, 8.018 mm], [-13.858 mm, -0.018 mm], [-5.74 mm, -5.701 mm]]) }
   body4 = loft([body_3, body_4])
-  sketch body_5 on xy(73 mm) { outline = polygon([[3.253 mm, -2.929 mm], [7.853 mm, 1.13 mm], [7.853 mm, 6.87 mm], [3.253 mm, 10.929 mm], [-3.253 mm, 10.929 mm], [-7.853 mm, 6.87 mm], [-7.853 mm, 1.13 mm], [-3.253 mm, -2.929 mm]]) }
+  sketch body_5 on xy(73 mm) { outline = polygon([[4.018 mm, -4.715 mm], [9.701 mm, 0.156 mm], [9.701 mm, 7.044 mm], [4.018 mm, 11.915 mm], [-4.018 mm, 11.915 mm], [-9.701 mm, 7.044 mm], [-9.701 mm, 0.156 mm], [-4.018 mm, -4.715 mm]]) }
   body5 = loft([body_4, body_5])
-  sketch body_6 on xy(78 mm) { outline = polygon([[2.487 mm, -3.005 mm], [6.005 mm, 0.513 mm], [6.005 mm, 5.487 mm], [2.487 mm, 9.005 mm], [-2.487 mm, 9.005 mm], [-6.005 mm, 5.487 mm], [-6.005 mm, 0.513 mm], [-2.487 mm, -3.005 mm]]) }
+  sketch body_6 on xy(78 mm) { outline = polygon([[2.908 mm, -4.521 mm], [7.021 mm, -0.408 mm], [7.021 mm, 5.408 mm], [2.908 mm, 9.521 mm], [-2.908 mm, 9.521 mm], [-7.021 mm, 5.408 mm], [-7.021 mm, -0.408 mm], [-2.908 mm, -4.521 mm]]) }
   body6 = loft([body_5, body_6])
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

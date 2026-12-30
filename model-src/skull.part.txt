@@ -1,7 +1,7 @@
 partdown 3
 part "Head" {
   material "PLA"
-  color "#7a4a2c"
+  color "#5e3d28"
   made by print
   // Faceted head with a flat front for the face
   sketch head_0 on xy(74.5 mm) { outline = polygon([[3.8 mm, -6.5 mm], [6 mm, -2.925 mm], [6 mm, 3.25 mm], [3.3 mm, 6.5 mm], [-3.3 mm, 6.5 mm], [-6 mm, 3.25 mm], [-6 mm, -2.925 mm], [-3.8 mm, -6.5 mm]]) }

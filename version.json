@@ -1,9 +1,13 @@
 {
-  "code": 11,
-  "name": "1.4.5",
+  "code": 12,
+  "name": "1.4.6",
   "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
-  "notes": "New painted monkey face: pale fur, big dark eyes and a soft muzzle",
+  "notes": "Whole monkey now matches its face: painted fur, cream shoulders, skin hands with nails",
   "history": [
+    {
+      "name": "1.4.6",
+      "notes": "Whole monkey now matches its face: painted fur, cream shoulders, skin hands with nails"
+    },
     {
       "name": "1.4.5",
       "notes": "New painted monkey face: pale fur, big dark eyes and a soft muzzle"

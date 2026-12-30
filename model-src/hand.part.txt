@@ -1,7 +1,7 @@
 partdown 3
 part "Three-fingered hand" {
   material "PLA"
-  color "#e6bd92"
+  color "#d3a486"
   made by print
   param side: count = 1 in -1..1 "Left or right, -1 or 1"
   let s = side

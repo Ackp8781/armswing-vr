@@ -1,19 +1,21 @@
 partdown 3
 part "Upper arm" {
   material "PLA"
-  color "#7a4a2c"
+  color "#dcc8a8"
   made by print
   param side: count = 1 in -1..1 "Left or right, -1 or 1"
   let s = side
   // Shoulder to elbow
-  sketch arm_0 on xy(72.5 mm) { outline = polygon([[s * 20.3 mm, -0.644 mm], [s * 22 mm, 2.3 mm], [s * 20.3 mm, 5.244 mm], [s * 16.9 mm, 5.244 mm], [s * 15.2 mm, 2.3 mm], [s * 16.9 mm, -0.644 mm]]) }
-  sketch arm_1 on xy(66 mm) { outline = polygon([[s * 23.2 mm, -3.116 mm], [s * 26.6 mm, 2.6 mm], [s * 23.2 mm, 8.316 mm], [s * 16.4 mm, 8.316 mm], [s * 13 mm, 2.6 mm], [s * 16.4 mm, -3.116 mm]]) }
+  sketch arm_0 on xy(73.8 mm) { outline = polygon([[s * 19.7 mm, -1.237 mm], [s * 21.8 mm, 2.4 mm], [s * 19.7 mm, 6.037 mm], [s * 15.5 mm, 6.037 mm], [s * 13.4 mm, 2.4 mm], [s * 15.5 mm, -1.237 mm]]) }
+  sketch arm_1 on xy(68.8 mm) { outline = polygon([[s * 22.7 mm, -3.809 mm], [s * 26.4 mm, 2.6 mm], [s * 22.7 mm, 9.009 mm], [s * 15.3 mm, 9.009 mm], [s * 11.6 mm, 2.6 mm], [s * 15.3 mm, -3.809 mm]]) }
   arm1 = loft([arm_0, arm_1])
-  sketch arm_2 on xy(53 mm) { outline = polygon([[s * 25.45 mm, -0.277 mm], [s * 28.2 mm, 4.4 mm], [s * 25.45 mm, 9.077 mm], [s * 19.95 mm, 9.077 mm], [s * 17.2 mm, 4.4 mm], [s * 19.95 mm, -0.277 mm]]) }
+  sketch arm_2 on xy(60 mm) { outline = polygon([[s * 24.3 mm, -2.676 mm], [s * 27.8 mm, 3.3 mm], [s * 24.3 mm, 9.276 mm], [s * 17.3 mm, 9.276 mm], [s * 13.8 mm, 3.3 mm], [s * 17.3 mm, -2.676 mm]]) }
   arm2 = loft([arm_1, arm_2])
-  sketch arm_3 on xy(39 mm) { outline = polygon([[s * 28.3 mm, 2.516 mm], [s * 30.6 mm, 6.5 mm], [s * 28.3 mm, 10.484 mm], [s * 23.7 mm, 10.484 mm], [s * 21.4 mm, 6.5 mm], [s * 23.7 mm, 2.516 mm]]) }
+  sketch arm_3 on xy(50 mm) { outline = polygon([[s * 26.15 mm, 0.123 mm], [s * 28.9 mm, 4.8 mm], [s * 26.15 mm, 9.477 mm], [s * 20.65 mm, 9.477 mm], [s * 17.9 mm, 4.8 mm], [s * 20.65 mm, 0.123 mm]]) }
   arm3 = loft([arm_2, arm_3])
-  sketch arm_4 on xy(36.4 mm) { outline = polygon([[s * 27.7 mm, 4.275 mm], [s * 29.1 mm, 6.7 mm], [s * 27.7 mm, 9.125 mm], [s * 24.9 mm, 9.125 mm], [s * 23.5 mm, 6.7 mm], [s * 24.9 mm, 4.275 mm]]) }
+  sketch arm_4 on xy(39 mm) { outline = polygon([[s * 28.4 mm, 2.343 mm], [s * 30.8 mm, 6.5 mm], [s * 28.4 mm, 10.657 mm], [s * 23.6 mm, 10.657 mm], [s * 21.2 mm, 6.5 mm], [s * 23.6 mm, 2.343 mm]]) }
   arm4 = loft([arm_3, arm_4])
+  sketch arm_5 on xy(36.4 mm) { outline = polygon([[s * 27.8 mm, 4.102 mm], [s * 29.3 mm, 6.7 mm], [s * 27.8 mm, 9.298 mm], [s * 24.8 mm, 9.298 mm], [s * 23.3 mm, 6.7 mm], [s * 24.8 mm, 4.102 mm]]) }
+  arm5 = loft([arm_4, arm_5])
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

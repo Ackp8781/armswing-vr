@@ -22,7 +22,7 @@ var fore := []
 func _init() -> void:
 	if material == null:
 		material = StandardMaterial3D.new()
-		material.vertex_color_use_as_albedo = true  # colours are stored in the model
+		material.albedo_texture = load("res://models/body.png")
 		material.roughness = 0.9
 		face_material = StandardMaterial3D.new()
 		face_material.albedo_texture = load("res://models/face.png")
