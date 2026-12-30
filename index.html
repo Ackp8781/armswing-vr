@@ -31,7 +31,8 @@
   <div class="card">
     <button class="btn play" id="playBtn">Play in VR (browser)</button>
     <a class="btn apk" id="apkBtn" href="armswing.apk" download aria-disabled="true">Download APK</a>
-    <p id="apkNote">APK not uploaded yet. Browser play works now on Quest, no install needed.</p>
+    <p id="apkNote">Checking latest version...</p>
+    <ul id="changes"></ul>
   </div>
   <div class="card">
     <h3>Install APK on headset</h3>
@@ -62,6 +63,14 @@ import { VRButton } from 'three/addons/webxr/VRButton.js';
 // APK button: enable only if the file exists on the server
 fetch('armswing.apk', { method: 'HEAD' }).then(r => {
   if (r.ok) { apkBtn.removeAttribute('aria-disabled'); apkNote.textContent = 'APK ready.'; }
+  else apkNote.textContent = 'APK not uploaded yet.';
+}).catch(() => {});
+// Latest version and changes, from version.json. The query string skips stale caches.
+fetch('version.json?t=' + Date.now()).then(r => r.json()).then(v => {
+  apkBtn.textContent = 'Download APK v' + v.name;
+  apkBtn.href = 'armswing.apk?v=' + v.code;
+  apkNote.textContent = 'Latest: v' + v.name + '. Installs over your old version, no uninstall.';
+  for (const h of (v.history || [])) { const li = document.createElement('li'); li.textContent = 'v' + h.name + ': ' + h.notes; changes.appendChild(li); }
 }).catch(() => {});
 apkBtn.addEventListener('click', e => { if (apkBtn.getAttribute('aria-disabled') === 'true') e.preventDefault(); });
 

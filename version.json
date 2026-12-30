@@ -1,1 +1,24 @@
-{ "code": 6, "name": "1.4.0", "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk" }
+{
+  "code": 6,
+  "name": "1.4.0",
+  "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
+  "notes": "Body is a falling head ball that rests on your hands",
+  "history": [
+    {
+      "name": "1.4.0",
+      "notes": "Body is a falling head ball that rests on your hands"
+    },
+    {
+      "name": "1.3.1",
+      "notes": "Hands let go when lifted slowly"
+    },
+    {
+      "name": "1.3.0",
+      "notes": "Hand-push movement and climbing course"
+    },
+    {
+      "name": "1.2.0",
+      "notes": "In-game update check"
+    }
+  ]
+}
