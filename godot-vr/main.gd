@@ -3,7 +3,7 @@ extends Node3D
 # Press your hands on the ground, boxes or trees and push to move, jump and climb.
 # Right thumbstick left/right snap-turns 30 degrees.
 
-const VERSION_CODE := 4  # keep in step with version/code in export_presets.cfg
+const VERSION_CODE := 5  # keep in step with version/code in export_presets.cfg
 const UPDATE_URL := "https://ackp8781.github.io/armswing-vr/version.json"
 const GRAVITY := 9.8          # m/s2
 const FLING_BOOST := 1.15     # extra push when you let go
@@ -21,6 +21,8 @@ var origin: XROrigin3D
 var camera: XRCamera3D
 var hands: Array[XRController3D] = []
 var anchors := [null, null]
+var normals: Array[Vector3] = [Vector3.UP, Vector3.UP]
+var deepest: Array[float] = [0.0, 0.0]
 var hand_visuals: Array[MeshInstance3D] = []
 var velocity := Vector3.ZERO
 var push_vel := Vector3.ZERO
@@ -278,20 +280,29 @@ func _locomotion(dt: float) -> void:
 			continue
 		var hand_world: Vector3 = origin.global_transform * c.position
 		if anchors[i] != null:
-			# hand lifted off the surface: release it
-			if _gap_to_surface(hand_world) > RELEASE_DIST:
+			# Track the real arm motion along the surface normal. The body correction
+			# hides it in world space, so measure it in the player's own space.
+			var depth: float = (origin.global_basis * c.position).dot(normals[i])
+			deepest[i] = min(deepest[i], depth)
+			# hand lifted off the surface, even slowly: release it
+			if depth - deepest[i] > RELEASE_DIST:
 				anchors[i] = null
 			else:
 				shift += anchors[i] - hand_world
 				planted_count += 1
 		elif _is_solid(hand_world):
 			anchors[i] = _surface_point(hand_world)
+			var n: Vector3 = anchors[i] - hand_world
+			normals[i] = n.normalized() if n.length() > 0.001 else Vector3.UP
+			deepest[i] = (origin.global_basis * c.position).dot(normals[i])
 			shift += anchors[i] - hand_world
 			planted_count += 1
 		hand_visuals[i].visible = true
 	if planted_count > 0:
 		shift /= planted_count
 		origin.global_position += shift
+		if origin.global_position.y < 0.0:
+			origin.global_position.y = 0.0
 		var v := shift / dt
 		push_vel = push_vel.lerp(v, 0.5)
 		velocity = Vector3.ZERO
