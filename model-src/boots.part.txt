@@ -1,0 +1,15 @@
+partdown 3
+part "Boots" {
+  material "PLA"
+  color "#f3e8d2"
+  made by print
+  // Big rounded boots with a cuff
+  boots = sculpt([
+    group([
+      limb([[13 mm, 3 mm, 9 mm], [13.5 mm, -7 mm, 7.5 mm]], d: [[19 mm, 18 mm, 17 mm], [21 mm, 18 mm, 14 mm]]),
+      limb([[13 mm, 2 mm, 14 mm], [13 mm, 1.5 mm, 18 mm]], d: [[16 mm, 16 mm, 6 mm], [17.5 mm, 17.5 mm, 5 mm]])
+    ], pair: true),
+    cut(slab(rect(90 mm, 90 mm), 20 mm, on: xy, at: [0, 0, -7 mm]), blend: 0.3 mm)
+  ], blend: 3 mm, detail: 0.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

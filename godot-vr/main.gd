@@ -3,15 +3,16 @@ extends Node3D
 # Press your hands on the ground, boxes or trees and push to move, jump and climb.
 # Right thumbstick left/right snap-turns 30 degrees.
 
-const VERSION_CODE := 6  # keep in step with version/code in export_presets.cfg
+const VERSION_CODE := 7  # keep in step with version/code in export_presets.cfg
 const UPDATE_URL := "https://ackp8781.github.io/armswing-vr/version.json"
 const HEAD_RADIUS := 0.25    # size of the body ball in metres
 const GRAVITY := 9.8          # m/s2
-const FLING_BOOST := 1.15     # extra push when you let go
+const FLING_BOOST := 1.6      # take-off speed compared with arm speed
 const MAX_FLING := 7.0        # top speed in m/s
 const GROUND_FRICTION := 6.0  # slows you on the ground
-const RELEASE_DIST := 0.03    # how far a hand lifts off a surface before it lets go
-const RELEASE_MARGIN := 0.01
+const RELEASE_DIST := 0.015   # how far a hand lifts off a surface before it lets go
+const JUMP_MIN_SPEED := 0.9   # upward push in m/s that counts as a jump
+const HISTORY_FRAMES := 8     # recent push speeds kept for the take-off
 
 var update_label: Label3D
 var update_url := ""
@@ -24,14 +25,14 @@ var hands: Array[XRController3D] = []
 var anchors := [null, null]
 var normals: Array[Vector3] = [Vector3.UP, Vector3.UP]
 var deepest: Array[float] = [0.0, 0.0]
-var hand_visuals: Array[MeshInstance3D] = []
 var velocity := Vector3.ZERO
-var push_vel := Vector3.ZERO
-var was_planted := false
+var history: Array[Vector3] = []
+var last_arm := [null, null]
 var solids: Array[AABB] = []
 var snap_ready := true
 var robot: Node3D
 var robot_parts := {}
+var walk_blend := 0.0
 var orbs: Array[MeshInstance3D] = []
 var score := 0
 var score_label: Label3D
@@ -184,47 +185,32 @@ func _build_player() -> void:
 	score_label.font_size = 48
 	score_label.no_depth_test = true
 	camera.add_child(score_label)
-	var hand_ball := SphereMesh.new(); hand_ball.radius = 0.05; hand_ball.height = 0.1
+	var gloves: Node3D = load("res://models/hands.glb").instantiate()
 	for tracker in ["left_hand", "right_hand"]:
 		var c := XRController3D.new()
 		c.tracker = tracker
 		origin.add_child(c)
-		hand_visuals.append(_mesh(hand_ball, _mat(Color(0.31, 0.82, 0.65)), Vector3.ZERO, c))
+		var glove := gloves.find_child("HandL" if tracker == "left_hand" else "HandR")
+		glove.get_parent().remove_child(glove)
+		glove.owner = null
+		c.add_child(glove)
 		hands.append(c)
+	gloves.free()
 
+# Robot buddy model, made in Claude 3D Builds. Head and arms are separate nodes that
+# turn at the neck and shoulders. It faces +Z.
 func _build_robot() -> Node3D:
-	var g := Node3D.new()
-	var body := _mat(Color(0.95, 0.65, 0.25))
-	var dark := _mat(Color(0.17, 0.18, 0.22))
-	var glow := _mat(Color(0.31, 0.82, 0.65), true)
-	var torso := CapsuleMesh.new(); torso.radius = 0.28; torso.height = 1.0
-	_mesh(torso, body, Vector3(0, 0.75, 0), g)
-	var head_m := SphereMesh.new(); head_m.radius = 0.26; head_m.height = 0.52
-	var head := _mesh(head_m, body, Vector3(0, 1.38, 0), g)
-	var visor := BoxMesh.new(); visor.size = Vector3(0.34, 0.12, 0.05)
-	_mesh(visor, dark, Vector3(0, 0.02, 0.23), head)
-	var eye := SphereMesh.new(); eye.radius = 0.04; eye.height = 0.08
-	_mesh(eye, glow, Vector3(-0.08, 0.03, 0.26), head)
-	_mesh(eye, glow, Vector3(0.08, 0.03, 0.26), head)
-	var ant := CylinderMesh.new(); ant.top_radius = 0.015; ant.bottom_radius = 0.015; ant.height = 0.2
-	_mesh(ant, dark, Vector3(0, 0.34, 0), head)
-	var tip_m := SphereMesh.new(); tip_m.radius = 0.05; tip_m.height = 0.1
-	robot_parts.tip = _mesh(tip_m, glow, Vector3(0, 0.46, 0), head)
-	var limb := CapsuleMesh.new(); limb.radius = 0.07; limb.height = 0.54
-	# arm pivots at shoulder so it can wave
-	for side in [-1, 1]:
-		var shoulder := Node3D.new(); shoulder.position = Vector3(0.38 * side, 1.05, 0); g.add_child(shoulder)
-		_mesh(limb, dark, Vector3(0, -0.25, 0), shoulder)
-		robot_parts["arm%d" % side] = shoulder
-	var leg := CapsuleMesh.new(); leg.radius = 0.09; leg.height = 0.48
-	_mesh(leg, dark, Vector3(-0.13, 0.2, 0), g)
-	_mesh(leg, dark, Vector3(0.13, 0.2, 0), g)
-	robot_parts.head = head
+	var g: Node3D = load("res://models/robot.glb").instantiate()
+	robot_parts.head = g.find_child("Head")
+	robot_parts.arm_l = g.find_child("ArmL")
+	robot_parts.arm_r = g.find_child("ArmR")
 	return g
 
-func _physics_process(dt: float) -> void:
+# Runs every rendered frame, in step with the headset tracking.
+func _process(dt: float) -> void:
 	t += dt
-	_locomotion(dt)
+	_turn_input()
+	_locomotion(minf(dt, 0.05), _read_hands())
 	_poll_update_button()
 	_update_robot(dt)
 	_update_orbs()
@@ -268,74 +254,108 @@ func _push_out(b: AABB, p: Vector3) -> Vector3:
 	else: out.z = b.end.z
 	return out
 
-func _locomotion(dt: float) -> void:
-	var stick_x := 0.0
+# Hand positions in the player's own space, or null while a controller is not tracked.
+func _read_hands() -> Array:
+	var out := []
+	for c in hands:
+		out.append(c.position if c.get_has_tracking_data() else null)
+	return out
+
+func _locomotion(dt: float, local_hands: Array) -> void:
+	if dt <= 0.0:
+		return
 	var shift := Vector3.ZERO
+	var arm_push := Vector3.ZERO
 	var planted_count := 0
-	for i in hands.size():
-		var c := hands[i]
-		if c.tracker == "right_hand":
-			stick_x = c.get_vector2("primary").x
-		if not c.get_has_tracking_data():
+	var launch := false
+	# In the air: fall first, so a take-off moves the body before hands are checked.
+	if anchors[0] == null and anchors[1] == null:
+		velocity.y -= GRAVITY * dt
+		origin.global_position += velocity * dt
+	for i in local_hands.size():
+		if local_hands[i] == null:
 			anchors[i] = null
+			last_arm[i] = null
 			continue
-		var hand_world: Vector3 = origin.global_transform * c.position
-		if anchors[i] != null:
-			# Track the real arm motion along the surface normal. The body correction
-			# hides it in world space, so measure it in the player's own space.
-			var depth: float = (origin.global_basis * c.position).dot(normals[i])
-			deepest[i] = min(deepest[i], depth)
-			# hand lifted off the surface, even slowly: release it
-			if depth - deepest[i] > RELEASE_DIST:
-				anchors[i] = null
-			else:
-				shift += anchors[i] - hand_world
-				planted_count += 1
-		elif _is_solid(hand_world):
-			anchors[i] = _surface_point(hand_world)
-			var n: Vector3 = anchors[i] - hand_world
-			normals[i] = n.normalized() if n.length() > 0.001 else Vector3.UP
-			deepest[i] = (origin.global_basis * c.position).dot(normals[i])
-			shift += anchors[i] - hand_world
-			planted_count += 1
-		hand_visuals[i].visible = true
+		var hand_world: Vector3 = origin.global_transform * local_hands[i]
+		var arm: Vector3 = origin.global_basis * local_hands[i]
+		# Speed of the arm itself. Body speed is left out, so a landing is not a push.
+		var arm_speed := Vector3.ZERO
+		if last_arm[i] != null:
+			arm_speed = (arm - last_arm[i]) / dt
+		last_arm[i] = arm
+		if anchors[i] == null and _is_solid(hand_world):
+			var spot := _surface_point(hand_world)
+			var n := spot - hand_world
+			n = n.normalized() if n.length() > 0.001 else Vector3.UP
+			# A hand that is already leaving the surface must not grab it again.
+			if (arm_speed + velocity).dot(n) <= 0.05:
+				anchors[i] = spot
+				normals[i] = n
+				deepest[i] = arm.dot(n)
+		if anchors[i] == null:
+			continue
+		var depth := arm.dot(normals[i])
+		deepest[i] = minf(deepest[i], depth)
+		if depth - deepest[i] > RELEASE_DIST:
+			anchors[i] = null
+			launch = true
+			continue
+		var push: Vector3 = anchors[i] - hand_world
+		# A hand can push you off a surface but never pull you back onto it.
+		var along := push.dot(normals[i])
+		if along < 0.0:
+			push -= normals[i] * along
+		shift += push
+		arm_push -= arm_speed
+		planted_count += 1
 	if planted_count > 0:
 		shift /= planted_count
 		origin.global_position += shift
-		var v := shift / dt
-		push_vel = push_vel.lerp(v, 0.5)
+		history.append(arm_push / planted_count)
+		if history.size() > HISTORY_FRAMES:
+			history.pop_front()
 		velocity = Vector3.ZERO
-		was_planted = true
+		# The push is ending: arms slow down while the body still has speed. Take off now,
+		# with the speed from the strong part of the push.
+		var best := _best_push()
+		var now := (history[-1] as Vector3).dot(best.normalized())
+		if best.y > JUMP_MIN_SPEED and now < best.length() * 0.5:
+			_take_off(best)
+			for i in anchors.size():
+				anchors[i] = null
 	else:
-		if was_planted:
-			# fling: keep the push momentum
-			velocity = push_vel * FLING_BOOST
-			if velocity.length() > MAX_FLING:
-				velocity = velocity.normalized() * MAX_FLING
-			was_planted = false
-		velocity.y -= GRAVITY * dt
-		origin.global_position += velocity * dt
-		_body_collide(dt)
+		if launch:
+			_take_off(_best_push())
+		history.clear()
+	_body_collide(dt)
+
+# Average of the fastest half of the recent pushes, so one late slow frame cannot kill a jump.
+func _best_push() -> Vector3:
+	if history.is_empty():
+		return Vector3.ZERO
+	var sorted := history.duplicate()
+	sorted.sort_custom(func(a, b): return a.length() > b.length())
+	var count := maxi(1, sorted.size() / 2)
+	var sum := Vector3.ZERO
+	for i in count:
+		sum += sorted[i]
+	return sum / count
+
+func _take_off(push: Vector3) -> void:
+	velocity = (push * FLING_BOOST).limit_length(MAX_FLING)
+	history.clear()
+
+func _turn_input() -> void:
+	var stick_x := 0.0
+	for c in hands:
+		if c.tracker == "right_hand":
+			stick_x = c.get_vector2("primary").x
 	if abs(stick_x) > 0.7 and snap_ready:
 		_snap_turn(-sign(stick_x) * PI / 6)
 		snap_ready = false
 	if abs(stick_x) < 0.3:
 		snap_ready = true
-
-# How far a point sits outside the nearest surface; 0 when inside one.
-func _gap_to_surface(p: Vector3) -> float:
-	if _is_solid(p):
-		return 0.0
-	var gap := p.y
-	for b in solids:
-		var q := p.clamp(b.position, b.end)
-		gap = min(gap, q.distance_to(p))
-	return gap
-
-# Direction from the anchor towards where the hand is now.
-func _away(anchor: Vector3, hand: Vector3) -> Vector3:
-	var d := hand - anchor
-	return d.normalized() if d.length() > 0.0001 else Vector3.UP
 
 # The body is only a head, like a ball with arms. Gravity pulls it down until a
 # hand or the head touches something, so you rest on your hands, not your legs.
@@ -372,6 +392,10 @@ func _snap_turn(angle: float) -> void:
 	t3 = t3.rotated(Vector3.UP, angle)
 	t3.origin += head
 	origin.global_transform = t3
+	# the turn moves the hands too; do not read that as an arm push
+	last_arm = [null, null]
+	anchors = [null, null]
+	history.clear()
 
 func _update_robot(dt: float) -> void:
 	var head := camera.global_position
@@ -380,11 +404,20 @@ func _update_robot(dt: float) -> void:
 	var dist := to_p.length()
 	if dist > 0.01:
 		robot.rotation.y = atan2(to_p.x, to_p.z)
-	if dist > 2.5:
+	var walking := dist > 2.5
+	if walking:
 		robot.global_position += to_p.normalized() * min(dist - 2.5, 3.0 * dt)
-	robot.position.y = abs(sin(t * 3.0)) * 0.05
-	robot_parts.arm1.rotation.z = sin(t * 6.0) * 0.6 + 2.2
-	robot_parts.head.rotation.y = sin(t * 1.5) * 0.3
+	walk_blend = move_toward(walk_blend, 1.0 if walking else 0.0, dt * 4.0)
+	robot.position.y = abs(sin(t * 9.0)) * 0.07 * walk_blend
+	robot.rotation.z = sin(t * 9.0) * 0.05 * walk_blend
+	# walking: arms swing. Standing: one arm waves.
+	var swing := sin(t * 9.0) * 0.7 * walk_blend
+	var wave := (2.3 + sin(t * 7.0) * 0.35) * (1.0 - walk_blend)
+	robot_parts.arm_l.rotation = Vector3(swing, 0, 0)
+	robot_parts.arm_r.rotation = Vector3(-swing, 0, wave)
+	# look at the player, up or down, with a small idle tilt
+	var pitch := atan2(robot_parts.head.global_position.y + 0.2 - head.y, maxf(dist, 0.5))
+	robot_parts.head.rotation = Vector3(clampf(pitch, -0.4, 0.4), sin(t * 1.5) * 0.12, sin(t * 0.9) * 0.08)
 
 func _update_orbs() -> void:
 	var head := camera.global_position

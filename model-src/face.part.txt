@@ -1,0 +1,12 @@
+partdown 3
+part "Glowing face" {
+  material "PLA"
+  color "#59f0cf"
+  made by print
+  // Two tall friendly eyes and a small smile
+  eyes = sculpt([
+    ball([10 mm, -27.4 mm, 108.5 mm], d: [8.5 mm, 4 mm, 12 mm], pair: true),
+    limb([[-4.5 mm, -28.2 mm, 100 mm], [0, -28.2 mm, 98.4 mm], [4.5 mm, -28.2 mm, 100 mm]], d: 1.8 mm)
+  ], blend: 0.3 mm, detail: 0.25 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

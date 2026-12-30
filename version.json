@@ -1,9 +1,13 @@
 {
-  "code": 6,
-  "name": "1.4.0",
+  "code": 7,
+  "name": "1.4.1",
   "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
-  "notes": "Body is a falling head ball that rests on your hands",
+  "notes": "Jumping works, new 3D robot buddy, robot gloves for your hands",
   "history": [
+    {
+      "name": "1.4.1",
+      "notes": "Jumping works, new 3D robot buddy, robot gloves for your hands"
+    },
     {
       "name": "1.4.0",
       "notes": "Body is a falling head ball that rests on your hands"

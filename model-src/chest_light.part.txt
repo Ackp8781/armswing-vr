@@ -1,0 +1,9 @@
+partdown 3
+part "Chest light" {
+  material "PLA"
+  color "#59f0cf"
+  made by print
+  // Round lamp in the chest ring
+  lamp = sculpt([ball([0, -18 mm, 60 mm], d: [13.5 mm, 5.5 mm, 13.5 mm])], blend: 0.5 mm, detail: 0.4 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

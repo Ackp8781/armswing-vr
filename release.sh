@@ -33,6 +33,6 @@ git add -A
 git add -f armswing.apk
 git commit -q -m "v$NAME: $NOTES
 
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"
 git push -q
 echo "Released v$NAME (code $NEW)"

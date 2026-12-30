@@ -1,0 +1,13 @@
+partdown 3
+part "Body shell" {
+  material "PLA"
+  color "#f3e8d2"
+  made by print
+  // Pear-shaped body with panel grooves
+  body = sculpt([
+    limb([[0, 0, 42 mm], [0, -1 mm, 55 mm], [0, 0, 70 mm]], d: [[36 mm, 30 mm, 18 mm], [46 mm, 38 mm, 28 mm], [34 mm, 27 mm, 18 mm]]),
+    raise(slab(rect(80 mm, 1.4 mm, center: [0, 47 mm]), 80 mm, on: xz), by: -1 mm, blend: 0.8 mm),
+    raise(ball([0, -19 mm, 60 mm], d: [18 mm, 14 mm, 18 mm]), by: -1.6 mm, blend: 1.2 mm)
+  ], blend: 4 mm, detail: 0.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

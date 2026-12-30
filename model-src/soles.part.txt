@@ -1,0 +1,14 @@
+partdown 3
+part "Boot soles" {
+  material "PLA"
+  color "#f0703a"
+  made by print
+  // Thick soles
+  let sole = formula(is: slot(from: [13 mm, 4 mm], to: [13.5 mm, -7.5 mm], width: 21 mm, end_width: 23 mm))
+  sketch plan on xy { left_sole = sole()
+    right_sole = mirror(sole(), across: y)
+    outline = left_sole + right_sole }
+  soles = extrude(plan, 4.5 mm)
+  soft_rim = fillet(edges(soles, horizontal), 1.4 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

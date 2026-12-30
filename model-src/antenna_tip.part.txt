@@ -1,0 +1,9 @@
+partdown 3
+part "Antenna light" {
+  material "PLA"
+  color "#59f0cf"
+  made by print
+  // Small lamp on the antenna
+  lamp = sculpt([ball([40.5 mm, 9.3 mm, 143 mm], d: 7.5 mm)], blend: 0.5 mm, detail: 0.35 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
