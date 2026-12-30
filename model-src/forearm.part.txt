@@ -1,14 +1,19 @@
 partdown 3
 part "Forearm" {
   material "PLA"
-  color "#1c1815"
+  color "#7a4a2c"
   made by print
   param side: count = 1 in -1..1 "Left or right, -1 or 1"
   let s = side
-  // Forearm: thick below the elbow, tapering to the wrist
-  arm = sculpt([
-    limb([[s * 26 mm, 6.5 mm, 39 mm], [s * 26.3 mm, 6 mm, 28 mm], [s * 25.5 mm, 5 mm, 15 mm], [s * 25 mm, 4 mm, 7.2 mm]], d: [8.4 mm, 9.4 mm, 6.6 mm, 5.4 mm]),
-    ball([s * 27.5 mm, 5 mm, 31 mm], d: [7 mm, 8 mm, 14 mm])
-  ], blend: 2.5 mm, detail: 0.45 mm)
+  // Elbow to wrist
+  sketch arm_0 on xy(41.6 mm) { outline = polygon([[s * 27.2 mm, 3.975 mm], [s * 28.6 mm, 6.4 mm], [s * 27.2 mm, 8.825 mm], [s * 24.4 mm, 8.825 mm], [s * 23 mm, 6.4 mm], [s * 24.4 mm, 3.975 mm]]) }
+  sketch arm_1 on xy(39 mm) { outline = polygon([[s * 28.35 mm, 2.43 mm], [s * 30.7 mm, 6.5 mm], [s * 28.35 mm, 10.57 mm], [s * 23.65 mm, 10.57 mm], [s * 21.3 mm, 6.5 mm], [s * 23.65 mm, 2.43 mm]]) }
+  arm1 = loft([arm_0, arm_1])
+  sketch arm_2 on xy(28 mm) { outline = polygon([[s * 28.8 mm, 1.123 mm], [s * 31.6 mm, 5.8 mm], [s * 28.8 mm, 10.477 mm], [s * 23.2 mm, 10.477 mm], [s * 20.4 mm, 5.8 mm], [s * 23.2 mm, 1.123 mm]]) }
+  arm2 = loft([arm_1, arm_2])
+  sketch arm_3 on xy(14 mm) { outline = polygon([[s * 27.5 mm, 0.976 mm], [s * 29.7 mm, 4.7 mm], [s * 27.5 mm, 8.424 mm], [s * 23.1 mm, 8.424 mm], [s * 20.9 mm, 4.7 mm], [s * 23.1 mm, 0.976 mm]]) }
+  arm3 = loft([arm_2, arm_3])
+  sketch arm_4 on xy(6.6 mm) { outline = polygon([[s * 26.95 mm, 0.796 mm], [s * 28.9 mm, 4 mm], [s * 26.95 mm, 7.204 mm], [s * 23.05 mm, 7.204 mm], [s * 21.1 mm, 4 mm], [s * 23.05 mm, 0.796 mm]]) }
+  arm4 = loft([arm_3, arm_4])
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

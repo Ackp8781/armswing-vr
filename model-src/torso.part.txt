@@ -1,14 +1,21 @@
 partdown 3
 part "Torso" {
   material "PLA"
-  color "#1c1815"
+  color "#7a4a2c"
   made by print
-  // Barrel chest, sloping shoulders and a waist that rounds off: this ape has no legs
-  torso = sculpt([
-    limb([[0 mm, 5 mm, 71 mm], [0 mm, 4 mm, 60 mm], [0 mm, 2.5 mm, 46 mm], [0 mm, 2 mm, 33 mm], [0 mm, 2 mm, 26 mm]], d: [[24 mm, 18 mm, 14 mm], [37 mm, 25 mm, 20 mm], [34 mm, 25 mm, 20 mm], [27 mm, 21 mm, 18 mm], [16 mm, 14 mm, 12 mm]]),
-    ball([15 mm, 3 mm, 66 mm], d: [15 mm, 15 mm, 14 mm], pair: true),
-    ball([7.5 mm, -6 mm, 60 mm], d: [14 mm, 8 mm, 12 mm], pair: true),
-    ball([9 mm, 12 mm, 62 mm], d: [14 mm, 8 mm, 17 mm], pair: true)
-  ], blend: 5 mm, detail: 0.7 mm)
+  // Wide chest that tapers to a blunt end: no legs
+  sketch body_0 on xy(22 mm) { outline = polygon([[1.913 mm, -2.157 mm], [4.619 mm, 0.278 mm], [4.619 mm, 3.722 mm], [1.913 mm, 6.157 mm], [-1.913 mm, 6.157 mm], [-4.619 mm, 3.722 mm], [-4.619 mm, 0.278 mm], [-1.913 mm, -2.157 mm]]) }
+  sketch body_1 on xy(30 mm) { outline = polygon([[4.018 mm, -5.853 mm], [9.701 mm, -1.253 mm], [9.701 mm, 5.253 mm], [4.018 mm, 9.853 mm], [-4.018 mm, 9.853 mm], [-9.701 mm, 5.253 mm], [-9.701 mm, -1.253 mm], [-4.018 mm, -5.853 mm]]) }
+  body1 = loft([body_0, body_1])
+  sketch body_2 on xy(44 mm) { outline = polygon([[5.74 mm, -7.663 mm], [13.858 mm, -1.71 mm], [13.858 mm, 6.71 mm], [5.74 mm, 12.663 mm], [-5.74 mm, 12.663 mm], [-13.858 mm, 6.71 mm], [-13.858 mm, -1.71 mm], [-5.74 mm, -7.663 mm]]) }
+  body2 = loft([body_1, body_2])
+  sketch body_3 on xy(58 mm) { outline = polygon([[6.697 mm, -7.587 mm], [16.168 mm, -1.092 mm], [16.168 mm, 8.092 mm], [6.697 mm, 14.587 mm], [-6.697 mm, 14.587 mm], [-16.168 mm, 8.092 mm], [-16.168 mm, -1.092 mm], [-6.697 mm, -7.587 mm]]) }
+  body3 = loft([body_2, body_3])
+  sketch body_4 on xy(67 mm) { outline = polygon([[5.74 mm, -5.701 mm], [13.858 mm, -0.018 mm], [13.858 mm, 8.018 mm], [5.74 mm, 13.701 mm], [-5.74 mm, 13.701 mm], [-13.858 mm, 8.018 mm], [-13.858 mm, -0.018 mm], [-5.74 mm, -5.701 mm]]) }
+  body4 = loft([body_3, body_4])
+  sketch body_5 on xy(73 mm) { outline = polygon([[3.253 mm, -2.929 mm], [7.853 mm, 1.13 mm], [7.853 mm, 6.87 mm], [3.253 mm, 10.929 mm], [-3.253 mm, 10.929 mm], [-7.853 mm, 6.87 mm], [-7.853 mm, 1.13 mm], [-3.253 mm, -2.929 mm]]) }
+  body5 = loft([body_4, body_5])
+  sketch body_6 on xy(78 mm) { outline = polygon([[2.487 mm, -3.005 mm], [6.005 mm, 0.513 mm], [6.005 mm, 5.487 mm], [2.487 mm, 9.005 mm], [-2.487 mm, 9.005 mm], [-6.005 mm, 5.487 mm], [-6.005 mm, 0.513 mm], [-2.487 mm, -3.005 mm]]) }
+  body6 = loft([body_5, body_6])
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

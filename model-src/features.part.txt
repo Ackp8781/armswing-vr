@@ -1,0 +1,18 @@
+partdown 3
+part "Eyes, nose and mouth" {
+  material "PLA"
+  color "#2a1a14"
+  made by print
+  // Simple flat features
+  sketch eye_l_plan on xz(10 mm) { outline = polygon([[3.817 mm, 87.383 mm], [4.547 mm, 88.33 mm], [4.547 mm, 89.67 mm], [3.817 mm, 90.617 mm], [2.783 mm, 90.617 mm], [2.053 mm, 89.67 mm], [2.053 mm, 88.33 mm], [2.783 mm, 87.383 mm]]) }
+  eye_l = extrude(eye_l_plan, 0.6 mm)
+  sketch eye_r_plan on xz(10 mm) { outline = polygon([[-2.783 mm, 87.383 mm], [-2.053 mm, 88.33 mm], [-2.053 mm, 89.67 mm], [-2.783 mm, 90.617 mm], [-3.817 mm, 90.617 mm], [-4.547 mm, 89.67 mm], [-4.547 mm, 88.33 mm], [-3.817 mm, 87.383 mm]]) }
+  eye_r = extrude(eye_r_plan, 0.6 mm)
+  sketch nose_l_plan on xz(10 mm) { outline = polygon([[1.25 mm, 85.254 mm], [1.5 mm, 85.6 mm], [1.25 mm, 85.946 mm], [0.75 mm, 85.946 mm], [0.5 mm, 85.6 mm], [0.75 mm, 85.254 mm]]) }
+  nose_l = extrude(nose_l_plan, 0.55 mm)
+  sketch nose_r_plan on xz(10 mm) { outline = polygon([[-0.75 mm, 85.254 mm], [-0.5 mm, 85.6 mm], [-0.75 mm, 85.946 mm], [-1.25 mm, 85.946 mm], [-1.5 mm, 85.6 mm], [-1.25 mm, 85.254 mm]]) }
+  nose_r = extrude(nose_r_plan, 0.55 mm)
+  sketch mouth_plan on xz(10 mm) { outline = polygon([[-3.4 mm, 83.4 mm], [-1.8 mm, 82.3 mm], [1.8 mm, 82.3 mm], [3.4 mm, 83.4 mm], [3.1 mm, 83.9 mm], [1.6 mm, 82.95 mm], [-1.6 mm, 82.95 mm], [-3.1 mm, 83.9 mm]]) }
+  mouth = extrude(mouth_plan, 0.55 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

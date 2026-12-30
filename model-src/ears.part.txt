@@ -1,16 +1,12 @@
 partdown 3
 part "Ears" {
   material "PLA"
-  color "#6e5445"
+  color "#7a4a2c"
   made by print
-  // Large thin ears with a rolled rim and an inner ridge
-  ears = sculpt([
-    group([
-      ball([10.4 mm, 0.8 mm, 87.5 mm], d: [2.6 mm, 6 mm, 8.4 mm]),
-      cut(ball([11.6 mm, -0.9 mm, 87.6 mm], d: [2.6 mm, 4.2 mm, 6.2 mm]), blend: 0.6 mm),
-      limb([[9.4 mm, -1.4 mm, 85 mm], [10.8 mm, -1.9 mm, 87.5 mm], [11.5 mm, -0.6 mm, 90.4 mm], [11.7 mm, 1.8 mm, 91.2 mm], [11.5 mm, 3.6 mm, 89 mm], [10.9 mm, 3.4 mm, 86 mm], [10 mm, 1.8 mm, 83.8 mm]], d: [0.9 mm, 1 mm, 1.2 mm, 1.3 mm, 1.2 mm, 1.1 mm, 1.6 mm], blend: 0.5 mm),
-      limb([[10.4 mm, -0.4 mm, 85.6 mm], [11 mm, 1.4 mm, 86.8 mm], [11 mm, 1.6 mm, 89.2 mm]], d: [0.8 mm, 0.9 mm, 0.6 mm], blend: 0.4 mm)
-    ], pair: true)
-  ], blend: 0.8 mm, detail: 0.2 mm)
+  // Flat ears
+  sketch ear_l_plan on xz(-2 mm) { outline = polygon([[14.036 mm, 84.536 mm], [16.2 mm, 87.521 mm], [15.427 mm, 91.243 mm], [12.3 mm, 92.9 mm], [9.173 mm, 91.243 mm], [8.4 mm, 87.521 mm], [10.564 mm, 84.536 mm]]) }
+  ear_l = extrude(ear_l_plan, 2.4 mm)
+  sketch ear_r_plan on xz(-2 mm) { outline = polygon([[-10.564 mm, 84.536 mm], [-8.4 mm, 87.521 mm], [-9.173 mm, 91.243 mm], [-12.3 mm, 92.9 mm], [-15.427 mm, 91.243 mm], [-16.2 mm, 87.521 mm], [-14.036 mm, 84.536 mm]]) }
+  ear_r = extrude(ear_r_plan, 2.4 mm)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

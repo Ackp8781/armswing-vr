@@ -1,9 +1,13 @@
 {
-  "code": 9,
-  "name": "1.4.3",
+  "code": 10,
+  "name": "1.4.4",
   "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
-  "notes": "Realistic chimpanzee with real fur strands and no legs. Your buddy walks on its hands",
+  "notes": "Low-poly ape with a flat round face and three-fingered hands",
   "history": [
+    {
+      "name": "1.4.4",
+      "notes": "Low-poly ape with a flat round face and three-fingered hands"
+    },
     {
       "name": "1.4.3",
       "notes": "Realistic chimpanzee with real fur strands and no legs. Your buddy walks on its hands"

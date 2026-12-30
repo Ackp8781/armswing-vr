@@ -1,0 +1,12 @@
+partdown 3
+part "Eye glints" {
+  material "PLA"
+  color "#fff8ec"
+  made by print
+  // Small highlights
+  sketch g_l_plan on xz(10.4 mm) { outline = polygon([[3.96 mm, 89.336 mm], [4.17 mm, 89.7 mm], [3.96 mm, 90.064 mm], [3.54 mm, 90.064 mm], [3.33 mm, 89.7 mm], [3.54 mm, 89.336 mm]]) }
+  g_l = extrude(g_l_plan, 0.35 mm)
+  sketch g_r_plan on xz(10.4 mm) { outline = polygon([[-2.64 mm, 89.336 mm], [-2.43 mm, 89.7 mm], [-2.64 mm, 90.064 mm], [-3.06 mm, 90.064 mm], [-3.27 mm, 89.7 mm], [-3.06 mm, 89.336 mm]]) }
+  g_r = extrude(g_r_plan, 0.35 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
