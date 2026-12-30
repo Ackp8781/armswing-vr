@@ -3,7 +3,7 @@ extends Node3D
 # Press your hands on the ground, boxes or trees and push to move, jump and climb.
 # Right thumbstick left/right snap-turns 30 degrees.
 
-const VERSION_CODE := 12  # keep in step with version/code in export_presets.cfg
+const VERSION_CODE := 13  # keep in step with version/code in export_presets.cfg
 const UPDATE_URL := "https://ackp8781.github.io/armswing-vr/version.json"
 const HEAD_RADIUS := 0.25    # size of the body ball in metres
 const GRAVITY := 9.8          # m/s2
@@ -198,7 +198,7 @@ func _build_player() -> void:
 	camera.add_child(score_label)
 	ape = Ape.new()
 	add_child(ape)
-	ape.head.visible = false  # it would block your view
+	ape.hide_head()
 	for tracker in ["left_hand", "right_hand"]:
 		var c := XRController3D.new()
 		c.tracker = tracker
@@ -418,15 +418,15 @@ func _update_avatar(dt: float, local_hands: Array) -> void:
 		flat.y = 0
 	body_yaw = lerp_angle(body_yaw, atan2(-flat.x, -flat.z), minf(1.0, dt * 8.0))
 	var facing := Basis(Vector3.UP, body_yaw)
-	var neck := camera.global_position + facing * Vector3(0, -0.17, 0.13)
+	var neck := camera.global_position + facing * Vector3(0, -0.22, 0.05)
 	# Near the ground the body leans, so it trails behind the hands.
 	var room := (neck.y - _floor_under(neck)) / Ape.BODY_LENGTH
-	var lean := maxf(0.3, acos(clampf(room, 0.17, 1.0)))
+	var lean := maxf(0.1, acos(clampf(room, 0.17, 1.0)))
 	# The model faces +Z and the player looks along -Z, so turn it half way round.
 	ape.pose_body(Transform3D(facing * Basis(Vector3.RIGHT, -lean) * Basis(Vector3.UP, PI), neck))
 	for i in hands.size():
-		ape.show_arm(i, local_hands[i] != null)
 		if local_hands[i] == null:
+			ape.hang_arm(i)
 			continue
 		# A planted hand rests on the surface; a free hand follows the controller.
 		var hand: Vector3 = origin.global_transform * local_hands[i]

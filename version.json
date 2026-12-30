@@ -1,9 +1,13 @@
 {
-  "code": 12,
-  "name": "1.4.6",
+  "code": 13,
+  "name": "1.4.7",
   "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
-  "notes": "Whole monkey now matches its face: painted fur, cream shoulders, skin hands with nails",
+  "notes": "Arms are now joined to the body and bend at the shoulder and elbow. Look down to see your chest",
   "history": [
+    {
+      "name": "1.4.7",
+      "notes": "Arms are now joined to the body and bend at the shoulder and elbow. Look down to see your chest"
+    },
     {
       "name": "1.4.6",
       "notes": "Whole monkey now matches its face: painted fur, cream shoulders, skin hands with nails"

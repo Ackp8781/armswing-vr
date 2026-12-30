@@ -1,0 +1,31 @@
+partdown 3
+part "Arm" {
+  material "PLA"
+  color "#5e3d28"
+  made by print
+  param side: count = 1 in -1..1 "Left or right, -1 or 1"
+  let s = side
+  // One arm from inside the chest to the wrist, held a little out to the side
+  sketch arm_0 on xy(72.4 mm) { outline = polygon([[s * 14.284 mm, -1.465 mm], [s * 16.665 mm, 0.916 mm], [s * 16.665 mm, 4.284 mm], [s * 14.284 mm, 6.665 mm], [s * 10.916 mm, 6.665 mm], [s * 8.535 mm, 4.284 mm], [s * 8.535 mm, 0.916 mm], [s * 10.916 mm, -1.465 mm]]) }
+  sketch arm_1 on xy(67.6 mm) { outline = polygon([[s * 17.355 mm, -3.652 mm], [s * 21.252 mm, 0.245 mm], [s * 21.252 mm, 5.755 mm], [s * 17.355 mm, 9.652 mm], [s * 11.845 mm, 9.652 mm], [s * 7.948 mm, 5.755 mm], [s * 7.948 mm, 0.245 mm], [s * 11.845 mm, -3.652 mm]]) }
+  arm1 = loft([arm_0, arm_1])
+  sketch arm_2 on xy(60 mm) { outline = polygon([[s * 21.079 mm, -2.667 mm], [s * 24.867 mm, 1.121 mm], [s * 24.867 mm, 6.479 mm], [s * 21.079 mm, 10.267 mm], [s * 15.721 mm, 10.267 mm], [s * 11.933 mm, 6.479 mm], [s * 11.933 mm, 1.121 mm], [s * 15.721 mm, -2.667 mm]]) }
+  arm2 = loft([arm_1, arm_2])
+  sketch arm_3 on xy(50 mm) { outline = polygon([[s * 26.381 mm, 0.026 mm], [s * 29.466 mm, 3.057 mm], [s * 29.466 mm, 7.343 mm], [s * 26.381 mm, 10.374 mm], [s * 22.019 mm, 10.374 mm], [s * 18.934 mm, 7.343 mm], [s * 18.934 mm, 3.057 mm], [s * 22.019 mm, 0.026 mm]]) }
+  arm3 = loft([arm_2, arm_3])
+  sketch arm_4 on xy(45.4 mm) { outline = polygon([[s * 28.813 mm, 1.381 mm], [s * 31.519 mm, 4.087 mm], [s * 31.519 mm, 7.913 mm], [s * 28.813 mm, 10.619 mm], [s * 24.987 mm, 10.619 mm], [s * 22.281 mm, 7.913 mm], [s * 22.281 mm, 4.087 mm], [s * 24.987 mm, 1.381 mm]]) }
+  arm4 = loft([arm_3, arm_4])
+  sketch arm_5 on xy(41.9 mm) { outline = polygon([[s * 30.875 mm, 1.873 mm], [s * 33.527 mm, 4.525 mm], [s * 33.527 mm, 8.275 mm], [s * 30.875 mm, 10.927 mm], [s * 27.125 mm, 10.927 mm], [s * 24.473 mm, 8.275 mm], [s * 24.473 mm, 4.525 mm], [s * 27.125 mm, 1.873 mm]]) }
+  arm5 = loft([arm_4, arm_5])
+  sketch arm_6 on xy(38.4 mm) { outline = polygon([[s * 31.613 mm, 1.581 mm], [s * 34.319 mm, 4.287 mm], [s * 34.319 mm, 8.113 mm], [s * 31.613 mm, 10.819 mm], [s * 27.787 mm, 10.819 mm], [s * 25.081 mm, 8.113 mm], [s * 25.081 mm, 4.287 mm], [s * 27.787 mm, 1.581 mm]]) }
+  arm6 = loft([arm_5, arm_6])
+  sketch arm_7 on xy(28 mm) { outline = polygon([[s * 33.943 mm, 0.519 mm], [s * 36.974 mm, 3.495 mm], [s * 36.974 mm, 7.705 mm], [s * 33.943 mm, 10.681 mm], [s * 29.657 mm, 10.681 mm], [s * 26.626 mm, 7.705 mm], [s * 26.626 mm, 3.495 mm], [s * 29.657 mm, 0.519 mm]]) }
+  arm7 = loft([arm_6, arm_7])
+  sketch arm_8 on xy(15 mm) { outline = polygon([[s * 36.275 mm, 0.265 mm], [s * 38.927 mm, 2.863 mm], [s * 38.927 mm, 6.537 mm], [s * 36.275 mm, 9.135 mm], [s * 32.525 mm, 9.135 mm], [s * 29.873 mm, 6.537 mm], [s * 29.873 mm, 2.863 mm], [s * 32.525 mm, 0.265 mm]]) }
+  arm8 = loft([arm_7, arm_8])
+  sketch arm_9 on xy(8.6 mm) { outline = polygon([[s * 37.46 mm, 0.135 mm], [s * 39.95 mm, 2.516 mm], [s * 39.95 mm, 5.884 mm], [s * 37.46 mm, 8.265 mm], [s * 33.94 mm, 8.265 mm], [s * 31.45 mm, 5.884 mm], [s * 31.45 mm, 2.516 mm], [s * 33.94 mm, 0.135 mm]]) }
+  arm9 = loft([arm_8, arm_9])
+  sketch arm_10 on xy(6 mm) { outline = polygon([[s * 37.539 mm, 0.951 mm], [s * 39.434 mm, 2.737 mm], [s * 39.434 mm, 5.263 mm], [s * 37.539 mm, 7.049 mm], [s * 34.861 mm, 7.049 mm], [s * 32.966 mm, 5.263 mm], [s * 32.966 mm, 2.737 mm], [s * 34.861 mm, 0.951 mm]]) }
+  arm10 = loft([arm_9, arm_10])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
