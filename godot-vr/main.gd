@@ -1,14 +1,16 @@
 extends Node3D
 # Arm Swing VR: native OpenXR game for Quest.
-# Swing both arms like jogging to walk the way your head faces.
-# Left thumbstick also walks. Right thumbstick left/right snap-turns 30 degrees.
+# Press your hands on the ground, boxes or trees and push to move, jump and climb.
+# Right thumbstick left/right snap-turns 30 degrees.
 
-const VERSION_CODE := 3  # keep in step with version/code in export_presets.cfg
+const VERSION_CODE := 4  # keep in step with version/code in export_presets.cfg
 const UPDATE_URL := "https://ackp8781.github.io/armswing-vr/version.json"
-const MAX_SPEED := 4.5   # metres per second
-const GAIN := 2.5        # arm speed to walk speed
-const SMOOTH := 5.0      # how fast walk speed follows arm speed
-const SWING_DEADZONE := 0.3  # arm speed in m/s below which you stand still
+const GRAVITY := 9.8          # m/s2
+const FLING_BOOST := 1.15     # extra push when you let go
+const MAX_FLING := 7.0        # top speed in m/s
+const GROUND_FRICTION := 6.0  # slows you on the ground
+const RELEASE_DIST := 0.03    # how far a hand lifts off a surface before it lets go
+const RELEASE_MARGIN := 0.01
 
 var update_label: Label3D
 var update_url := ""
@@ -18,8 +20,12 @@ var xr: XRInterface
 var origin: XROrigin3D
 var camera: XRCamera3D
 var hands: Array[XRController3D] = []
-var last_y := [null, null]
-var speed := 0.0
+var anchors := [null, null]
+var hand_visuals: Array[MeshInstance3D] = []
+var velocity := Vector3.ZERO
+var push_vel := Vector3.ZERO
+var was_planted := false
+var solids: Array[AABB] = []
 var snap_ready := true
 var robot: Node3D
 var robot_parts := {}
@@ -123,14 +129,44 @@ func _build_world() -> void:
 		var r := 6.0 + rng.randf() * 50.0
 		var p := Vector3(cos(a) * r, 0, sin(a) * r)
 		_mesh(trunk, trunk_m, p + Vector3(0, 0.75, 0), self)
+		solids.append(AABB(p + Vector3(-0.2, 0, -0.2), Vector3(0.4, 1.5, 0.4)))
+		solids.append(AABB(p + Vector3(-0.7, 1.4, -0.7), Vector3(1.4, 1.6, 1.4)))
 		_mesh(leaf, leaf_m, p + Vector3(0, 2.5, 0), self)
 
 	var orb := SphereMesh.new(); orb.radius = 0.25; orb.height = 0.5
 	var orb_m := _mat(Color(1, 0.8, 0.1), true)
+	_build_course(rng)
 	for i in 10:
 		var a := rng.randf() * TAU
 		var r := 5.0 + rng.randf() * 30.0
-		orbs.append(_mesh(orb, orb_m, Vector3(cos(a) * r, 1.2, sin(a) * r), self))
+		var op := Vector3(cos(a) * r, 1.2, sin(a) * r)
+		if i < solids.size() and i % 2 == 0:
+			var top: AABB = solids[solids.size() - 1 - i]
+			op = top.get_center(); op.y = top.end.y + 0.6
+		var om := _mesh(orb, orb_m, op, self)
+		om.set_meta("base_y", op.y)
+		orbs.append(om)
+
+# Boxes, steps and towers to climb; each one is solid for the hands and body.
+func _build_course(rng: RandomNumberGenerator) -> void:
+	var wood := _mat(Color(0.62, 0.45, 0.3))
+	var stone := _mat(Color(0.55, 0.57, 0.6))
+	var layout := [
+		[Vector3(2, 0, -3), Vector3(1.5, 0.6, 1.5)], [Vector3(3.5, 0, -4.5), Vector3(1.5, 1.2, 1.5)],
+		[Vector3(5, 0, -6), Vector3(1.5, 1.8, 1.5)], [Vector3(6.5, 0, -7.5), Vector3(1.5, 2.4, 1.5)],
+		[Vector3(-4, 0, -2), Vector3(4, 1.0, 0.4)], [Vector3(-6, 0, 3), Vector3(2.5, 3.0, 2.5)],
+		[Vector3(0, 0, 6), Vector3(6, 0.5, 3)], [Vector3(0, 0.5, 7), Vector3(3, 0.6, 1.5)]]
+	for i in 14:
+		var a := rng.randf() * TAU
+		var r := 8.0 + rng.randf() * 20.0
+		var h := 0.5 + rng.randf() * 2.5
+		layout.append([Vector3(cos(a) * r, 0, sin(a) * r), Vector3(1.2 + rng.randf(), h, 1.2 + rng.randf())])
+	for item in layout:
+		var pos: Vector3 = item[0]
+		var size: Vector3 = item[1]
+		var bm := BoxMesh.new(); bm.size = size
+		_mesh(bm, wood if size.y < 1.5 else stone, pos + Vector3(0, size.y / 2, 0), self)
+		solids.append(AABB(pos - Vector3(size.x / 2, 0, size.z / 2), size))
 
 func _build_player() -> void:
 	origin = XROrigin3D.new()
@@ -145,12 +181,12 @@ func _build_player() -> void:
 	score_label.font_size = 48
 	score_label.no_depth_test = true
 	camera.add_child(score_label)
-	var box := BoxMesh.new(); box.size = Vector3(0.05, 0.05, 0.12)
+	var hand_ball := SphereMesh.new(); hand_ball.radius = 0.05; hand_ball.height = 0.1
 	for tracker in ["left_hand", "right_hand"]:
 		var c := XRController3D.new()
 		c.tracker = tracker
 		origin.add_child(c)
-		_mesh(box, _mat(Color(0.31, 0.82, 0.65)), Vector3.ZERO, c)
+		hand_visuals.append(_mesh(hand_ball, _mat(Color(0.31, 0.82, 0.65)), Vector3.ZERO, c))
 		hands.append(c)
 
 func _build_robot() -> Node3D:
@@ -185,54 +221,136 @@ func _build_robot() -> Node3D:
 
 func _physics_process(dt: float) -> void:
 	t += dt
-	_arm_swing(dt)
+	_locomotion(dt)
 	_poll_update_button()
 	_update_robot(dt)
 	_update_orbs()
 
-func _arm_swing(dt: float) -> void:
-	# Swing both arms like jogging: no button needed.
-	# Each hand is measured relative to the head, so head bob and walking do not count.
-	var motion := 0.0
-	var count := 0
+# ---------- hand-push locomotion ----------
+# Your body has no legs. Press a hand onto the ground, a box or a tree and push:
+# the planted hand stays put in the world, so the body moves the other way.
+# Let go mid-push and you keep the momentum, so you can run, jump and climb.
+
+func _is_solid(p: Vector3) -> bool:
+	if p.y < 0.0:
+		return true
+	for b in solids:
+		if b.has_point(p):
+			return true
+	return false
+
+# Point on the nearest surface face, so a planted hand starts on the surface.
+func _surface_point(p: Vector3) -> Vector3:
+	if p.y < 0.0:
+		var best := Vector3(p.x, 0.0, p.z)
+		for b in solids:
+			if b.has_point(p):
+				return _push_out(b, p)
+		return best
+	for b in solids:
+		if b.has_point(p):
+			return _push_out(b, p)
+	return p
+
+func _push_out(b: AABB, p: Vector3) -> Vector3:
+	var lo := p - b.position
+	var hi := b.end - p
+	var out := p
+	var m: float = min(lo.x, hi.x, lo.y, hi.y, lo.z, hi.z)
+	if m == lo.x: out.x = b.position.x
+	elif m == hi.x: out.x = b.end.x
+	elif m == lo.y: out.y = b.position.y
+	elif m == hi.y: out.y = b.end.y
+	elif m == lo.z: out.z = b.position.z
+	else: out.z = b.end.z
+	return out
+
+func _locomotion(dt: float) -> void:
 	var stick_x := 0.0
-	var stick_move := Vector2.ZERO
+	var shift := Vector3.ZERO
+	var planted_count := 0
 	for i in hands.size():
 		var c := hands[i]
-		if not c.get_has_tracking_data():
-			last_y[i] = null
-			continue
-		var stick: Vector2 = c.get_vector2("primary")
 		if c.tracker == "right_hand":
-			stick_x = stick.x
-		else:
-			stick_move = stick
-		var rel: Vector3 = c.position - camera.position
-		if last_y[i] != null:
-			motion += (rel - last_y[i]).length()
-			count += 1
-		last_y[i] = rel
-	var arm_speed := 0.0
-	if count > 0:
-		arm_speed = motion / count / dt
-	var target := 0.0
-	if arm_speed > SWING_DEADZONE:
-		target = min(MAX_SPEED, (arm_speed - SWING_DEADZONE) * GAIN)
-	speed += (target - speed) * min(1.0, dt * SMOOTH)
-	var fwd := -camera.global_transform.basis.z
-	fwd.y = 0
-	fwd = fwd.normalized()
-	if speed > 0.05:
-		origin.global_position += fwd * speed * dt
-	# Left thumbstick: backup smooth walking
-	if stick_move.length() > 0.2:
-		var right := fwd.cross(Vector3.UP)
-		origin.global_position += (fwd * stick_move.y + right * stick_move.x) * 2.5 * dt
+			stick_x = c.get_vector2("primary").x
+		if not c.get_has_tracking_data():
+			anchors[i] = null
+			continue
+		var hand_world: Vector3 = origin.global_transform * c.position
+		if anchors[i] != null:
+			# hand lifted off the surface: release it
+			if _gap_to_surface(hand_world) > RELEASE_DIST:
+				anchors[i] = null
+			else:
+				shift += anchors[i] - hand_world
+				planted_count += 1
+		elif _is_solid(hand_world):
+			anchors[i] = _surface_point(hand_world)
+			shift += anchors[i] - hand_world
+			planted_count += 1
+		hand_visuals[i].visible = true
+	if planted_count > 0:
+		shift /= planted_count
+		origin.global_position += shift
+		var v := shift / dt
+		push_vel = push_vel.lerp(v, 0.5)
+		velocity = Vector3.ZERO
+		was_planted = true
+	else:
+		if was_planted:
+			# fling: keep the push momentum
+			velocity = push_vel * FLING_BOOST
+			if velocity.length() > MAX_FLING:
+				velocity = velocity.normalized() * MAX_FLING
+			was_planted = false
+		velocity.y -= GRAVITY * dt
+		origin.global_position += velocity * dt
+		_body_collide(dt)
 	if abs(stick_x) > 0.7 and snap_ready:
 		_snap_turn(-sign(stick_x) * PI / 6)
 		snap_ready = false
 	if abs(stick_x) < 0.3:
 		snap_ready = true
+
+# How far a point sits outside the nearest surface; 0 when inside one.
+func _gap_to_surface(p: Vector3) -> float:
+	if _is_solid(p):
+		return 0.0
+	var gap := p.y
+	for b in solids:
+		var q := p.clamp(b.position, b.end)
+		gap = min(gap, q.distance_to(p))
+	return gap
+
+# Direction from the anchor towards where the hand is now.
+func _away(anchor: Vector3, hand: Vector3) -> Vector3:
+	var d := hand - anchor
+	return d.normalized() if d.length() > 0.0001 else Vector3.UP
+
+# Feet stand on the ground or a box top; the head is kept out of boxes.
+func _body_collide(dt: float) -> void:
+	var feet := origin.global_position
+	var head := camera.global_position
+	var floor_y := 0.0
+	for b in solids:
+		if head.x > b.position.x and head.x < b.end.x and head.z > b.position.z and head.z < b.end.z:
+			if b.end.y <= feet.y + 0.35 and b.end.y > floor_y:
+				floor_y = b.end.y
+	if feet.y < floor_y:
+		origin.global_position.y = floor_y
+		if velocity.y < 0:
+			velocity.y = 0
+		var f: float = 1.0 - min(1.0, GROUND_FRICTION * dt)
+		velocity.x *= f
+		velocity.z *= f
+	for b in solids:
+		var grown := b.grow(0.15)
+		if grown.has_point(head):
+			var out := _push_out(grown, head)
+			out.y = head.y
+			origin.global_position += out - head
+			velocity.x = 0
+			velocity.z = 0
 
 func _snap_turn(angle: float) -> void:
 	# rotate around the head, not the origin, so the player does not slide
@@ -261,10 +379,12 @@ func _update_orbs() -> void:
 	for o in orbs:
 		if not o.visible:
 			continue
-		o.position.y = 1.2 + sin(t * 2.0 + o.position.x) * 0.15
-		var flat := o.global_position
-		flat.y = head.y
-		if flat.distance_to(head) < 0.8:
+		o.position.y = o.get_meta("base_y") + sin(t * 2.0 + o.position.x) * 0.15
+		var near := o.global_position.distance_to(head) < 0.7
+		for c in hands:
+			if c.global_position.distance_to(o.global_position) < 0.35:
+				near = true
+		if near:
 			o.visible = false
 			score += 1
 			score_label.text = "Orbs: %d/10" % score
