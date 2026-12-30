@@ -1,0 +1,29 @@
+partdown 3
+part "Swing frame" {
+  material "PLA"
+  color "#4b7a78"
+  made by print
+  // Two A-frames and a long top bar
+  frame f1 = place(origin: [-640 mm, 0 mm, 500 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s2 on f1 { outline = polygon([[5 mm, -8.66 mm], [10 mm, 0 mm], [5 mm, 8.66 mm], [-5 mm, 8.66 mm], [-10 mm, 0 mm], [-5 mm, -8.66 mm]]) }
+  e2 = extrude(s2, 1280 mm)
+  frame f3 = place(origin: [-600 mm, -190 mm, -15 mm], z: [0, 0.34261, 0.93948], x: [0, -0.93948, 0.34261])
+  sketch s4 on f3 { outline = polygon([[4.5 mm, -7.79 mm], [9 mm, 0 mm], [4.5 mm, 7.79 mm], [-4.5 mm, 7.79 mm], [-9 mm, 0 mm], [-4.5 mm, -7.79 mm]]) }
+  e4 = extrude(s4, 554.56 mm)
+  frame f5 = place(origin: [-600 mm, 190 mm, -15 mm], z: [0, -0.34261, 0.93948], x: [0, -0.93948, -0.34261])
+  sketch s6 on f5 { outline = polygon([[4.5 mm, -7.79 mm], [9 mm, 0 mm], [4.5 mm, 7.79 mm], [-4.5 mm, 7.79 mm], [-9 mm, 0 mm], [-4.5 mm, -7.79 mm]]) }
+  e6 = extrude(s6, 554.56 mm)
+  frame f7 = place(origin: [600 mm, -190 mm, -15 mm], z: [0, 0.34261, 0.93948], x: [0, -0.93948, 0.34261])
+  sketch s8 on f7 { outline = polygon([[4.5 mm, -7.79 mm], [9 mm, 0 mm], [4.5 mm, 7.79 mm], [-4.5 mm, 7.79 mm], [-9 mm, 0 mm], [-4.5 mm, -7.79 mm]]) }
+  e8 = extrude(s8, 554.56 mm)
+  frame f9 = place(origin: [600 mm, 190 mm, -15 mm], z: [0, -0.34261, 0.93948], x: [0, -0.93948, -0.34261])
+  sketch s10 on f9 { outline = polygon([[4.5 mm, -7.79 mm], [9 mm, 0 mm], [4.5 mm, 7.79 mm], [-4.5 mm, 7.79 mm], [-9 mm, 0 mm], [-4.5 mm, -7.79 mm]]) }
+  e10 = extrude(s10, 554.56 mm)
+  frame f11 = place(origin: [-600 mm, -118 mm, 180 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch s12 on f11 { outline = polygon([[3.53 mm, -4.85 mm], [5.71 mm, 1.85 mm], [0 mm, 6 mm], [-5.71 mm, 1.85 mm], [-3.53 mm, -4.85 mm]]) }
+  e12 = extrude(s12, 236 mm)
+  frame f13 = place(origin: [600 mm, -118 mm, 180 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch s14 on f13 { outline = polygon([[3.53 mm, -4.85 mm], [5.71 mm, 1.85 mm], [0 mm, 6 mm], [-5.71 mm, 1.85 mm], [-3.53 mm, -4.85 mm]]) }
+  e14 = extrude(s14, 236 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

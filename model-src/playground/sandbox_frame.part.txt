@@ -1,0 +1,16 @@
+partdown 3
+part "Sandbox frame" {
+  material "Pine"
+  color "#7a5a3e"
+  made by print
+  // Thick timber edge
+  sketch s1 on xy(-10 mm) { outline = polygon([[-480 mm, -483 mm], [480 mm, -483 mm], [480 mm, -447 mm], [-480 mm, -447 mm]]) }
+  e1 = extrude(s1, 52 mm)
+  sketch s2 on xy(-10 mm) { outline = polygon([[-482 mm, -470 mm], [-448 mm, -470 mm], [-448 mm, 470 mm], [-482 mm, 470 mm]]) }
+  e2 = extrude(s2, 50 mm)
+  sketch s3 on xy(-10 mm) { outline = polygon([[-480 mm, 447 mm], [480 mm, 447 mm], [480 mm, 483 mm], [-480 mm, 483 mm]]) }
+  e3 = extrude(s3, 52 mm)
+  sketch s4 on xy(-10 mm) { outline = polygon([[448 mm, -470 mm], [482 mm, -470 mm], [482 mm, 470 mm], [448 mm, 470 mm]]) }
+  e4 = extrude(s4, 50 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

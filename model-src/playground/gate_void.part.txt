@@ -1,0 +1,10 @@
+partdown 3
+part "Gate void" {
+  material "PLA"
+  color "#14100f"
+  made by print
+  // Darkness behind the mouth
+  sketch s1 on xy(-10 mm) { outline = polygon([[-190 mm, 45 mm], [190 mm, 45 mm], [190 mm, 150 mm], [-190 mm, 150 mm]]) }
+  e1 = extrude(s1, 290 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,10 @@
+partdown 3
+part "Gate face" {
+  material "PLA"
+  color "#cdbb98"
+  made by print
+  // Painted face, cut round the mouth
+  sketch s1 on xz(15 mm) { outline = polygon([[-165 mm, 0 mm], [-165 mm, 190 mm], [-110 mm, 262 mm], [110 mm, 262 mm], [165 mm, 190 mm], [165 mm, 0 mm], [320 mm, 0 mm], [362 mm, 250 mm], [338 mm, 512 mm], [208 mm, 688 mm], [-208 mm, 688 mm], [-338 mm, 512 mm], [-362 mm, 250 mm], [-320 mm, 0 mm]]) }
+  e1 = extrude(s1, 19 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

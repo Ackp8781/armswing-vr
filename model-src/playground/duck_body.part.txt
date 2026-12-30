@@ -1,0 +1,24 @@
+partdown 3
+part "Duck body" {
+  material "PLA"
+  color "#b08a3c"
+  made by print
+  // Duck body, tail and head
+  sketch s1_0 on xz(-98 mm) { outline = polygon([[4.59 mm, 130.76 mm], [11.09 mm, 136.17 mm], [11.09 mm, 143.83 mm], [4.59 mm, 149.24 mm], [-4.59 mm, 149.24 mm], [-11.09 mm, 143.83 mm], [-11.09 mm, 136.17 mm], [-4.59 mm, 130.76 mm]]) }
+  sketch s1_1 on xz(-72 mm) { outline = polygon([[11.48 mm, 91.98 mm], [27.72 mm, 106.05 mm], [27.72 mm, 125.95 mm], [11.48 mm, 140.02 mm], [-11.48 mm, 140.02 mm], [-27.72 mm, 125.95 mm], [-27.72 mm, 106.05 mm], [-11.48 mm, 91.98 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  sketch s1_2 on xz(-30 mm) { outline = polygon([[17.6 mm, 71.04 mm], [42.5 mm, 92.69 mm], [42.5 mm, 123.31 mm], [17.6 mm, 144.96 mm], [-17.6 mm, 144.96 mm], [-42.5 mm, 123.31 mm], [-42.5 mm, 92.69 mm], [-17.6 mm, 71.04 mm]]) }
+  e1_2 = loft([s1_1, s1_2])
+  sketch s1_3 on xz(25 mm) { outline = polygon([[16.84 mm, 71.04 mm], [40.65 mm, 92.69 mm], [40.65 mm, 123.31 mm], [16.84 mm, 144.96 mm], [-16.84 mm, 144.96 mm], [-40.65 mm, 123.31 mm], [-40.65 mm, 92.69 mm], [-16.84 mm, 71.04 mm]]) }
+  e1_3 = loft([s1_2, s1_3])
+  sketch s1_4 on xz(62 mm) { outline = polygon([[9.95 mm, 86.13 mm], [24.02 mm, 101.28 mm], [24.02 mm, 122.72 mm], [9.95 mm, 137.87 mm], [-9.95 mm, 137.87 mm], [-24.02 mm, 122.72 mm], [-24.02 mm, 101.28 mm], [-9.95 mm, 86.13 mm]]) }
+  e1_4 = loft([s1_3, s1_4])
+  sketch s2_0 on xy(130 mm) { outline = polygon([[8.42 mm, -68.48 mm], [20.33 mm, -57.65 mm], [20.33 mm, -42.35 mm], [8.42 mm, -31.52 mm], [-8.42 mm, -31.52 mm], [-20.33 mm, -42.35 mm], [-20.33 mm, -57.65 mm], [-8.42 mm, -68.48 mm]]) }
+  sketch s2_1 on xy(150 mm) { outline = polygon([[12.25 mm, -89.56 mm], [29.56 mm, -72.25 mm], [29.56 mm, -47.75 mm], [12.25 mm, -30.44 mm], [-12.25 mm, -30.44 mm], [-29.56 mm, -47.75 mm], [-29.56 mm, -72.25 mm], [-12.25 mm, -89.56 mm]]) }
+  e2_1 = loft([s2_0, s2_1])
+  sketch s2_2 on xy(186 mm) { outline = polygon([[13.01 mm, -93.41 mm], [31.41 mm, -75.01 mm], [31.41 mm, -48.99 mm], [13.01 mm, -30.59 mm], [-13.01 mm, -30.59 mm], [-31.41 mm, -48.99 mm], [-31.41 mm, -75.01 mm], [-13.01 mm, -93.41 mm]]) }
+  e2_2 = loft([s2_1, s2_2])
+  sketch s2_3 on xy(208 mm) { outline = polygon([[6.89 mm, -74.63 mm], [16.63 mm, -64.89 mm], [16.63 mm, -51.11 mm], [6.89 mm, -41.37 mm], [-6.89 mm, -41.37 mm], [-16.63 mm, -51.11 mm], [-16.63 mm, -64.89 mm], [-6.89 mm, -74.63 mm]]) }
+  e2_3 = loft([s2_2, s2_3])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

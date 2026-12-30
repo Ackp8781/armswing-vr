@@ -1,0 +1,1317 @@
+{
+ "parts": {
+  "fort_posts": {
+   "look": "wood",
+   "tint": "#7a5a3e",
+   "solid": true
+  },
+  "fort_decks": {
+   "look": "wood",
+   "tint": "#cdbb98",
+   "solid": true
+  },
+  "fort_rails": {
+   "look": "paint",
+   "tint": "#4b7a78",
+   "solid": true
+  },
+  "fort_roofs": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": true
+  },
+  "fort_ladder": {
+   "look": "paint",
+   "tint": "#b08a3c",
+   "solid": true
+  },
+  "fort_wall": {
+   "look": "wood",
+   "tint": "#7a5a3e",
+   "solid": true
+  },
+  "fort_holds": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": true
+  },
+  "slide": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": true
+  },
+  "spiral": {
+   "look": "paint",
+   "tint": "#b08a3c",
+   "solid": true
+  },
+  "swing_frame": {
+   "look": "paint",
+   "tint": "#4b7a78",
+   "solid": true
+  },
+  "swing_chains": {
+   "look": "paint",
+   "tint": "#7b4a30",
+   "solid": false
+  },
+  "swing_seat": {
+   "look": "wood",
+   "tint": "#3a2a22",
+   "solid": false
+  },
+  "broken_swing": {
+   "look": "paint",
+   "tint": "#7b4a30",
+   "solid": false
+  },
+  "dome_red": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": true
+  },
+  "dome_blue": {
+   "look": "paint",
+   "tint": "#4b7a78",
+   "solid": true
+  },
+  "bars_rails": {
+   "look": "paint",
+   "tint": "#b08a3c",
+   "solid": true
+  },
+  "bars_rungs": {
+   "look": "paint",
+   "tint": "#7b4a30",
+   "solid": true
+  },
+  "spinner_base": {
+   "look": "stone",
+   "tint": "#85837c",
+   "solid": true
+  },
+  "spinner_disc": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": true
+  },
+  "spinner_rails": {
+   "look": "paint",
+   "tint": "#cdbb98",
+   "solid": false
+  },
+  "seesaw_stand": {
+   "look": "paint",
+   "tint": "#4b7a78",
+   "solid": true
+  },
+  "seesaw_plank": {
+   "look": "wood",
+   "tint": "#b08a3c",
+   "solid": true
+  },
+  "seesaw_grips": {
+   "look": "paint",
+   "tint": "#7b4a30",
+   "solid": true
+  },
+  "rabbit_spring": {
+   "look": "paint",
+   "tint": "#7b4a30",
+   "solid": true
+  },
+  "rabbit_body": {
+   "look": "paint",
+   "tint": "#cdbb98",
+   "solid": true
+  },
+  "rabbit_eyes": {
+   "look": "paint",
+   "tint": "#14100f",
+   "solid": true
+  },
+  "duck_spring": {
+   "look": "paint",
+   "tint": "#7b4a30",
+   "solid": true
+  },
+  "duck_body": {
+   "look": "paint",
+   "tint": "#b08a3c",
+   "solid": true
+  },
+  "duck_beak": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": true
+  },
+  "duck_eyes": {
+   "look": "paint",
+   "tint": "#14100f",
+   "solid": true
+  },
+  "sandbox_frame": {
+   "look": "wood",
+   "tint": "#7a5a3e",
+   "solid": true
+  },
+  "sand": {
+   "look": "sand",
+   "tint": "#a8946c",
+   "solid": true
+  },
+  "doll_head": {
+   "look": "paint",
+   "tint": "#d3a486",
+   "solid": true
+  },
+  "doll_face": {
+   "look": "face",
+   "tint": "#d3a486",
+   "solid": true
+  },
+  "doll_hand": {
+   "look": "paint",
+   "tint": "#d3a486",
+   "solid": true
+  },
+  "bucket": {
+   "look": "paint",
+   "tint": "#4b7a78",
+   "solid": true
+  },
+  "bucket_hole": {
+   "look": "paint",
+   "tint": "#14100f",
+   "solid": true
+  },
+  "pipe": {
+   "look": "stone",
+   "tint": "#85837c",
+   "solid": true
+  },
+  "block": {
+   "look": "wood",
+   "tint": "#cdbb98",
+   "solid": true
+  },
+  "letter_h": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": true
+  },
+  "letter_e": {
+   "look": "paint",
+   "tint": "#4b7a78",
+   "solid": true
+  },
+  "letter_l": {
+   "look": "paint",
+   "tint": "#b08a3c",
+   "solid": true
+  },
+  "letter_p": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": true
+  },
+  "teddy_body": {
+   "look": "fur",
+   "tint": "#6b4830",
+   "solid": true
+  },
+  "teddy_pads": {
+   "look": "fur",
+   "tint": "#cdbb98",
+   "solid": true
+  },
+  "teddy_face": {
+   "look": "face",
+   "tint": "#cdbb98",
+   "solid": true
+  },
+  "gate_head": {
+   "look": "paint",
+   "tint": "#cdbb98",
+   "solid": true
+  },
+  "gate_face": {
+   "look": "face",
+   "tint": "#cdbb98",
+   "solid": true
+  },
+  "gate_teeth": {
+   "look": "paint",
+   "tint": "#cdbb98",
+   "solid": true
+  },
+  "gate_nose": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": true
+  },
+  "gate_hair": {
+   "look": "fur",
+   "tint": "#8e3a30",
+   "solid": true
+  },
+  "gate_void": {
+   "look": "paint",
+   "tint": "#14100f",
+   "solid": true
+  },
+  "tree_a": {
+   "look": "wood",
+   "tint": "#4a3a30",
+   "solid": true
+  },
+  "tree_b": {
+   "look": "wood",
+   "tint": "#4a3a30",
+   "solid": true
+  },
+  "lamp_pole": {
+   "look": "paint",
+   "tint": "#3a2a22",
+   "solid": true
+  },
+  "lamp_bulb": {
+   "look": "glow",
+   "tint": "#ffdf9a",
+   "solid": false
+  },
+  "fence_bars": {
+   "look": "paint",
+   "tint": "#3a2a22",
+   "solid": false
+  },
+  "bench": {
+   "look": "wood",
+   "tint": "#7a5a3e",
+   "solid": true
+  },
+  "bin": {
+   "look": "paint",
+   "tint": "#7b4a30",
+   "solid": true
+  },
+  "bin_hole": {
+   "look": "paint",
+   "tint": "#14100f",
+   "solid": true
+  },
+  "balloons": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": false
+  },
+  "balloon_strings": {
+   "look": "paint",
+   "tint": "#cdbb98",
+   "solid": false
+  }
+ },
+ "pieces": {
+  "fort": [
+   "fort_posts",
+   "fort_decks",
+   "fort_rails",
+   "fort_roofs",
+   "fort_ladder",
+   "fort_wall",
+   "fort_holds",
+   "slide",
+   "spiral"
+  ],
+  "swing_frame": [
+   "swing_frame"
+  ],
+  "swing": [
+   "swing_chains",
+   "swing_seat"
+  ],
+  "swing_broken": [
+   "broken_swing"
+  ],
+  "dome": [
+   "dome_red",
+   "dome_blue"
+  ],
+  "bars": [
+   "bars_rails",
+   "bars_rungs"
+  ],
+  "spinner_base": [
+   "spinner_base"
+  ],
+  "spinner": [
+   "spinner_disc",
+   "spinner_rails"
+  ],
+  "seesaw": [
+   "seesaw_stand",
+   "seesaw_plank",
+   "seesaw_grips"
+  ],
+  "rabbit": [
+   "rabbit_spring",
+   "rabbit_body",
+   "rabbit_eyes"
+  ],
+  "duck": [
+   "duck_spring",
+   "duck_body",
+   "duck_beak",
+   "duck_eyes"
+  ],
+  "sandbox": [
+   "sandbox_frame",
+   "sand"
+  ],
+  "doll": [
+   "doll_head",
+   "doll_face"
+  ],
+  "doll_hand": [
+   "doll_hand"
+  ],
+  "bucket": [
+   "bucket",
+   "bucket_hole"
+  ],
+  "pipe": [
+   "pipe"
+  ],
+  "block": [
+   "block"
+  ],
+  "letter_h": [
+   "letter_h"
+  ],
+  "letter_e": [
+   "letter_e"
+  ],
+  "letter_l": [
+   "letter_l"
+  ],
+  "letter_p": [
+   "letter_p"
+  ],
+  "teddy": [
+   "teddy_body",
+   "teddy_pads",
+   "teddy_face"
+  ],
+  "gate": [
+   "gate_head",
+   "gate_face",
+   "gate_teeth",
+   "gate_nose",
+   "gate_hair",
+   "gate_void"
+  ],
+  "tree_a": [
+   "tree_a"
+  ],
+  "tree_b": [
+   "tree_b"
+  ],
+  "lamp": [
+   "lamp_pole",
+   "lamp_bulb"
+  ],
+  "fence": [
+   "fence_bars"
+  ],
+  "bench": [
+   "bench"
+  ],
+  "bin": [
+   "bin",
+   "bin_hole"
+  ],
+  "balloons": [
+   "balloons",
+   "balloon_strings"
+  ]
+ },
+ "layout": [
+  {
+   "piece": "fort",
+   "x": 0,
+   "y": 0,
+   "z": -22,
+   "turn": 0
+  },
+  {
+   "piece": "swing_frame",
+   "x": -18,
+   "y": 0,
+   "z": -5,
+   "turn": 90
+  },
+  {
+   "piece": "swing",
+   "x": -18,
+   "y": 5,
+   "z": -9.2,
+   "turn": 90
+  },
+  {
+   "piece": "swing",
+   "x": -18,
+   "y": 5,
+   "z": -6.4,
+   "turn": 90
+  },
+  {
+   "piece": "swing",
+   "x": -18,
+   "y": 5,
+   "z": -3.6,
+   "turn": 90
+  },
+  {
+   "piece": "swing_broken",
+   "x": -18,
+   "y": 5,
+   "z": -0.8,
+   "turn": 90
+  },
+  {
+   "piece": "dome",
+   "x": 17,
+   "y": 0,
+   "z": -5,
+   "turn": 0
+  },
+  {
+   "piece": "bars",
+   "x": -10.5,
+   "y": 0,
+   "z": 10,
+   "turn": 0
+  },
+  {
+   "piece": "spinner_base",
+   "x": 10,
+   "y": 0,
+   "z": 8,
+   "turn": 0
+  },
+  {
+   "piece": "spinner",
+   "x": 10,
+   "y": 0,
+   "z": 8,
+   "turn": 0
+  },
+  {
+   "piece": "seesaw",
+   "x": 20,
+   "y": 0,
+   "z": 16,
+   "turn": 25
+  },
+  {
+   "piece": "seesaw",
+   "x": 25,
+   "y": 0,
+   "z": 11,
+   "turn": 5
+  },
+  {
+   "piece": "sandbox",
+   "x": -23,
+   "y": 0,
+   "z": 17,
+   "turn": 0
+  },
+  {
+   "piece": "doll",
+   "x": -23.5,
+   "y": 0.45,
+   "z": 16.2,
+   "turn": 20
+  },
+  {
+   "piece": "doll_hand",
+   "x": -20.6,
+   "y": 0.2,
+   "z": 18.4,
+   "turn": 35
+  },
+  {
+   "piece": "bucket",
+   "x": -25.8,
+   "y": 0.12,
+   "z": 20,
+   "turn": 140
+  },
+  {
+   "piece": "pipe",
+   "x": 22.4,
+   "y": 0,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "pipe",
+   "x": 25.9,
+   "y": 0,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "pipe",
+   "x": 24.15,
+   "y": 2.86,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "block",
+   "x": -24,
+   "y": 0,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "letter_h",
+   "x": -24,
+   "y": 0,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "block",
+   "x": -21.85,
+   "y": 0,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "block",
+   "x": -21.85,
+   "y": 2,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "letter_e",
+   "x": -21.85,
+   "y": 2,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "block",
+   "x": -19.7,
+   "y": 0,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "block",
+   "x": -19.7,
+   "y": 2,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "block",
+   "x": -19.7,
+   "y": 4,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "letter_l",
+   "x": -19.7,
+   "y": 4,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "block",
+   "x": -17.55,
+   "y": 0,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "block",
+   "x": -17.55,
+   "y": 2,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "block",
+   "x": -17.55,
+   "y": 4,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "block",
+   "x": -17.55,
+   "y": 6,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "letter_p",
+   "x": -17.55,
+   "y": 6,
+   "z": -20,
+   "turn": 0
+  },
+  {
+   "piece": "teddy",
+   "x": -5,
+   "y": 0,
+   "z": 21,
+   "turn": 165
+  },
+  {
+   "piece": "gate",
+   "x": 0,
+   "y": 0,
+   "z": 33.5,
+   "turn": 180
+  },
+  {
+   "piece": "rabbit",
+   "x": 7,
+   "y": 0,
+   "z": 20,
+   "turn": 200
+  },
+  {
+   "piece": "duck",
+   "x": 10.5,
+   "y": 0,
+   "z": 22.5,
+   "turn": 170
+  },
+  {
+   "piece": "rabbit",
+   "x": 14,
+   "y": 0,
+   "z": 20.5,
+   "turn": 150
+  },
+  {
+   "piece": "lamp",
+   "x": -6,
+   "y": 0,
+   "z": 2,
+   "turn": 90
+  },
+  {
+   "piece": "lamp",
+   "x": 7,
+   "y": 0,
+   "z": -11,
+   "turn": -60
+  },
+  {
+   "piece": "lamp",
+   "x": -13,
+   "y": 0,
+   "z": -14,
+   "turn": 100
+  },
+  {
+   "piece": "lamp",
+   "x": 24,
+   "y": 0,
+   "z": 3,
+   "turn": -90
+  },
+  {
+   "piece": "lamp",
+   "x": 4,
+   "y": 0,
+   "z": 28,
+   "turn": 0
+  },
+  {
+   "piece": "lamp",
+   "x": -28,
+   "y": 0,
+   "z": 8,
+   "turn": 60
+  },
+  {
+   "piece": "lamp",
+   "x": 17,
+   "y": 0,
+   "z": 26,
+   "turn": 20
+  },
+  {
+   "piece": "bench",
+   "x": -3.4,
+   "y": 0,
+   "z": 13,
+   "turn": 160
+  },
+  {
+   "piece": "bench",
+   "x": 6.5,
+   "y": 0,
+   "z": 2.5,
+   "turn": -100
+  },
+  {
+   "piece": "bench",
+   "x": -13,
+   "y": 0,
+   "z": 3.5,
+   "turn": 80
+  },
+  {
+   "piece": "bin",
+   "x": -5.6,
+   "y": 0,
+   "z": 13.6,
+   "turn": 0
+  },
+  {
+   "piece": "bin",
+   "x": 7.2,
+   "y": 0,
+   "z": 0.2,
+   "turn": 0
+  },
+  {
+   "piece": "balloons",
+   "x": -2.3,
+   "y": 0.6,
+   "z": 13.4,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": -32,
+   "y": 0,
+   "z": -36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": -32,
+   "y": 0,
+   "z": 36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": -36,
+   "y": 0,
+   "z": -32,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": 36,
+   "y": 0,
+   "z": -32,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": -24,
+   "y": 0,
+   "z": -36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": -24,
+   "y": 0,
+   "z": 36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": -36,
+   "y": 0,
+   "z": -24,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": 36,
+   "y": 0,
+   "z": -24,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": -16,
+   "y": 0,
+   "z": -36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": -16,
+   "y": 0,
+   "z": 36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": -36,
+   "y": 0,
+   "z": -16,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": 36,
+   "y": 0,
+   "z": -16,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": -8,
+   "y": 0,
+   "z": -36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": -8,
+   "y": 0,
+   "z": 36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": -36,
+   "y": 0,
+   "z": -8,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": 36,
+   "y": 0,
+   "z": -8,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": 0,
+   "y": 0,
+   "z": -36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": -36,
+   "y": 0,
+   "z": 0,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": 36,
+   "y": 0,
+   "z": 0,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": 8,
+   "y": 0,
+   "z": -36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": 8,
+   "y": 0,
+   "z": 36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": -36,
+   "y": 0,
+   "z": 8,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": 36,
+   "y": 0,
+   "z": 8,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": 16,
+   "y": 0,
+   "z": -36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": 16,
+   "y": 0,
+   "z": 36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": -36,
+   "y": 0,
+   "z": 16,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": 36,
+   "y": 0,
+   "z": 16,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": 24,
+   "y": 0,
+   "z": -36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": 24,
+   "y": 0,
+   "z": 36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": -36,
+   "y": 0,
+   "z": 24,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": 36,
+   "y": 0,
+   "z": 24,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": 32,
+   "y": 0,
+   "z": -36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": 32,
+   "y": 0,
+   "z": 36,
+   "turn": 0
+  },
+  {
+   "piece": "fence",
+   "x": -36,
+   "y": 0,
+   "z": 32,
+   "turn": 90
+  },
+  {
+   "piece": "fence",
+   "x": 36,
+   "y": 0,
+   "z": 32,
+   "turn": 90
+  },
+  {
+   "piece": "tree_b",
+   "x": -31,
+   "y": 0,
+   "z": -30,
+   "turn": -37
+  },
+  {
+   "piece": "tree_a",
+   "x": -13,
+   "y": 0,
+   "z": -32,
+   "turn": -113
+  },
+  {
+   "piece": "tree_b",
+   "x": 12,
+   "y": 0,
+   "z": -32,
+   "turn": 92
+  },
+  {
+   "piece": "tree_a",
+   "x": 31,
+   "y": 0,
+   "z": -29,
+   "turn": 108
+  },
+  {
+   "piece": "tree_b",
+   "x": 32,
+   "y": 0,
+   "z": -10,
+   "turn": 354
+  },
+  {
+   "piece": "tree_a",
+   "x": 31,
+   "y": 0,
+   "z": 24,
+   "turn": 331
+  },
+  {
+   "piece": "tree_b",
+   "x": -31,
+   "y": 0,
+   "z": -3,
+   "turn": -100
+  },
+  {
+   "piece": "tree_a",
+   "x": -32,
+   "y": 0,
+   "z": 29,
+   "turn": -145
+  },
+  {
+   "piece": "tree_b",
+   "x": -14,
+   "y": 0,
+   "z": 30,
+   "turn": -188
+  },
+  {
+   "piece": "tree_a",
+   "x": 26,
+   "y": 0,
+   "z": 31,
+   "turn": 223
+  },
+  {
+   "piece": "tree_b",
+   "x": -9,
+   "y": 0,
+   "z": -9,
+   "turn": -72
+  },
+  {
+   "piece": "tree_a",
+   "x": 14,
+   "y": 0,
+   "z": 14.5,
+   "turn": 317.5
+  },
+  {
+   "piece": "tree_b",
+   "x": 46.77,
+   "y": 0,
+   "z": 4.69,
+   "turn": 0
+  },
+  {
+   "piece": "tree_a",
+   "x": 48.18,
+   "y": 0,
+   "z": 20.31,
+   "turn": 97
+  },
+  {
+   "piece": "tree_b",
+   "x": 37.59,
+   "y": 0,
+   "z": 32.96,
+   "turn": 194
+  },
+  {
+   "piece": "tree_a",
+   "x": 30.54,
+   "y": 0,
+   "z": 42.5,
+   "turn": 291
+  },
+  {
+   "piece": "tree_b",
+   "x": 15.8,
+   "y": 0,
+   "z": 48.27,
+   "turn": 28
+  },
+  {
+   "piece": "tree_a",
+   "x": 2.31,
+   "y": 0,
+   "z": 49.95,
+   "turn": 125
+  },
+  {
+   "piece": "tree_b",
+   "x": -12.02,
+   "y": 0,
+   "z": 47.56,
+   "turn": 222
+  },
+  {
+   "piece": "tree_a",
+   "x": -27.73,
+   "y": 0,
+   "z": 41.45,
+   "turn": 319
+  },
+  {
+   "piece": "tree_b",
+   "x": -37.08,
+   "y": 0,
+   "z": 32.27,
+   "turn": 56
+  },
+  {
+   "piece": "tree_a",
+   "x": -41.88,
+   "y": 0,
+   "z": 24.51,
+   "turn": 153
+  },
+  {
+   "piece": "tree_b",
+   "x": -51.11,
+   "y": 0,
+   "z": 9.78,
+   "turn": 250
+  },
+  {
+   "piece": "tree_a",
+   "x": -47.76,
+   "y": 0,
+   "z": -5.19,
+   "turn": 347
+  },
+  {
+   "piece": "tree_b",
+   "x": -49.11,
+   "y": 0,
+   "z": -19.18,
+   "turn": 84
+  },
+  {
+   "piece": "tree_a",
+   "x": -38.37,
+   "y": 0,
+   "z": -31.1,
+   "turn": 181
+  },
+  {
+   "piece": "tree_b",
+   "x": -31.11,
+   "y": 0,
+   "z": -40.05,
+   "turn": 278
+  },
+  {
+   "piece": "tree_a",
+   "x": -16.13,
+   "y": 0,
+   "z": -45.43,
+   "turn": 15
+  },
+  {
+   "piece": "tree_b",
+   "x": -2.35,
+   "y": 0,
+   "z": -46.96,
+   "turn": 112
+  },
+  {
+   "piece": "tree_a",
+   "x": 12.26,
+   "y": 0,
+   "z": -52.42,
+   "turn": 209
+  },
+  {
+   "piece": "tree_b",
+   "x": 23.7,
+   "y": 0,
+   "z": -45.77,
+   "turn": 306
+  },
+  {
+   "piece": "tree_a",
+   "x": 37.81,
+   "y": 0,
+   "z": -35.7,
+   "turn": 43
+  },
+  {
+   "piece": "tree_b",
+   "x": 42.77,
+   "y": 0,
+   "z": -23.15,
+   "turn": 140
+  },
+  {
+   "piece": "tree_a",
+   "x": 52.09,
+   "y": 0,
+   "z": -9.23,
+   "turn": 237
+  }
+ ],
+ "lamps": [
+  [
+   -6,
+   2,
+   90
+  ],
+  [
+   7,
+   -11,
+   -60
+  ],
+  [
+   -13,
+   -14,
+   100
+  ],
+  [
+   24,
+   3,
+   -90
+  ],
+  [
+   4,
+   28,
+   0
+  ],
+  [
+   -28,
+   8,
+   60
+  ],
+  [
+   17,
+   26,
+   20
+  ]
+ ]
+}

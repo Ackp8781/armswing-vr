@@ -1,0 +1,14 @@
+partdown 3
+part "Swing chains" {
+  material "PLA"
+  color "#7b4a30"
+  made by print
+  // Chains, hung from the pivot
+  frame f1 = place(origin: [-38 mm, 0 mm, 8 mm], z: [0, 0, -1], x: [0, 1, 0])
+  sketch s2 on f1 { outline = polygon([[1.84 mm, -1.84 mm], [1.84 mm, 1.84 mm], [-1.84 mm, 1.84 mm], [-1.84 mm, -1.84 mm]]) }
+  e2 = extrude(s2, 393 mm)
+  frame f3 = place(origin: [38 mm, 0 mm, 8 mm], z: [0, 0, -1], x: [0, 1, 0])
+  sketch s4 on f3 { outline = polygon([[1.84 mm, -1.84 mm], [1.84 mm, 1.84 mm], [-1.84 mm, 1.84 mm], [-1.84 mm, -1.84 mm]]) }
+  e4 = extrude(s4, 393 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

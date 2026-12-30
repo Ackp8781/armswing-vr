@@ -1,0 +1,24 @@
+partdown 3
+part "Letter e" {
+  material "PLA"
+  color "#4b7a78"
+  made by print
+  // Raised border and letter
+  sketch s1 on xy(35.1 mm) { outline = polygon([[-51 mm, -107 mm], [-29 mm, -107 mm], [-29 mm, -96 mm], [-51 mm, -96 mm]]) }
+  e1 = extrude(s1, 129.8 mm)
+  sketch s2 on xy(140.1 mm) { outline = polygon([[-51 mm, -107 mm], [56 mm, -107 mm], [56 mm, -96 mm], [-51 mm, -96 mm]]) }
+  e2 = extrude(s2, 19.8 mm)
+  sketch s3 on xy(90.1 mm) { outline = polygon([[-51 mm, -107 mm], [41 mm, -107 mm], [41 mm, -96 mm], [-51 mm, -96 mm]]) }
+  e3 = extrude(s3, 19.8 mm)
+  sketch s4 on xy(40.1 mm) { outline = polygon([[-51 mm, -107 mm], [56 mm, -107 mm], [56 mm, -96 mm], [-51 mm, -96 mm]]) }
+  e4 = extrude(s4, 19.8 mm)
+  sketch s5 on xy(4 mm) { outline = polygon([[-100 mm, -107 mm], [100 mm, -107 mm], [100 mm, -96 mm], [-100 mm, -96 mm]]) }
+  e5 = extrude(s5, 12 mm)
+  sketch s6 on xy(184 mm) { outline = polygon([[-100 mm, -107 mm], [100 mm, -107 mm], [100 mm, -96 mm], [-100 mm, -96 mm]]) }
+  e6 = extrude(s6, 12 mm)
+  sketch s7 on xy(8 mm) { outline = polygon([[-98 mm, -107 mm], [-86 mm, -107 mm], [-86 mm, -96 mm], [-98 mm, -96 mm]]) }
+  e7 = extrude(s7, 184 mm)
+  sketch s8 on xy(8 mm) { outline = polygon([[86 mm, -107 mm], [98 mm, -107 mm], [98 mm, -96 mm], [86 mm, -96 mm]]) }
+  e8 = extrude(s8, 184 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

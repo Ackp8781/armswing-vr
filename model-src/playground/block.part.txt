@@ -1,0 +1,10 @@
+partdown 3
+part "Block" {
+  material "Pine"
+  color "#cdbb98"
+  made by print
+  // Toy block as big as a car
+  sketch s1 on xy(0 mm) { outline = polygon([[-100 mm, -100 mm], [100 mm, -100 mm], [100 mm, 100 mm], [-100 mm, 100 mm]]) }
+  e1 = extrude(s1, 200 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,29 @@
+partdown 3
+part "Doll head" {
+  material "PLA"
+  color "#d3a486"
+  made by print
+  // Huge doll head, sunk to the cheeks
+  sketch s1_0 on xy(-60 mm) { outline = polygon([[27.81 mm, -70.84 mm], [72.81 mm, -39.96 mm], [90 mm, 10 mm], [72.81 mm, 59.96 mm], [27.81 mm, 90.84 mm], [-27.81 mm, 90.84 mm], [-72.81 mm, 59.96 mm], [-90 mm, 10 mm], [-72.81 mm, -39.96 mm], [-27.81 mm, -70.84 mm]]) }
+  sketch s1_1 on xy(10 mm) { outline = polygon([[52.53 mm, -142.66 mm], [137.53 mm, -88.17 mm], [170 mm, 0 mm], [137.53 mm, 88.17 mm], [52.53 mm, 142.66 mm], [-52.53 mm, 142.66 mm], [-137.53 mm, 88.17 mm], [-170 mm, 0 mm], [-137.53 mm, -88.17 mm], [-52.53 mm, -142.66 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  sketch s1_2 on xy(110 mm) { outline = polygon([[58.71 mm, -158.58 mm], [153.71 mm, -96.1 mm], [190 mm, 5 mm], [153.71 mm, 106.1 mm], [58.71 mm, 168.58 mm], [-58.71 mm, 168.58 mm], [-153.71 mm, 106.1 mm], [-190 mm, 5 mm], [-153.71 mm, -96.1 mm], [-58.71 mm, -158.58 mm]]) }
+  e1_2 = loft([s1_1, s1_2])
+  sketch s1_3 on xy(210 mm) { outline = polygon([[50.99 mm, -130.66 mm], [133.49 mm, -76.17 mm], [165 mm, 12 mm], [133.49 mm, 100.17 mm], [50.99 mm, 154.66 mm], [-50.99 mm, 154.66 mm], [-133.49 mm, 100.17 mm], [-165 mm, 12 mm], [-133.49 mm, -76.17 mm], [-50.99 mm, -130.66 mm]]) }
+  e1_3 = loft([s1_2, s1_3])
+  sketch s1_4 on xy(270 mm) { outline = polygon([[30.9 mm, -65.5 mm], [80.9 mm, -32.08 mm], [100 mm, 22 mm], [80.9 mm, 76.08 mm], [30.9 mm, 109.5 mm], [-30.9 mm, 109.5 mm], [-80.9 mm, 76.08 mm], [-100 mm, 22 mm], [-80.9 mm, -32.08 mm], [-30.9 mm, -65.5 mm]]) }
+  e1_4 = loft([s1_3, s1_4])
+  sketch s1_5 on xy(292 mm) { outline = polygon([[12.36 mm, -10.14 mm], [32.36 mm, 3.66 mm], [40 mm, 26 mm], [32.36 mm, 48.34 mm], [12.36 mm, 62.14 mm], [-12.36 mm, 62.14 mm], [-32.36 mm, 48.34 mm], [-40 mm, 26 mm], [-32.36 mm, 3.66 mm], [-12.36 mm, -10.14 mm]]) }
+  e1_5 = loft([s1_4, s1_5])
+  sketch s2_0 on xy(70 mm) { outline = polygon([[202 mm, -2.52 mm], [209 mm, 20 mm], [202 mm, 42.52 mm], [188 mm, 42.52 mm], [181 mm, 20 mm], [188 mm, -2.52 mm]]) }
+  sketch s2_1 on xy(95 mm) { outline = polygon([[213 mm, -7.71 mm], [222 mm, 20 mm], [213 mm, 47.71 mm], [195 mm, 47.71 mm], [186 mm, 20 mm], [195 mm, -7.71 mm]]) }
+  e2_1 = loft([s2_0, s2_1])
+  sketch s2_2 on xy(130 mm) { outline = polygon([[201 mm, -0.78 mm], [207 mm, 20 mm], [201 mm, 40.78 mm], [189 mm, 40.78 mm], [183 mm, 20 mm], [189 mm, -0.78 mm]]) }
+  e2_2 = loft([s2_1, s2_2])
+  sketch s3_0 on xy(70 mm) { outline = polygon([[-188 mm, -2.52 mm], [-181 mm, 20 mm], [-188 mm, 42.52 mm], [-202 mm, 42.52 mm], [-209 mm, 20 mm], [-202 mm, -2.52 mm]]) }
+  sketch s3_1 on xy(95 mm) { outline = polygon([[-195 mm, -7.71 mm], [-186 mm, 20 mm], [-195 mm, 47.71 mm], [-213 mm, 47.71 mm], [-222 mm, 20 mm], [-213 mm, -7.71 mm]]) }
+  e3_1 = loft([s3_0, s3_1])
+  sketch s3_2 on xy(130 mm) { outline = polygon([[-189 mm, -0.78 mm], [-183 mm, 20 mm], [-189 mm, 40.78 mm], [-201 mm, 40.78 mm], [-207 mm, 20 mm], [-201 mm, -0.78 mm]]) }
+  e3_2 = loft([s3_1, s3_2])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

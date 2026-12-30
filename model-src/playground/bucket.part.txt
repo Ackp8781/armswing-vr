@@ -1,0 +1,13 @@
+partdown 3
+part "Bucket" {
+  material "PLA"
+  color "#4b7a78"
+  made by print
+  // Tipped-over sand bucket
+  sketch s1_0 on xz(-70 mm) { outline = polygon([[13.91 mm, 19.2 mm], [36.41 mm, 35.55 mm], [45 mm, 62 mm], [36.41 mm, 88.45 mm], [13.91 mm, 104.8 mm], [-13.91 mm, 104.8 mm], [-36.41 mm, 88.45 mm], [-45 mm, 62 mm], [-36.41 mm, 35.55 mm], [-13.91 mm, 19.2 mm]]) }
+  sketch s1_1 on xz(60 mm) { outline = polygon([[19.16 mm, 7.03 mm], [50.16 mm, 29.56 mm], [62 mm, 66 mm], [50.16 mm, 102.44 mm], [19.16 mm, 124.97 mm], [-19.16 mm, 124.97 mm], [-50.16 mm, 102.44 mm], [-62 mm, 66 mm], [-50.16 mm, 29.56 mm], [-19.16 mm, 7.03 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  sketch s1_2 on xz(72 mm) { outline = polygon([[20.7 mm, 2.28 mm], [54.2 mm, 26.62 mm], [67 mm, 66 mm], [54.2 mm, 105.38 mm], [20.7 mm, 129.72 mm], [-20.7 mm, 129.72 mm], [-54.2 mm, 105.38 mm], [-67 mm, 66 mm], [-54.2 mm, 26.62 mm], [-20.7 mm, 2.28 mm]]) }
+  e1_2 = loft([s1_1, s1_2])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

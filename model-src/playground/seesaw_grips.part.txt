@@ -1,0 +1,20 @@
+partdown 3
+part "Seesaw grips" {
+  material "PLA"
+  color "#7b4a30"
+  made by print
+  // Handles
+  frame f1 = place(origin: [-330 mm, 0 mm, 32.42 mm], z: [0.15206, 0, 0.98837], x: [0, -1, 0])
+  sketch s2 on f1 { outline = polygon([[2.94 mm, -4.05 mm], [4.76 mm, 1.55 mm], [0 mm, 5 mm], [-4.76 mm, 1.55 mm], [-2.94 mm, -4.05 mm]]) }
+  e2 = extrude(s2, 52.61 mm)
+  frame f3 = place(origin: [-322 mm, -32 mm, 82.42 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch s4 on f3 { outline = polygon([[2.65 mm, -3.64 mm], [4.28 mm, 1.39 mm], [0 mm, 4.5 mm], [-4.28 mm, 1.39 mm], [-2.65 mm, -3.64 mm]]) }
+  e4 = extrude(s4, 64 mm)
+  frame f5 = place(origin: [330 mm, 0 mm, 181.58 mm], z: [-0.15206, 0, 0.98837], x: [0, -1, 0])
+  sketch s6 on f5 { outline = polygon([[2.94 mm, -4.05 mm], [4.76 mm, 1.55 mm], [0 mm, 5 mm], [-4.76 mm, 1.55 mm], [-2.94 mm, -4.05 mm]]) }
+  e6 = extrude(s6, 52.61 mm)
+  frame f7 = place(origin: [322 mm, -32 mm, 231.58 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch s8 on f7 { outline = polygon([[2.65 mm, -3.64 mm], [4.28 mm, 1.39 mm], [0 mm, 4.5 mm], [-4.28 mm, 1.39 mm], [-2.65 mm, -3.64 mm]]) }
+  e8 = extrude(s8, 64 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,50 @@
+partdown 3
+part "Fort ladder" {
+  material "PLA"
+  color "#b08a3c"
+  made by print
+  // Ladder up the front of the high tower
+  frame f1 = place(origin: [390 mm, -330 mm, -10 mm], z: [0, 0.21056, 0.97758], x: [0, -0.97758, 0.21056])
+  sketch s2 on f1 { outline = polygon([[3.5 mm, -6.06 mm], [7 mm, 0 mm], [3.5 mm, 6.06 mm], [-3.5 mm, 6.06 mm], [-7 mm, 0 mm], [-3.5 mm, -6.06 mm]]) }
+  e2 = extrude(s2, 664.91 mm)
+  frame f3 = place(origin: [510 mm, -330 mm, -10 mm], z: [0, 0.21056, 0.97758], x: [0, -0.97758, 0.21056])
+  sketch s4 on f3 { outline = polygon([[3.5 mm, -6.06 mm], [7 mm, 0 mm], [3.5 mm, 6.06 mm], [-3.5 mm, 6.06 mm], [-7 mm, 0 mm], [-3.5 mm, -6.06 mm]]) }
+  e4 = extrude(s4, 664.91 mm)
+  frame f5 = place(origin: [390 mm, -318.15 mm, 45 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s6 on f5 { outline = polygon([[3.23 mm, -4.45 mm], [5.23 mm, 1.7 mm], [0 mm, 5.5 mm], [-5.23 mm, 1.7 mm], [-3.23 mm, -4.45 mm]]) }
+  e6 = extrude(s6, 120 mm)
+  frame f7 = place(origin: [390 mm, -308.46 mm, 90 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s8 on f7 { outline = polygon([[3.23 mm, -4.45 mm], [5.23 mm, 1.7 mm], [0 mm, 5.5 mm], [-5.23 mm, 1.7 mm], [-3.23 mm, -4.45 mm]]) }
+  e8 = extrude(s8, 120 mm)
+  frame f9 = place(origin: [390 mm, -298.77 mm, 135 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s10 on f9 { outline = polygon([[3.23 mm, -4.45 mm], [5.23 mm, 1.7 mm], [0 mm, 5.5 mm], [-5.23 mm, 1.7 mm], [-3.23 mm, -4.45 mm]]) }
+  e10 = extrude(s10, 120 mm)
+  frame f11 = place(origin: [390 mm, -289.08 mm, 180 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s12 on f11 { outline = polygon([[3.23 mm, -4.45 mm], [5.23 mm, 1.7 mm], [0 mm, 5.5 mm], [-5.23 mm, 1.7 mm], [-3.23 mm, -4.45 mm]]) }
+  e12 = extrude(s12, 120 mm)
+  frame f13 = place(origin: [390 mm, -279.38 mm, 225 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s14 on f13 { outline = polygon([[3.23 mm, -4.45 mm], [5.23 mm, 1.7 mm], [0 mm, 5.5 mm], [-5.23 mm, 1.7 mm], [-3.23 mm, -4.45 mm]]) }
+  e14 = extrude(s14, 120 mm)
+  frame f15 = place(origin: [390 mm, -269.69 mm, 270 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s16 on f15 { outline = polygon([[3.23 mm, -4.45 mm], [5.23 mm, 1.7 mm], [0 mm, 5.5 mm], [-5.23 mm, 1.7 mm], [-3.23 mm, -4.45 mm]]) }
+  e16 = extrude(s16, 120 mm)
+  frame f17 = place(origin: [390 mm, -260 mm, 315 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s18 on f17 { outline = polygon([[3.23 mm, -4.45 mm], [5.23 mm, 1.7 mm], [0 mm, 5.5 mm], [-5.23 mm, 1.7 mm], [-3.23 mm, -4.45 mm]]) }
+  e18 = extrude(s18, 120 mm)
+  frame f19 = place(origin: [390 mm, -250.31 mm, 360 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s20 on f19 { outline = polygon([[3.23 mm, -4.45 mm], [5.23 mm, 1.7 mm], [0 mm, 5.5 mm], [-5.23 mm, 1.7 mm], [-3.23 mm, -4.45 mm]]) }
+  e20 = extrude(s20, 120 mm)
+  frame f21 = place(origin: [390 mm, -240.62 mm, 405 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s22 on f21 { outline = polygon([[3.23 mm, -4.45 mm], [5.23 mm, 1.7 mm], [0 mm, 5.5 mm], [-5.23 mm, 1.7 mm], [-3.23 mm, -4.45 mm]]) }
+  e22 = extrude(s22, 120 mm)
+  frame f23 = place(origin: [390 mm, -230.92 mm, 450 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s24 on f23 { outline = polygon([[3.23 mm, -4.45 mm], [5.23 mm, 1.7 mm], [0 mm, 5.5 mm], [-5.23 mm, 1.7 mm], [-3.23 mm, -4.45 mm]]) }
+  e24 = extrude(s24, 120 mm)
+  frame f25 = place(origin: [390 mm, -221.23 mm, 495 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s26 on f25 { outline = polygon([[3.23 mm, -4.45 mm], [5.23 mm, 1.7 mm], [0 mm, 5.5 mm], [-5.23 mm, 1.7 mm], [-3.23 mm, -4.45 mm]]) }
+  e26 = extrude(s26, 120 mm)
+  frame f27 = place(origin: [390 mm, -211.54 mm, 540 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s28 on f27 { outline = polygon([[3.23 mm, -4.45 mm], [5.23 mm, 1.7 mm], [0 mm, 5.5 mm], [-5.23 mm, 1.7 mm], [-3.23 mm, -4.45 mm]]) }
+  e28 = extrude(s28, 120 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

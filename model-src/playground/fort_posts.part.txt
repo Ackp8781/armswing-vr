@@ -1,0 +1,32 @@
+partdown 3
+part "Fort posts" {
+  material "Pine"
+  color "#7a5a3e"
+  made by print
+  // Four posts under each tower
+  frame f1 = place(origin: [-620 mm, -170 mm, -20 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s2 on f1 { outline = polygon([[7.5 mm, -12.99 mm], [15 mm, 0 mm], [7.5 mm, 12.99 mm], [-7.5 mm, 12.99 mm], [-15 mm, 0 mm], [-7.5 mm, -12.99 mm]]) }
+  e2 = extrude(s2, 660 mm)
+  frame f3 = place(origin: [-620 mm, 170 mm, -20 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s4 on f3 { outline = polygon([[7.5 mm, -12.99 mm], [15 mm, 0 mm], [7.5 mm, 12.99 mm], [-7.5 mm, 12.99 mm], [-15 mm, 0 mm], [-7.5 mm, -12.99 mm]]) }
+  e4 = extrude(s4, 660 mm)
+  frame f5 = place(origin: [-280 mm, -170 mm, -20 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s6 on f5 { outline = polygon([[7.5 mm, -12.99 mm], [15 mm, 0 mm], [7.5 mm, 12.99 mm], [-7.5 mm, 12.99 mm], [-15 mm, 0 mm], [-7.5 mm, -12.99 mm]]) }
+  e6 = extrude(s6, 660 mm)
+  frame f7 = place(origin: [-280 mm, 170 mm, -20 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s8 on f7 { outline = polygon([[7.5 mm, -12.99 mm], [15 mm, 0 mm], [7.5 mm, 12.99 mm], [-7.5 mm, 12.99 mm], [-15 mm, 0 mm], [-7.5 mm, -12.99 mm]]) }
+  e8 = extrude(s8, 660 mm)
+  frame f9 = place(origin: [280 mm, -170 mm, -20 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s10 on f9 { outline = polygon([[7.5 mm, -12.99 mm], [15 mm, 0 mm], [7.5 mm, 12.99 mm], [-7.5 mm, 12.99 mm], [-15 mm, 0 mm], [-7.5 mm, -12.99 mm]]) }
+  e10 = extrude(s10, 900 mm)
+  frame f11 = place(origin: [280 mm, 170 mm, -20 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s12 on f11 { outline = polygon([[7.5 mm, -12.99 mm], [15 mm, 0 mm], [7.5 mm, 12.99 mm], [-7.5 mm, 12.99 mm], [-15 mm, 0 mm], [-7.5 mm, -12.99 mm]]) }
+  e12 = extrude(s12, 900 mm)
+  frame f13 = place(origin: [620 mm, -170 mm, -20 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s14 on f13 { outline = polygon([[7.5 mm, -12.99 mm], [15 mm, 0 mm], [7.5 mm, 12.99 mm], [-7.5 mm, 12.99 mm], [-15 mm, 0 mm], [-7.5 mm, -12.99 mm]]) }
+  e14 = extrude(s14, 900 mm)
+  frame f15 = place(origin: [620 mm, 170 mm, -20 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s16 on f15 { outline = polygon([[7.5 mm, -12.99 mm], [15 mm, 0 mm], [7.5 mm, 12.99 mm], [-7.5 mm, 12.99 mm], [-15 mm, 0 mm], [-7.5 mm, -12.99 mm]]) }
+  e16 = extrude(s16, 900 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,10 @@
+partdown 3
+part "Gate head" {
+  material "PLA"
+  color "#cdbb98"
+  made by print
+  // Back of the head: the mouth is the way out
+  sketch s1 on xz(-70 mm) { outline = polygon([[-165 mm, -10 mm], [-165 mm, 190 mm], [-110 mm, 262 mm], [110 mm, 262 mm], [165 mm, 190 mm], [165 mm, -10 mm], [330 mm, -10 mm], [375 mm, 250 mm], [350 mm, 520 mm], [215 mm, 700 mm], [-215 mm, 700 mm], [-350 mm, 520 mm], [-375 mm, 250 mm], [-330 mm, -10 mm]]) }
+  e1 = extrude(s1, 90 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

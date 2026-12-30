@@ -1,0 +1,17 @@
+partdown 3
+part "Broken swing" {
+  material "PLA"
+  color "#7b4a30"
+  made by print
+  // One chain has snapped, so the seat hangs down
+  frame f1 = place(origin: [-38 mm, 0 mm, 8 mm], z: [0, 0, -1], x: [0, 1, 0])
+  sketch s2 on f1 { outline = polygon([[1.84 mm, -1.84 mm], [1.84 mm, 1.84 mm], [-1.84 mm, 1.84 mm], [-1.84 mm, -1.84 mm]]) }
+  e2 = extrude(s2, 338 mm)
+  frame f3 = place(origin: [-38 mm, 0 mm, -322 mm], z: [0.08305, 0, -0.99655], x: [0, 1, 0])
+  sketch s4 on f3 { outline = polygon([[-18 mm, -4 mm], [18 mm, -4 mm], [18 mm, 4 mm], [-18 mm, 4 mm]]) }
+  e4 = extrude(s4, 96.33 mm)
+  frame f5 = place(origin: [38 mm, 0 mm, 8 mm], z: [0, 0, -1], x: [0, 1, 0])
+  sketch s6 on f5 { outline = polygon([[1.84 mm, -1.84 mm], [1.84 mm, 1.84 mm], [-1.84 mm, 1.84 mm], [-1.84 mm, -1.84 mm]]) }
+  e6 = extrude(s6, 128 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,9 +1,9 @@
 extends Node3D
 # Arm Swing VR: native OpenXR game for Quest.
-# Press your hands on the ground, boxes or trees and push to move, jump and climb.
+# Press your hands on the ground or anything in the playground and push to move, jump and climb.
 # Right thumbstick left/right snap-turns 30 degrees.
 
-const VERSION_CODE := 13  # keep in step with version/code in export_presets.cfg
+const VERSION_CODE := 14  # keep in step with version/code in export_presets.cfg
 const UPDATE_URL := "https://ackp8781.github.io/armswing-vr/version.json"
 const HEAD_RADIUS := 0.25    # size of the body ball in metres
 const GRAVITY := 9.8          # m/s2
@@ -16,6 +16,13 @@ const HISTORY_FRAMES := 8     # recent push speeds kept for the take-off
 const Ape := preload("res://ape.gd")
 const BUDDY_NECK := 0.70      # buddy neck height when it stands on its hands
 const STEP_TIME := 0.17       # seconds a buddy hand is in the air
+const HAND_RADIUS := 0.05     # a hand touches things this far from its centre
+const GRAB_REACH := 0.012     # and grabs a wall that is this much further away
+const SLIDE_FRICTION := 0.25  # slides and roofs are slippery
+const EDGE := 35.3            # you stay inside the fence
+const MOON_DIR := Vector3(0.42, 0.50, -0.76)  # towards the moon; same as in playground_to_glb.py
+const NIGHT := Color(0.06, 0.09, 0.135)
+const FLICKER_LAMP := Vector3(-11.82, 5.75, -14.21)  # this lamp is not in the baked light
 
 var update_label: Label3D
 var update_url := ""
@@ -31,7 +38,17 @@ var deepest: Array[float] = [0.0, 0.0]
 var velocity := Vector3.ZERO
 var history: Array[Vector3] = []
 var last_arm := [null, null]
-var solids: Array[AABB] = []
+var space: PhysicsDirectSpaceState3D
+var query := PhysicsShapeQueryParameters3D.new()
+var ball := SphereShape3D.new()
+var free_spots := [null, null]       # last place where each hand was clear of everything
+var skins: Array[float] = [0.0, 0.0] # how far a planted hand's centre is from the surface
+var last_head = null
+var swings: Array[Node3D] = []
+var spinner: Node3D
+var balloons: Node3D
+var flicker: Array[MeshInstance3D] = []
+var eyes: Array[Node3D] = []
 var snap_ready := true
 var buddy: Ape
 var buddy_pos := Vector3(0, 0, -4)
@@ -115,73 +132,151 @@ func _build_world() -> void:
 	var env := WorldEnvironment.new()
 	var e := Environment.new()
 	e.background_mode = Environment.BG_COLOR
-	e.background_color = Color(0.53, 0.72, 0.91)
+	e.background_color = NIGHT
 	e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	e.ambient_light_color = Color(0.7, 0.75, 0.8)
-	e.ambient_light_energy = 0.6
+	e.ambient_light_color = Color(0.55, 0.66, 0.9)
+	e.ambient_light_energy = 0.42
 	e.fog_enabled = true
-	e.fog_light_color = Color(0.53, 0.72, 0.91)
-	e.fog_density = 0.02
+	e.fog_light_color = NIGHT
+	e.fog_density = 0.022
 	env.environment = e
 	add_child(env)
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-50, 30, 0)
-	sun.light_energy = 1.1
-	add_child(sun)
+	# The playground has its light baked in. These two only light the monkeys.
+	var moonlight := DirectionalLight3D.new()
+	moonlight.light_color = Color(0.62, 0.75, 1.0)
+	moonlight.light_energy = 0.55
+	add_child(moonlight)
+	moonlight.look_at_from_position(MOON_DIR, Vector3.ZERO)
+	var glow := DirectionalLight3D.new()
+	glow.light_color = Color(1.0, 0.72, 0.45)
+	glow.light_energy = 0.3
+	add_child(glow)
+	glow.look_at_from_position(Vector3(-0.5, 0.7, 0.8), Vector3.ZERO)
 
-	var ground := PlaneMesh.new()
-	ground.size = Vector2(200, 200)
-	_mesh(ground, _mat(Color(0.36, 0.6, 0.29)), Vector3.ZERO, self)
-
-	var trunk_m := _mat(Color(0.48, 0.32, 0.19))
-	var leaf_m := _mat(Color(0.18, 0.49, 0.2))
-	var trunk := CylinderMesh.new(); trunk.top_radius = 0.15; trunk.bottom_radius = 0.2; trunk.height = 1.5
-	var leaf := CylinderMesh.new(); leaf.top_radius = 0.0; leaf.bottom_radius = 1.0; leaf.height = 2.5
-	var rng := RandomNumberGenerator.new(); rng.seed = 7
-	for i in 80:
-		var a := rng.randf() * TAU
-		var r := 6.0 + rng.randf() * 50.0
-		var p := Vector3(cos(a) * r, 0, sin(a) * r)
-		_mesh(trunk, trunk_m, p + Vector3(0, 0.75, 0), self)
-		solids.append(AABB(p + Vector3(-0.2, 0, -0.2), Vector3(0.4, 1.5, 0.4)))
-		solids.append(AABB(p + Vector3(-0.7, 1.4, -0.7), Vector3(1.4, 1.6, 1.4)))
-		_mesh(leaf, leaf_m, p + Vector3(0, 2.5, 0), self)
+	query.shape = ball
+	space = get_world_3d().direct_space_state
+	_build_playground()
+	var moon := _sprite("moon", Vector2(26, 26), Color(1, 1, 1), MOON_DIR.normalized() * 230.0, false)
+	moon.material_override.disable_fog = true
+	for p in LAMPS:
+		_sprite("glow", Vector2(3.4, 3.4), Color(1, 0.72, 0.38, 0.26), p, true)
+	flicker.append(_sprite("glow", Vector2(3.4, 3.4), Color(1, 0.72, 0.38, 0.26), FLICKER_LAMP, true))
+	var pool := _sprite("glow", Vector2(11, 11), Color(0.5, 0.31, 0.14, 0.6), Vector3(FLICKER_LAMP.x, 0.03, FLICKER_LAMP.z), true)
+	pool.material_override.billboard_mode = BaseMaterial3D.BILLBOARD_DISABLED
+	pool.rotation.x = -PI / 2
+	flicker.append(pool)
+	# pairs of eyes between the trees outside the fence; they close when you come near
+	for p in [Vector3(-41, 1.5, -12), Vector3(-16, 1.9, -42), Vector3(18, 1.3, -41), Vector3(42, 2.2, 5), Vector3(-42, 1.2, 20), Vector3(20, 1.7, 41)]:
+		var pair := Node3D.new()
+		add_child(pair)
+		pair.look_at_from_position(p, Vector3(0, p.y, 0))
+		for side in [-0.16, 0.16]:
+			var eye := _sprite("glow", Vector2(0.24, 0.2), Color(1, 0.9, 0.6), Vector3.ZERO, true)
+			eye.material_override.disable_fog = true
+			eye.reparent(pair, false)
+			eye.position = Vector3(side, 0, 0)
+		eyes.append(pair)
 
 	var orb := SphereMesh.new(); orb.radius = 0.25; orb.height = 0.5
 	var orb_m := _mat(Color(1, 0.8, 0.1), true)
-	_build_course(rng)
-	for i in 10:
-		var a := rng.randf() * TAU
-		var r := 5.0 + rng.randf() * 30.0
-		var op := Vector3(cos(a) * r, 0.5, sin(a) * r)
-		if i < solids.size() and i % 2 == 0:
-			var top: AABB = solids[solids.size() - 1 - i]
-			op = top.get_center(); op.y = top.end.y + 0.6
+	for op in ORBS:
 		var om := _mesh(orb, orb_m, op, self)
 		om.set_meta("base_y", op.y)
 		orbs.append(om)
 
-# Boxes, steps and towers to climb; each one is solid for the hands and body.
-func _build_course(rng: RandomNumberGenerator) -> void:
-	var wood := _mat(Color(0.62, 0.45, 0.3))
-	var stone := _mat(Color(0.55, 0.57, 0.6))
-	var layout := [
-		[Vector3(2, 0, -3), Vector3(1.5, 0.6, 1.5)], [Vector3(3.5, 0, -4.5), Vector3(1.5, 1.2, 1.5)],
-		[Vector3(5, 0, -6), Vector3(1.5, 1.8, 1.5)], [Vector3(6.5, 0, -7.5), Vector3(1.5, 2.4, 1.5)],
-		[Vector3(-4, 0, -2), Vector3(4, 1.0, 0.4)], [Vector3(-6, 0, 3), Vector3(2.5, 3.0, 2.5)],
-		[Vector3(0, 0, 6), Vector3(6, 0.5, 3)], [Vector3(0, 0.5, 7), Vector3(3, 0.6, 1.5)]]
-	for i in 14:
-		var a := rng.randf() * TAU
-		var r := 8.0 + rng.randf() * 20.0
-		var h := 0.5 + rng.randf() * 2.5
-		layout.append([Vector3(cos(a) * r, 0, sin(a) * r), Vector3(1.2 + rng.randf(), h, 1.2 + rng.randf())])
-	for item in layout:
-		var pos: Vector3 = item[0]
-		var size: Vector3 = item[1]
-		var bm := BoxMesh.new(); bm.size = size
-		_mesh(bm, wood if size.y < 1.5 else stone, pos + Vector3(0, size.y / 2, 0), self)
-		solids.append(AABB(pos - Vector3(size.x / 2, 0, size.z / 2), size))
+# Glowing bulbs of the lamps that never fail
+const LAMPS := [Vector3(-4.8, 5.8, 2), Vector3(5.96, 5.8, -10.4), Vector3(22.8, 5.8, 3), Vector3(4, 5.8, 29.2), Vector3(-26.96, 5.8, 8.6), Vector3(17.41, 5.8, 27.13)]
+# Both fort towers, the HELP blocks, dome, monkey bars, doll, pipe, teddy, spinner and gate
+const ORBS := [Vector3(-4.5, 3.9, -22), Vector3(4.5, 6.3, -22), Vector3(-17.55, 8.7, -20), Vector3(17, 5.2, -5), Vector3(-10.5, 3.6, 10),
+	Vector3(-23.5, 4.0, 16.2), Vector3(22.4, 1.5, -20), Vector3(-5, 4.8, 21), Vector3(10, 1.2, 8), Vector3(0, 1.2, 32)]
+
+func _sprite(picture: String, size: Vector2, color: Color, pos: Vector3, add: bool) -> MeshInstance3D:
+	var quad := QuadMesh.new(); quad.size = size
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = load("res://models/map/%s.png" % picture)
+	m.albedo_color = color
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	if add:
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	return _mesh(quad, m, pos, self)
+
+# The model comes from Claude 3D Builds. Its corners carry the baked light.
+func _build_playground() -> void:
+	var model: Node3D = load("res://models/playground.glb").instantiate()
+	add_child(model)
+	var looks := {}
+	var moving := {}
+	for n in model.find_children("*", "MeshInstance3D", true, false):
+		var words: PackedStringArray = n.name.split("_")
+		if words[0] == "Collide":
+			var shape := ConcavePolygonShape3D.new()
+			shape.set_faces(n.mesh.get_faces())
+			_add_solid(shape, Vector3.ZERO)
+			n.queue_free()
+			continue
+		var look := words[1]
+		if words.size() > 2 and words[2] == "face":
+			look = "face_" + words[1]
+		if not looks.has(look):
+			looks[look] = _map_material(look)
+		n.material_override = looks[look]
+		if words[0] == "Map":
+			continue
+		# all meshes of one moving piece share a pivot
+		if not moving.has(words[0]):
+			var pivot := Node3D.new()
+			add_child(pivot)
+			pivot.position = n.position
+			moving[words[0]] = pivot
+			if words[0].begins_with("Swing"): swings.append(pivot)
+			elif words[0] == "Spinner": spinner = pivot
+			else: balloons = pivot
+		n.reparent(moving[words[0]], false)
+		n.position = Vector3.ZERO
+	for side in [-1.0, 1.0]:
+		for along in [true, false]:
+			var fence := BoxShape3D.new()
+			fence.size = Vector3(72, 3.6, 0.2) if along else Vector3(0.2, 3.6, 72)
+			_add_solid(fence, Vector3(0, 1.8, side * 36) if along else Vector3(side * 36, 1.8, 0))
+
+func _add_solid(shape: Shape3D, pos: Vector3) -> void:
+	var body := StaticBody3D.new()
+	var c := CollisionShape3D.new()
+	c.shape = shape
+	body.add_child(c)
+	add_child(body)
+	body.position = pos
+
+func _map_material(look: String) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	if look == "grass":
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	elif look != "glow":
+		m.albedo_texture = load("res://models/map/%s.png" % ("ground" if look == "sand" else look))
+	return m
+
+# Swings creak on their own, the merry-go-round turns slowly and one lamp is dying.
+func _update_playground(dt: float) -> void:
+	for i in swings.size():
+		var push := 0.09 + 0.16 * (0.5 + 0.5 * sin(t * 0.11 + i * 1.9))
+		swings[i].rotation.z = sin(t * 1.55 + i * 0.8) * push * (0.3 if i == 3 else 1.0)
+	spinner.rotation.y += dt * (0.22 + 0.16 * sin(t * 0.17))
+	balloons.rotation = Vector3(sin(t * 0.6) * 0.07, 0, cos(t * 0.47) * 0.09)
+	# mostly on, with short dark gaps
+	var on := 0.0 if fmod(t, 7.3) < 0.9 and sin(t * 41.0) + sin(t * 23.0) > -0.3 else 1.0
+	for f in flicker:
+		f.visible = on > 0.5
+	for i in eyes.size():
+		var near := eyes[i].global_position.distance_to(camera.global_position) < 17.0
+		var blink := fmod(t + i * 1.7, 5.5 + i * 0.6) < 0.16
+		eyes[i].scale.y = move_toward(eyes[i].scale.y, 0.02 if near or blink else 1.0, dt * 9.0)
 
 func _build_player() -> void:
 	origin = XROrigin3D.new()
@@ -215,45 +310,57 @@ func _process(dt: float) -> void:
 	_poll_update_button()
 	_update_buddy(dt)
 	_update_orbs()
+	_update_playground(dt)
 
 # ---------- hand-push locomotion ----------
-# Your body has no legs. Press a hand onto the ground, a box or a tree and push:
+# Your body has no legs. Press a hand onto the ground or any equipment and push:
 # the planted hand stays put in the world, so the body moves the other way.
 # Let go mid-push and you keep the momentum, so you can run, jump and climb.
 
-func _is_solid(p: Vector3) -> bool:
-	if p.y < 0.0:
-		return true
-	for b in solids:
-		if b.has_point(p):
-			return true
-	return false
+# Moves a ball from one point to another. Returns null when the way is clear, or else
+# where its centre stops ("at") and which way the surface faces ("n").
+func _sweep(from: Vector3, to: Vector3, radius: float) -> Variant:
+	ball.radius = radius
+	query.transform = Transform3D(Basis(), from)
+	query.motion = to - from
+	var part := space.cast_motion(query)
+	if part.is_empty() or part[1] >= 1.0:
+		return null
+	var stop := from + query.motion * part[0]
+	query.transform.origin = from + query.motion * part[1]
+	query.motion = Vector3.ZERO
+	var touch := space.get_rest_info(query)
+	var n: Vector3 = touch.normal if touch else (from - to).normalized()
+	return {"at": stop, "n": n}
 
-# Point on the nearest surface face, so a planted hand starts on the surface.
-func _surface_point(p: Vector3) -> Vector3:
-	if p.y < 0.0:
-		var best := Vector3(p.x, 0.0, p.z)
-		for b in solids:
-			if b.has_point(p):
-				return _push_out(b, p)
-		return best
-	for b in solids:
-		if b.has_point(p):
-			return _push_out(b, p)
-	return p
+# What a hand meets on its way from the last clear spot: a surface of the playground or the ground.
+func _touch(i: int, hand: Vector3) -> Variant:
+	if free_spots[i] == null:
+		free_spots[i] = camera.global_position
+	var hit: Variant = _sweep(free_spots[i], hand, HAND_RADIUS)
+	if hit != null and hit.at.y > 0.0:
+		hit.skin = HAND_RADIUS
+		return hit
+	if hand.y < 0.0:
+		return {"at": Vector3(hand.x, 0, hand.z), "n": Vector3.UP, "skin": 0.0}
+	free_spots[i] = hand
+	ball.radius = HAND_RADIUS + GRAB_REACH
+	query.transform = Transform3D(Basis(), hand)
+	query.motion = Vector3.ZERO
+	var near := space.get_rest_info(query)
+	if near:
+		return {"at": hand, "n": near.normal, "skin": HAND_RADIUS}
+	return null
 
-func _push_out(b: AABB, p: Vector3) -> Vector3:
-	var lo := p - b.position
-	var hi := b.end - p
-	var out := p
-	var m: float = min(lo.x, hi.x, lo.y, hi.y, lo.z, hi.z)
-	if m == lo.x: out.x = b.position.x
-	elif m == hi.x: out.x = b.end.x
-	elif m == lo.y: out.y = b.position.y
-	elif m == hi.y: out.y = b.end.y
-	elif m == lo.z: out.z = b.position.z
-	else: out.z = b.end.z
-	return out
+# Puts the player somewhere else at once.
+func teleport(p: Vector3) -> void:
+	origin.global_position = p
+	velocity = Vector3.ZERO
+	history.clear()
+	anchors = [null, null]
+	last_arm = [null, null]
+	free_spots = [null, null]
+	last_head = null
 
 # Hand positions in the player's own space, or null while a controller is not tracked.
 func _read_hands() -> Array:
@@ -277,6 +384,7 @@ func _locomotion(dt: float, local_hands: Array) -> void:
 		if local_hands[i] == null:
 			anchors[i] = null
 			last_arm[i] = null
+			free_spots[i] = null
 			continue
 		var hand_world: Vector3 = origin.global_transform * local_hands[i]
 		var arm: Vector3 = origin.global_basis * local_hands[i]
@@ -285,15 +393,15 @@ func _locomotion(dt: float, local_hands: Array) -> void:
 		if last_arm[i] != null:
 			arm_speed = (arm - last_arm[i]) / dt
 		last_arm[i] = arm
-		if anchors[i] == null and _is_solid(hand_world):
-			var spot := _surface_point(hand_world)
-			var n := spot - hand_world
-			n = n.normalized() if n.length() > 0.001 else Vector3.UP
+		if anchors[i] == null:
+			var hit: Variant = _touch(i, hand_world)
 			# A hand that is already leaving the surface must not grab it again.
-			if (arm_speed + velocity).dot(n) <= 0.05:
-				anchors[i] = spot
-				normals[i] = n
-				deepest[i] = arm.dot(n)
+			if hit != null and (arm_speed + velocity).dot(hit.n) <= 0.05:
+				anchors[i] = hit.at
+				normals[i] = hit.n
+				skins[i] = hit.skin
+				deepest[i] = arm.dot(hit.n)
+				free_spots[i] = hit.at + hit.n * 0.01
 		if anchors[i] == null:
 			continue
 		var depth := arm.dot(normals[i])
@@ -361,27 +469,45 @@ func _turn_input() -> void:
 # The body is only a head, like a ball with arms. Gravity pulls it down until a
 # hand or the head touches something, so you rest on your hands, not your legs.
 func _body_collide(dt: float) -> void:
-	var head := camera.global_position
-	var fix := Vector3.ZERO
-	if head.y < HEAD_RADIUS:
-		fix.y = HEAD_RADIUS - head.y
-	for bx in solids:
-		var q: Vector3 = head.clamp(bx.position, bx.end)
-		var d := head - q
-		var dist := d.length()
-		if dist < HEAD_RADIUS:
-			if dist < 0.0001:
-				d = _push_out(bx.grow(HEAD_RADIUS), head) - head
-				fix += d
-			else:
-				fix += d / dist * (HEAD_RADIUS - dist)
-	if fix != Vector3.ZERO:
-		origin.global_position += fix
-		var n := fix.normalized()
+	var start := camera.global_position
+	var head := start
+	# never pass through a wall, however fast
+	if last_head != null and last_head.distance_to(head) < 3.0:
+		var hit: Variant = _sweep(last_head, head, HEAD_RADIUS * 0.6)
+		if hit != null:
+			head = hit.at
+	var up := 0.0
+	var touched := false
+	for k in 4:
+		var n := Vector3.ZERO
+		var depth := HEAD_RADIUS - head.y
+		if depth > 0.0:
+			n = Vector3.UP
+		else:
+			ball.radius = HEAD_RADIUS
+			query.transform = Transform3D(Basis(), head)
+			query.motion = Vector3.ZERO
+			var touch := space.get_rest_info(query)
+			if touch.is_empty():
+				break
+			n = touch.normal
+			depth = HEAD_RADIUS - (head - touch.point).dot(n)
+			if depth <= 0.0005:
+				break
+		head += n * depth
+		touched = true
+		up = maxf(up, n.y)
 		var into := velocity.dot(n)
 		if into < 0:
 			velocity -= n * into
-		var f: float = 1.0 - min(1.0, GROUND_FRICTION * dt)
+	head.x = clampf(head.x, -EDGE, EDGE)
+	head.z = clampf(head.z, -EDGE, EDGE)
+	origin.global_position += head - start
+	last_head = head
+	if touched:
+		# slopes are slides; flat floors stop you
+		var grip := SLIDE_FRICTION if up > 0.3 and up < 0.97 else GROUND_FRICTION
+		var f: float = 1.0 - min(1.0, grip * dt)
 		velocity.x *= f
 		velocity.z *= f
 
@@ -396,18 +522,16 @@ func _snap_turn(angle: float) -> void:
 	# the turn moves the hands too; do not read that as an arm push
 	last_arm = [null, null]
 	anchors = [null, null]
+	free_spots = [null, null]
 	history.clear()
 	body_yaw += angle
 
 # ---------- the player's own ape ----------
 
-# Height of the ground or box top under a point.
+# Height of the ground or whatever is under a point.
 func _floor_under(p: Vector3) -> float:
-	var y := 0.0
-	for b in solids:
-		if p.x > b.position.x and p.x < b.end.x and p.z > b.position.z and p.z < b.end.z and b.end.y <= p.y:
-			y = maxf(y, b.end.y)
-	return y
+	var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(p, Vector3(p.x, 0, p.z)))
+	return hit.position.y if hit else 0.0
 
 func _update_avatar(dt: float, local_hands: Array) -> void:
 	# The body follows the way you look, even when you look straight down.
@@ -431,7 +555,7 @@ func _update_avatar(dt: float, local_hands: Array) -> void:
 		# A planted hand rests on the surface; a free hand follows the controller.
 		var hand: Vector3 = origin.global_transform * local_hands[i]
 		if anchors[i] != null:
-			hand = anchors[i] + normals[i] * Ape.PALM_HEIGHT
+			hand = anchors[i] + normals[i] * (Ape.PALM_HEIGHT - skins[i])
 		ape.pose_arm(i, Transform3D(hands[i].global_basis.orthonormalized(), hand))
 
 # ---------- buddy ----------
@@ -448,7 +572,17 @@ func _update_buddy(dt: float) -> void:
 	if dist > 2.2:
 		goal = clampf((dist - 2.0) * 1.2, 0.5, 3.0)
 	buddy_speed = move_toward(buddy_speed, goal, dt * 4.0)
-	buddy_pos += facing.z * buddy_speed * dt
+	# walk round things: take the first clear direction, nearest to the straight one
+	var clear := false
+	for turn_by in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5]:
+		var way := facing.z.rotated(Vector3.UP, turn_by)
+		var chest := buddy_pos + Vector3(0, 0.6, 0)
+		if _sweep(chest, chest + way * 0.9, 0.3) == null:
+			buddy_pos += way * buddy_speed * dt
+			clear = true
+			break
+	if not clear:
+		buddy_speed = 0.0
 
 	# standing still, it lifts its right hand to you now and then
 	var greet := buddy_speed < 0.05 and fmod(t, 9.0) < 3.0

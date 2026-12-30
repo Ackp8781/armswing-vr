@@ -1,0 +1,11 @@
+partdown 3
+part "Lamp bulb" {
+  material "PLA"
+  color "#ffdf9a"
+  made by print
+  // Bulb
+  sketch s1_0 on xy(592 mm) { outline = polygon([[6.12 mm, -132.93 mm], [14.78 mm, -125.36 mm], [14.78 mm, -114.64 mm], [6.12 mm, -107.07 mm], [-6.12 mm, -107.07 mm], [-14.78 mm, -114.64 mm], [-14.78 mm, -125.36 mm], [-6.12 mm, -132.93 mm]]) }
+  sketch s1_1 on xy(606 mm) { outline = polygon([[9.18 mm, -139.4 mm], [22.17 mm, -128.04 mm], [22.17 mm, -111.96 mm], [9.18 mm, -100.6 mm], [-9.18 mm, -100.6 mm], [-22.17 mm, -111.96 mm], [-22.17 mm, -128.04 mm], [-9.18 mm, -139.4 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

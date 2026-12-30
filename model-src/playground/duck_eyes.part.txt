@@ -1,0 +1,14 @@
+partdown 3
+part "Duck eyes" {
+  material "PLA"
+  color "#14100f"
+  made by print
+  // Empty eyes
+  frame f1 = place(origin: [-17 mm, -85 mm, 188 mm], z: [-0.22237, -0.96362, 0.14825], x: [0.97439, -0.22486, 0])
+  sketch s2 on f1 { outline = polygon([[4.5 mm, -7.79 mm], [9 mm, 0 mm], [4.5 mm, 7.79 mm], [-4.5 mm, 7.79 mm], [-9 mm, 0 mm], [-4.5 mm, -7.79 mm]]) }
+  e2 = extrude(s2, 13.49 mm)
+  frame f3 = place(origin: [17 mm, -85 mm, 188 mm], z: [0.22237, -0.96362, 0.14825], x: [0.97439, 0.22486, 0])
+  sketch s4 on f3 { outline = polygon([[4.5 mm, -7.79 mm], [9 mm, 0 mm], [4.5 mm, 7.79 mm], [-4.5 mm, 7.79 mm], [-9 mm, 0 mm], [-4.5 mm, -7.79 mm]]) }
+  e4 = extrude(s4, 13.49 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

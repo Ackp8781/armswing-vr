@@ -1,9 +1,13 @@
 {
-  "code": 13,
-  "name": "1.4.7",
+  "code": 14,
+  "name": "1.4.8",
   "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
-  "notes": "Arms are now joined to the body and bend at the shoulder and elbow. Look down to see your chest",
+  "notes": "New map: a huge abandoned playground at night. Climb everything, ride the slides and find the ten orbs",
   "history": [
+    {
+      "name": "1.4.8",
+      "notes": "New map: a huge abandoned playground at night. Climb everything, ride the slides and find the ten orbs"
+    },
     {
       "name": "1.4.7",
       "notes": "Arms are now joined to the body and bend at the shoulder and elbow. Look down to see your chest"

@@ -1,0 +1,10 @@
+partdown 3
+part "Teddy face" {
+  material "PLA"
+  color "#cdbb98"
+  made by print
+  // Flat painted face
+  sketch s1 on xz(70 mm) { outline = polygon([[-55 mm, 238 mm], [55 mm, 238 mm], [92 mm, 270 mm], [96 mm, 325 mm], [60 mm, 372 mm], [-60 mm, 372 mm], [-96 mm, 325 mm], [-92 mm, 270 mm]]) }
+  e1 = extrude(s1, 56 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

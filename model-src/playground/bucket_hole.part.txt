@@ -1,0 +1,11 @@
+partdown 3
+part "Bucket hole" {
+  material "PLA"
+  color "#14100f"
+  made by print
+  // Dark inside
+  sketch s1_0 on xz(60 mm) { outline = polygon([[17.3 mm, 12.74 mm], [45.3 mm, 33.08 mm], [56 mm, 66 mm], [45.3 mm, 98.92 mm], [17.3 mm, 119.26 mm], [-17.3 mm, 119.26 mm], [-45.3 mm, 98.92 mm], [-56 mm, 66 mm], [-45.3 mm, 33.08 mm], [-17.3 mm, 12.74 mm]]) }
+  sketch s1_1 on xz(74 mm) { outline = polygon([[17.3 mm, 12.74 mm], [45.3 mm, 33.08 mm], [56 mm, 66 mm], [45.3 mm, 98.92 mm], [17.3 mm, 119.26 mm], [-17.3 mm, 119.26 mm], [-45.3 mm, 98.92 mm], [-56 mm, 66 mm], [-45.3 mm, 33.08 mm], [-17.3 mm, 12.74 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,17 @@
+partdown 3
+part "Balloon strings" {
+  material "PLA"
+  color "#cdbb98"
+  made by print
+  // Strings
+  frame f1 = place(origin: [0 mm, 0 mm, 0 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s2 on f1 { outline = polygon([[0.78 mm, -0.45 mm], [0 mm, 0.9 mm], [-0.78 mm, -0.45 mm]]) }
+  e2 = extrude(s2, 295 mm)
+  frame f3 = place(origin: [-4.2 mm, 1.4 mm, 0 mm], z: [-0.14932, 0.04977, 0.98754], x: [0, -0.99873, 0.05034])
+  sketch s4 on f3 { outline = polygon([[0.78 mm, -0.45 mm], [0 mm, 0.9 mm], [-0.78 mm, -0.45 mm]]) }
+  e4 = extrude(s4, 253.16 mm)
+  frame f5 = place(origin: [4 mm, 2 mm, 0 mm], z: [0.15099, 0.0755, 0.98565], x: [0, -0.99708, 0.07637])
+  sketch s6 on f5 { outline = polygon([[0.78 mm, -0.45 mm], [0 mm, 0.9 mm], [-0.78 mm, -0.45 mm]]) }
+  e6 = extrude(s6, 238.42 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

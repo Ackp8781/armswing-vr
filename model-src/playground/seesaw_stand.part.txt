@@ -1,0 +1,23 @@
+partdown 3
+part "Seesaw stand" {
+  material "PLA"
+  color "#4b7a78"
+  made by print
+  // Stand
+  frame f1 = place(origin: [-60 mm, -50 mm, -10 mm], z: [0.46435, 0.07739, 0.88226], x: [-0.1644, 0.98639, 0])
+  sketch s2 on f1 { outline = polygon([[4 mm, -6.93 mm], [8 mm, 0 mm], [4 mm, 6.93 mm], [-4 mm, 6.93 mm], [-8 mm, 0 mm], [-4 mm, -6.93 mm]]) }
+  e2 = extrude(s2, 129.21 mm)
+  frame f3 = place(origin: [60 mm, -50 mm, -10 mm], z: [-0.46435, 0.07739, 0.88226], x: [-0.1644, -0.98639, 0])
+  sketch s4 on f3 { outline = polygon([[4 mm, -6.93 mm], [8 mm, 0 mm], [4 mm, 6.93 mm], [-4 mm, 6.93 mm], [-8 mm, 0 mm], [-4 mm, -6.93 mm]]) }
+  e4 = extrude(s4, 129.21 mm)
+  frame f5 = place(origin: [-60 mm, 50 mm, -10 mm], z: [0.46435, -0.07739, 0.88226], x: [0.1644, 0.98639, 0])
+  sketch s6 on f5 { outline = polygon([[4 mm, -6.93 mm], [8 mm, 0 mm], [4 mm, 6.93 mm], [-4 mm, 6.93 mm], [-8 mm, 0 mm], [-4 mm, -6.93 mm]]) }
+  e6 = extrude(s6, 129.21 mm)
+  frame f7 = place(origin: [60 mm, 50 mm, -10 mm], z: [-0.46435, -0.07739, 0.88226], x: [0.1644, -0.98639, 0])
+  sketch s8 on f7 { outline = polygon([[4 mm, -6.93 mm], [8 mm, 0 mm], [4 mm, 6.93 mm], [-4 mm, 6.93 mm], [-8 mm, 0 mm], [-4 mm, -6.93 mm]]) }
+  e8 = extrude(s8, 129.21 mm)
+  frame f9 = place(origin: [0 mm, -62 mm, 98 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch s10 on f9 { outline = polygon([[4 mm, -6.93 mm], [8 mm, 0 mm], [4 mm, 6.93 mm], [-4 mm, 6.93 mm], [-8 mm, 0 mm], [-4 mm, -6.93 mm]]) }
+  e10 = extrude(s10, 124 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

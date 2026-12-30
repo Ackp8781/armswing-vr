@@ -1,0 +1,11 @@
+partdown 3
+part "Seesaw plank" {
+  material "Pine"
+  color "#b08a3c"
+  made by print
+  // Tilted plank
+  frame f1 = place(origin: [-420 mm, 0 mm, 12 mm], z: [0.97536, 0, 0.22062], x: [0, 1, 0])
+  sketch s2 on f1 { outline = polygon([[-27.5 mm, -6 mm], [27.5 mm, -6 mm], [27.5 mm, 6 mm], [-27.5 mm, 6 mm]]) }
+  e2 = extrude(s2, 861.22 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

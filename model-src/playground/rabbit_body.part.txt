@@ -1,0 +1,28 @@
+partdown 3
+part "Rabbit body" {
+  material "PLA"
+  color "#cdbb98"
+  made by print
+  // Rabbit body, head and one bent ear
+  sketch s1_0 on xz(-75 mm) { outline = polygon([[8.42 mm, 86.52 mm], [20.33 mm, 97.35 mm], [20.33 mm, 112.65 mm], [8.42 mm, 123.48 mm], [-8.42 mm, 123.48 mm], [-20.33 mm, 112.65 mm], [-20.33 mm, 97.35 mm], [-8.42 mm, 86.52 mm]]) }
+  sketch s1_1 on xz(-45 mm) { outline = polygon([[15.31 mm, 74.74 mm], [36.96 mm, 94.22 mm], [36.96 mm, 121.78 mm], [15.31 mm, 141.26 mm], [-15.31 mm, 141.26 mm], [-36.96 mm, 121.78 mm], [-36.96 mm, 94.22 mm], [-15.31 mm, 74.74 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  sketch s1_2 on xz(10 mm) { outline = polygon([[16.84 mm, 75.04 mm], [40.65 mm, 96.69 mm], [40.65 mm, 127.31 mm], [16.84 mm, 148.96 mm], [-16.84 mm, 148.96 mm], [-40.65 mm, 127.31 mm], [-40.65 mm, 96.69 mm], [-16.84 mm, 75.04 mm]]) }
+  e1_2 = loft([s1_1, s1_2])
+  sketch s1_3 on xz(55 mm) { outline = polygon([[13.01 mm, 90.59 mm], [31.41 mm, 108.99 mm], [31.41 mm, 135.01 mm], [13.01 mm, 153.41 mm], [-13.01 mm, 153.41 mm], [-31.41 mm, 135.01 mm], [-31.41 mm, 108.99 mm], [-13.01 mm, 90.59 mm]]) }
+  e1_3 = loft([s1_2, s1_3])
+  sketch s1_4 on xz(70 mm) { outline = polygon([[7.65 mm, 109.67 mm], [18.48 mm, 121.58 mm], [18.48 mm, 138.42 mm], [7.65 mm, 150.33 mm], [-7.65 mm, 150.33 mm], [-18.48 mm, 138.42 mm], [-18.48 mm, 121.58 mm], [-7.65 mm, 109.67 mm]]) }
+  e1_4 = loft([s1_3, s1_4])
+  sketch s2_0 on xy(140 mm) { outline = polygon([[9.18 mm, -80.48 mm], [22.17 mm, -69.65 mm], [22.17 mm, -54.35 mm], [9.18 mm, -43.52 mm], [-9.18 mm, -43.52 mm], [-22.17 mm, -54.35 mm], [-22.17 mm, -69.65 mm], [-9.18 mm, -80.48 mm]]) }
+  sketch s2_1 on xy(160 mm) { outline = polygon([[14.54 mm, -99.41 mm], [35.11 mm, -81.01 mm], [35.11 mm, -54.99 mm], [14.54 mm, -36.59 mm], [-14.54 mm, -36.59 mm], [-35.11 mm, -54.99 mm], [-35.11 mm, -81.01 mm], [-14.54 mm, -99.41 mm]]) }
+  e2_1 = loft([s2_0, s2_1])
+  sketch s2_2 on xy(196 mm) { outline = polygon([[13.78 mm, -97.56 mm], [33.26 mm, -80.25 mm], [33.26 mm, -55.75 mm], [13.78 mm, -38.44 mm], [-13.78 mm, -38.44 mm], [-33.26 mm, -55.75 mm], [-33.26 mm, -80.25 mm], [-13.78 mm, -97.56 mm]]) }
+  e2_2 = loft([s2_1, s2_2])
+  sketch s2_3 on xy(216 mm) { outline = polygon([[7.65 mm, -80.63 mm], [18.48 mm, -70.89 mm], [18.48 mm, -57.11 mm], [7.65 mm, -47.37 mm], [-7.65 mm, -47.37 mm], [-18.48 mm, -57.11 mm], [-18.48 mm, -70.89 mm], [-7.65 mm, -80.63 mm]]) }
+  e2_3 = loft([s2_2, s2_3])
+  sketch s3 on xz(54 mm) { outline = polygon([[8 mm, 205 mm], [26 mm, 208 mm], [34 mm, 300 mm], [22 mm, 318 mm], [10 mm, 296 mm]]) }
+  e3 = extrude(s3, 12 mm)
+  sketch s4 on xz(54 mm) { outline = polygon([[-8 mm, 205 mm], [-26 mm, 208 mm], [-34 mm, 238 mm], [-70 mm, 236 mm], [-72 mm, 254 mm], [-16 mm, 262 mm]]) }
+  e4 = extrude(s4, 12 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

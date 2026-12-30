@@ -1,0 +1,70 @@
+partdown 3
+part "Teddy body" {
+  material "PLA"
+  color "#6b4830"
+  made by print
+  // Body, arms, legs, head and ears
+  sketch s1_0 on xy(-5 mm) { outline = polygon([[37.08 mm, -95.11 mm], [97.08 mm, -58.78 mm], [120 mm, 0 mm], [97.08 mm, 58.78 mm], [37.08 mm, 95.11 mm], [-37.08 mm, 95.11 mm], [-97.08 mm, 58.78 mm], [-120 mm, 0 mm], [-97.08 mm, -58.78 mm], [-37.08 mm, -95.11 mm]]) }
+  sketch s1_1 on xy(40 mm) { outline = polygon([[46.35 mm, -123.88 mm], [121.35 mm, -78.47 mm], [150 mm, -5 mm], [121.35 mm, 68.47 mm], [46.35 mm, 113.88 mm], [-46.35 mm, 113.88 mm], [-121.35 mm, 68.47 mm], [-150 mm, -5 mm], [-121.35 mm, -78.47 mm], [-46.35 mm, -123.88 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  sketch s1_2 on xy(130 mm) { outline = polygon([[43.26 mm, -109.37 mm], [113.26 mm, -67.6 mm], [140 mm, 0 mm], [113.26 mm, 67.6 mm], [43.26 mm, 109.37 mm], [-43.26 mm, 109.37 mm], [-113.26 mm, 67.6 mm], [-140 mm, 0 mm], [-113.26 mm, -67.6 mm], [-43.26 mm, -109.37 mm]]) }
+  e1_2 = loft([s1_1, s1_2])
+  sketch s1_3 on xy(210 mm) { outline = polygon([[29.36 mm, -66.08 mm], [76.86 mm, -37.02 mm], [95 mm, 10 mm], [76.86 mm, 57.02 mm], [29.36 mm, 86.08 mm], [-29.36 mm, 86.08 mm], [-76.86 mm, 57.02 mm], [-95 mm, 10 mm], [-76.86 mm, -37.02 mm], [-29.36 mm, -66.08 mm]]) }
+  e1_3 = loft([s1_2, s1_3])
+  sketch s1_4 on xy(240 mm) { outline = polygon([[18.54 mm, -44.31 mm], [48.54 mm, -24.33 mm], [60 mm, 8 mm], [48.54 mm, 40.33 mm], [18.54 mm, 60.31 mm], [-18.54 mm, 60.31 mm], [-48.54 mm, 40.33 mm], [-60 mm, 8 mm], [-48.54 mm, -24.33 mm], [-18.54 mm, -44.31 mm]]) }
+  e1_4 = loft([s1_3, s1_4])
+  sketch s2_0 on xy(215 mm) { outline = polygon([[21.63 mm, -66.82 mm], [56.63 mm, -43.21 mm], [70 mm, -5 mm], [56.63 mm, 33.21 mm], [21.63 mm, 56.82 mm], [-21.63 mm, 56.82 mm], [-56.63 mm, 33.21 mm], [-70 mm, -5 mm], [-56.63 mm, -43.21 mm], [-21.63 mm, -66.82 mm]]) }
+  sketch s2_1 on xy(250 mm) { outline = polygon([[36.46 mm, -105.11 mm], [95.46 mm, -68.78 mm], [118 mm, -10 mm], [95.46 mm, 48.78 mm], [36.46 mm, 85.11 mm], [-36.46 mm, 85.11 mm], [-95.46 mm, 48.78 mm], [-118 mm, -10 mm], [-95.46 mm, -68.78 mm], [-36.46 mm, -105.11 mm]]) }
+  e2_1 = loft([s2_0, s2_1])
+  sketch s2_2 on xy(320 mm) { outline = polygon([[40.17 mm, -112.71 mm], [105.17 mm, -73.48 mm], [130 mm, -10 mm], [105.17 mm, 53.48 mm], [40.17 mm, 92.71 mm], [-40.17 mm, 92.71 mm], [-105.17 mm, 53.48 mm], [-130 mm, -10 mm], [-105.17 mm, -73.48 mm], [-40.17 mm, -112.71 mm]]) }
+  e2_2 = loft([s2_1, s2_2])
+  sketch s2_3 on xy(380 mm) { outline = polygon([[29.36 mm, -83.99 mm], [76.86 mm, -54.2 mm], [95 mm, -6 mm], [76.86 mm, 42.2 mm], [29.36 mm, 71.99 mm], [-29.36 mm, 71.99 mm], [-76.86 mm, 42.2 mm], [-95 mm, -6 mm], [-76.86 mm, -54.2 mm], [-29.36 mm, -83.99 mm]]) }
+  e2_3 = loft([s2_2, s2_3])
+  sketch s2_4 on xy(405 mm) { outline = polygon([[12.36 mm, -36.24 mm], [32.36 mm, -23.16 mm], [40 mm, -2 mm], [32.36 mm, 19.16 mm], [12.36 mm, 32.24 mm], [-12.36 mm, 32.24 mm], [-32.36 mm, 19.16 mm], [-40 mm, -2 mm], [-32.36 mm, -23.16 mm], [-12.36 mm, -36.24 mm]]) }
+  e2_4 = loft([s2_3, s2_4])
+  sketch s3_0 on xz(60 mm) { outline = polygon([[-73.95 mm, 4.19 mm], [-44.19 mm, 33.95 mm], [-44.19 mm, 76.05 mm], [-73.95 mm, 105.81 mm], [-116.05 mm, 105.81 mm], [-145.81 mm, 76.05 mm], [-145.81 mm, 33.95 mm], [-116.05 mm, 4.19 mm]]) }
+  sketch s3_1 on xz(170 mm) { outline = polygon([[-95.87 mm, 5.81 mm], [-68.81 mm, 32.87 mm], [-68.81 mm, 71.13 mm], [-95.87 mm, 98.19 mm], [-134.13 mm, 98.19 mm], [-161.19 mm, 71.13 mm], [-161.19 mm, 32.87 mm], [-134.13 mm, 5.81 mm]]) }
+  e3_1 = loft([s3_0, s3_1])
+  sketch s3_2 on xz(225 mm) { outline = polygon([[-105.8 mm, 2.41 mm], [-74.41 mm, 33.8 mm], [-74.41 mm, 78.2 mm], [-105.8 mm, 109.59 mm], [-150.2 mm, 109.59 mm], [-181.59 mm, 78.2 mm], [-181.59 mm, 33.8 mm], [-150.2 mm, 2.41 mm]]) }
+  e3_2 = loft([s3_1, s3_2])
+  sketch s3_3 on xz(245 mm) { outline = polygon([[-113.16 mm, 15.35 mm], [-89.35 mm, 39.16 mm], [-89.35 mm, 72.84 mm], [-113.16 mm, 96.65 mm], [-146.84 mm, 96.65 mm], [-170.65 mm, 72.84 mm], [-170.65 mm, 39.16 mm], [-146.84 mm, 15.35 mm]]) }
+  e3_3 = loft([s3_2, s3_3])
+  frame f4 = place(origin: [-81.67 mm, 4.24 mm, 215.61 mm], z: [-0.67049, -0.27554, -0.68886], x: [0.38011, -0.92494, 0])
+  frame f6 = place(origin: [-165 mm, -30 mm, 130 mm], z: [-0.67049, -0.27554, -0.68886], x: [0.38011, -0.92494, 0])
+  sketch s5 on f4 { outline = polygon([[16.84 mm, -40.65 mm], [40.65 mm, -16.84 mm], [40.65 mm, 16.84 mm], [16.84 mm, 40.65 mm], [-16.84 mm, 40.65 mm], [-40.65 mm, 16.84 mm], [-40.65 mm, -16.84 mm], [-16.84 mm, -40.65 mm]]) }
+  sketch q5 on f6 { outline = polygon([[15.31 mm, -36.96 mm], [36.96 mm, -15.31 mm], [36.96 mm, 15.31 mm], [15.31 mm, 36.96 mm], [-15.31 mm, 36.96 mm], [-36.96 mm, 15.31 mm], [-36.96 mm, -15.31 mm], [-15.31 mm, -36.96 mm]]) }
+  e5 = loft([s5, q5])
+  frame f7 = place(origin: [-162.15 mm, -23.59 mm, 142.11 mm], z: [-0.20359, -0.45809, -0.86528], x: [0.91381, -0.40614, 0])
+  frame f9 = place(origin: [-185 mm, -75 mm, 45 mm], z: [-0.20359, -0.45809, -0.86528], x: [0.91381, -0.40614, 0])
+  sketch s8 on f7 { outline = polygon([[15.31 mm, -36.96 mm], [36.96 mm, -15.31 mm], [36.96 mm, 15.31 mm], [15.31 mm, 36.96 mm], [-15.31 mm, 36.96 mm], [-36.96 mm, 15.31 mm], [-36.96 mm, -15.31 mm], [-15.31 mm, -36.96 mm]]) }
+  sketch q8 on f9 { outline = polygon([[13.78 mm, -33.26 mm], [33.26 mm, -13.78 mm], [33.26 mm, 13.78 mm], [13.78 mm, 33.26 mm], [-13.78 mm, 33.26 mm], [-33.26 mm, 13.78 mm], [-33.26 mm, -13.78 mm], [-13.78 mm, -33.26 mm]]) }
+  e8 = loft([s8, q8])
+  sketch s10_0 on xz(-20 mm) { outline = polygon([[-84.99 mm, 333.59 mm], [-66.59 mm, 351.99 mm], [-66.59 mm, 378.01 mm], [-84.99 mm, 396.41 mm], [-111.01 mm, 396.41 mm], [-129.41 mm, 378.01 mm], [-129.41 mm, 351.99 mm], [-111.01 mm, 333.59 mm]]) }
+  sketch s10_1 on xz(0 mm) { outline = polygon([[-85.93 mm, 333.2 mm], [-63.2 mm, 355.93 mm], [-63.2 mm, 388.07 mm], [-85.93 mm, 410.8 mm], [-118.07 mm, 410.8 mm], [-140.8 mm, 388.07 mm], [-140.8 mm, 355.93 mm], [-118.07 mm, 333.2 mm]]) }
+  e10_1 = loft([s10_0, s10_1])
+  sketch s10_2 on xz(22 mm) { outline = polygon([[-87.46 mm, 336.89 mm], [-66.89 mm, 357.46 mm], [-66.89 mm, 386.54 mm], [-87.46 mm, 407.11 mm], [-116.54 mm, 407.11 mm], [-137.11 mm, 386.54 mm], [-137.11 mm, 357.46 mm], [-116.54 mm, 336.89 mm]]) }
+  e10_2 = loft([s10_1, s10_2])
+  sketch s11_0 on xz(60 mm) { outline = polygon([[116.05 mm, 4.19 mm], [145.81 mm, 33.95 mm], [145.81 mm, 76.05 mm], [116.05 mm, 105.81 mm], [73.95 mm, 105.81 mm], [44.19 mm, 76.05 mm], [44.19 mm, 33.95 mm], [73.95 mm, 4.19 mm]]) }
+  sketch s11_1 on xz(170 mm) { outline = polygon([[134.13 mm, 5.81 mm], [161.19 mm, 32.87 mm], [161.19 mm, 71.13 mm], [134.13 mm, 98.19 mm], [95.87 mm, 98.19 mm], [68.81 mm, 71.13 mm], [68.81 mm, 32.87 mm], [95.87 mm, 5.81 mm]]) }
+  e11_1 = loft([s11_0, s11_1])
+  sketch s11_2 on xz(225 mm) { outline = polygon([[150.2 mm, 2.41 mm], [181.59 mm, 33.8 mm], [181.59 mm, 78.2 mm], [150.2 mm, 109.59 mm], [105.8 mm, 109.59 mm], [74.41 mm, 78.2 mm], [74.41 mm, 33.8 mm], [105.8 mm, 2.41 mm]]) }
+  e11_2 = loft([s11_1, s11_2])
+  sketch s11_3 on xz(245 mm) { outline = polygon([[146.84 mm, 15.35 mm], [170.65 mm, 39.16 mm], [170.65 mm, 72.84 mm], [146.84 mm, 96.65 mm], [113.16 mm, 96.65 mm], [89.35 mm, 72.84 mm], [89.35 mm, 39.16 mm], [113.16 mm, 15.35 mm]]) }
+  e11_3 = loft([s11_2, s11_3])
+  frame f12 = place(origin: [81.67 mm, 4.24 mm, 215.61 mm], z: [0.67049, -0.27554, -0.68886], x: [0.38011, 0.92494, 0])
+  frame f14 = place(origin: [165 mm, -30 mm, 130 mm], z: [0.67049, -0.27554, -0.68886], x: [0.38011, 0.92494, 0])
+  sketch s13 on f12 { outline = polygon([[16.84 mm, -40.65 mm], [40.65 mm, -16.84 mm], [40.65 mm, 16.84 mm], [16.84 mm, 40.65 mm], [-16.84 mm, 40.65 mm], [-40.65 mm, 16.84 mm], [-40.65 mm, -16.84 mm], [-16.84 mm, -40.65 mm]]) }
+  sketch q13 on f14 { outline = polygon([[15.31 mm, -36.96 mm], [36.96 mm, -15.31 mm], [36.96 mm, 15.31 mm], [15.31 mm, 36.96 mm], [-15.31 mm, 36.96 mm], [-36.96 mm, 15.31 mm], [-36.96 mm, -15.31 mm], [-15.31 mm, -36.96 mm]]) }
+  e13 = loft([s13, q13])
+  frame f15 = place(origin: [162.15 mm, -23.59 mm, 142.11 mm], z: [0.20359, -0.45809, -0.86528], x: [0.91381, 0.40614, 0])
+  frame f17 = place(origin: [185 mm, -75 mm, 45 mm], z: [0.20359, -0.45809, -0.86528], x: [0.91381, 0.40614, 0])
+  sketch s16 on f15 { outline = polygon([[15.31 mm, -36.96 mm], [36.96 mm, -15.31 mm], [36.96 mm, 15.31 mm], [15.31 mm, 36.96 mm], [-15.31 mm, 36.96 mm], [-36.96 mm, 15.31 mm], [-36.96 mm, -15.31 mm], [-15.31 mm, -36.96 mm]]) }
+  sketch q16 on f17 { outline = polygon([[13.78 mm, -33.26 mm], [33.26 mm, -13.78 mm], [33.26 mm, 13.78 mm], [13.78 mm, 33.26 mm], [-13.78 mm, 33.26 mm], [-33.26 mm, 13.78 mm], [-33.26 mm, -13.78 mm], [-13.78 mm, -33.26 mm]]) }
+  e16 = loft([s16, q16])
+  sketch s18_0 on xz(-20 mm) { outline = polygon([[111.01 mm, 333.59 mm], [129.41 mm, 351.99 mm], [129.41 mm, 378.01 mm], [111.01 mm, 396.41 mm], [84.99 mm, 396.41 mm], [66.59 mm, 378.01 mm], [66.59 mm, 351.99 mm], [84.99 mm, 333.59 mm]]) }
+  sketch s18_1 on xz(0 mm) { outline = polygon([[118.07 mm, 333.2 mm], [140.8 mm, 355.93 mm], [140.8 mm, 388.07 mm], [118.07 mm, 410.8 mm], [85.93 mm, 410.8 mm], [63.2 mm, 388.07 mm], [63.2 mm, 355.93 mm], [85.93 mm, 333.2 mm]]) }
+  e18_1 = loft([s18_0, s18_1])
+  sketch s18_2 on xz(22 mm) { outline = polygon([[116.54 mm, 336.89 mm], [137.11 mm, 357.46 mm], [137.11 mm, 386.54 mm], [116.54 mm, 407.11 mm], [87.46 mm, 407.11 mm], [66.89 mm, 386.54 mm], [66.89 mm, 357.46 mm], [87.46 mm, 336.89 mm]]) }
+  e18_2 = loft([s18_1, s18_2])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

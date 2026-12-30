@@ -1,0 +1,27 @@
+partdown 3
+part "Lamp pole" {
+  material "PLA"
+  color "#3a2a22"
+  made by print
+  // Bent street lamp
+  frame f1 = place(origin: [0 mm, 0 mm, -10 mm], z: [0, 0, 1], x: [0, -1, 0])
+  frame f3 = place(origin: [0 mm, 0 mm, 40 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s2 on f1 { outline = polygon([[7.65 mm, -18.48 mm], [18.48 mm, -7.65 mm], [18.48 mm, 7.65 mm], [7.65 mm, 18.48 mm], [-7.65 mm, 18.48 mm], [-18.48 mm, 7.65 mm], [-18.48 mm, -7.65 mm], [-7.65 mm, -18.48 mm]]) }
+  sketch q2 on f3 { outline = polygon([[5.36 mm, -12.93 mm], [12.93 mm, -5.36 mm], [12.93 mm, 5.36 mm], [5.36 mm, 12.93 mm], [-5.36 mm, 12.93 mm], [-12.93 mm, 5.36 mm], [-12.93 mm, -5.36 mm], [-5.36 mm, -12.93 mm]]) }
+  e2 = loft([s2, q2])
+  frame f4 = place(origin: [0 mm, 0 mm, 20 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s5 on f4 { outline = polygon([[4 mm, -6.93 mm], [8 mm, 0 mm], [4 mm, 6.93 mm], [-4 mm, 6.93 mm], [-8 mm, 0 mm], [-4 mm, -6.93 mm]]) }
+  e5 = extrude(s5, 540 mm)
+  frame f6 = place(origin: [0 mm, 1.36 mm, 547.96 mm], z: [0, -0.5547, 0.83205], x: [1, 0, 0])
+  sketch s7 on f6 { outline = polygon([[3.5 mm, -6.06 mm], [7 mm, 0 mm], [3.5 mm, 6.06 mm], [-3.5 mm, 6.06 mm], [-7 mm, 0 mm], [-3.5 mm, -6.06 mm]]) }
+  e7 = extrude(s7, 74.56 mm)
+  frame f8 = place(origin: [0 mm, -37.6 mm, 609.49 mm], z: [0, -0.9778, 0.20953], x: [1, 0, 0])
+  sketch s9 on f8 { outline = polygon([[3.5 mm, -6.06 mm], [7 mm, 0 mm], [3.5 mm, 6.06 mm], [-3.5 mm, 6.06 mm], [-7 mm, 0 mm], [-3.5 mm, -6.06 mm]]) }
+  e9 = extrude(s9, 74.04 mm)
+  sketch s10_0 on xy(604 mm) { outline = polygon([[14.54 mm, -151.41 mm], [35.11 mm, -133.01 mm], [35.11 mm, -106.99 mm], [14.54 mm, -88.59 mm], [-14.54 mm, -88.59 mm], [-35.11 mm, -106.99 mm], [-35.11 mm, -133.01 mm], [-14.54 mm, -151.41 mm]]) }
+  sketch s10_1 on xy(628 mm) { outline = polygon([[9.95 mm, -140.33 mm], [24.02 mm, -128.42 mm], [24.02 mm, -111.58 mm], [9.95 mm, -99.67 mm], [-9.95 mm, -99.67 mm], [-24.02 mm, -111.58 mm], [-24.02 mm, -128.42 mm], [-9.95 mm, -140.33 mm]]) }
+  e10_1 = loft([s10_0, s10_1])
+  sketch s10_2 on xy(642 mm) { outline = polygon([[3.06 mm, -127.39 mm], [7.39 mm, -123.06 mm], [7.39 mm, -116.94 mm], [3.06 mm, -112.61 mm], [-3.06 mm, -112.61 mm], [-7.39 mm, -116.94 mm], [-7.39 mm, -123.06 mm], [-3.06 mm, -127.39 mm]]) }
+  e10_2 = loft([s10_1, s10_2])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

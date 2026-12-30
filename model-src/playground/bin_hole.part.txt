@@ -1,0 +1,11 @@
+partdown 3
+part "Bin hole" {
+  material "PLA"
+  color "#14100f"
+  made by print
+  // Dark inside
+  sketch s1_0 on xy(100 mm) { outline = polygon([[15.31 mm, -31.95 mm], [34.18 mm, -17 mm], [38.45 mm, 5.9 mm], [26.14 mm, 26.05 mm], [3 mm, 34 mm], [-20.14 mm, 26.05 mm], [-32.45 mm, 5.9 mm], [-28.18 mm, -17 mm], [-9.31 mm, -31.95 mm]]) }
+  sketch s1_1 on xy(114 mm) { outline = polygon([[15.31 mm, -31.95 mm], [34.18 mm, -17 mm], [38.45 mm, 5.9 mm], [26.14 mm, 26.05 mm], [3 mm, 34 mm], [-20.14 mm, 26.05 mm], [-32.45 mm, 5.9 mm], [-28.18 mm, -17 mm], [-9.31 mm, -31.95 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

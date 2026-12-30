@@ -1,0 +1,14 @@
+partdown 3
+part "Rabbit eyes" {
+  material "PLA"
+  color "#14100f"
+  made by print
+  // Empty eyes
+  sketch s1 on xz(92 mm) { outline = polygon([[-29 mm, 176 mm], [-20 mm, 168 mm], [-11 mm, 176 mm], [-12 mm, 190 mm], [-28 mm, 190 mm]]) }
+  e1 = extrude(s1, 16 mm)
+  sketch s2 on xz(92 mm) { outline = polygon([[11 mm, 176 mm], [20 mm, 168 mm], [29 mm, 176 mm], [28 mm, 190 mm], [12 mm, 190 mm]]) }
+  e2 = extrude(s2, 16 mm)
+  sketch s3 on xz(92 mm) { outline = polygon([[-5 mm, 160 mm], [0 mm, 154 mm], [5 mm, 160 mm], [4 mm, 165 mm], [-4 mm, 165 mm]]) }
+  e3 = extrude(s3, 16 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

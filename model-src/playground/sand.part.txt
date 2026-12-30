@@ -1,0 +1,15 @@
+partdown 3
+part "Sand" {
+  material "PLA"
+  color "#a8946c"
+  made by print
+  // Sand, heaped up in the middle
+  sketch s1_0 on xy(-8 mm) { outline = polygon([[140.6 mm, -432.73 mm], [368.1 mm, -267.44 mm], [455 mm, 0 mm], [368.1 mm, 267.44 mm], [140.6 mm, 432.73 mm], [-140.6 mm, 432.73 mm], [-368.1 mm, 267.44 mm], [-455 mm, 0 mm], [-368.1 mm, -267.44 mm], [-140.6 mm, -432.73 mm]]) }
+  sketch s1_1 on xy(18 mm) { outline = polygon([[139.68 mm, -429.88 mm], [365.68 mm, -265.68 mm], [452 mm, 0 mm], [365.68 mm, 265.68 mm], [139.68 mm, 429.88 mm], [-139.68 mm, 429.88 mm], [-365.68 mm, 265.68 mm], [-452 mm, 0 mm], [-365.68 mm, -265.68 mm], [-139.68 mm, -429.88 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  sketch s1_2 on xy(46 mm) { outline = polygon([[107.25 mm, -178.74 mm], [232.25 mm, -95.19 mm], [280 mm, 40 mm], [232.25 mm, 175.19 mm], [107.25 mm, 258.74 mm], [-47.25 mm, 258.74 mm], [-172.25 mm, 175.19 mm], [-220 mm, 40 mm], [-172.25 mm, -95.19 mm], [-47.25 mm, -178.74 mm]]) }
+  e1_2 = loft([s1_1, s1_2])
+  sketch s1_3 on xy(66 mm) { outline = polygon([[73.99 mm, -35.11 mm], [128.99 mm, 1.22 mm], [150 mm, 60 mm], [128.99 mm, 118.78 mm], [73.99 mm, 155.11 mm], [6.01 mm, 155.11 mm], [-48.99 mm, 118.78 mm], [-70 mm, 60 mm], [-48.99 mm, 1.22 mm], [6.01 mm, -35.11 mm]]) }
+  e1_3 = loft([s1_2, s1_3])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

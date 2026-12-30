@@ -1,0 +1,32 @@
+partdown 3
+part "Slide" {
+  material "PLA"
+  color "#8e3a30"
+  made by print
+  // Long straight slide off the low tower
+  frame f1 = place(origin: [-450 mm, -182.28 mm, 317.26 mm], z: [0, -0.90759, -0.41986], x: [1, 0, 0])
+  sketch s2 on f1 { outline = polygon([[-65 mm, -4.5 mm], [65 mm, -4.5 mm], [65 mm, 4.5 mm], [-65 mm, 4.5 mm]]) }
+  e2 = extrude(s2, 636.55 mm)
+  frame f3 = place(origin: [-513 mm, -182.28 mm, 337.26 mm], z: [0, -0.90759, -0.41986], x: [1, 0, 0])
+  sketch s4 on f3 { outline = polygon([[-4.5 mm, -23 mm], [4.5 mm, -23 mm], [4.5 mm, 23 mm], [-4.5 mm, 23 mm]]) }
+  e4 = extrude(s4, 636.55 mm)
+  frame f5 = place(origin: [-387 mm, -182.28 mm, 337.26 mm], z: [0, -0.90759, -0.41986], x: [1, 0, 0])
+  sketch s6 on f5 { outline = polygon([[-4.5 mm, -23 mm], [4.5 mm, -23 mm], [4.5 mm, 23 mm], [-4.5 mm, 23 mm]]) }
+  e6 = extrude(s6, 636.55 mm)
+  frame f7 = place(origin: [-450 mm, -757.01 mm, 50.21 mm], z: [0, -0.99752, -0.07041], x: [1, 0, 0])
+  sketch s8 on f7 { outline = polygon([[-65 mm, -4.5 mm], [65 mm, -4.5 mm], [65 mm, 4.5 mm], [-65 mm, 4.5 mm]]) }
+  e8 = extrude(s8, 173.42 mm)
+  frame f9 = place(origin: [-513 mm, -757.01 mm, 70.21 mm], z: [0, -0.99752, -0.07041], x: [1, 0, 0])
+  sketch s10 on f9 { outline = polygon([[-4.5 mm, -23 mm], [4.5 mm, -23 mm], [4.5 mm, 23 mm], [-4.5 mm, 23 mm]]) }
+  e10 = extrude(s10, 173.42 mm)
+  frame f11 = place(origin: [-387 mm, -757.01 mm, 70.21 mm], z: [0, -0.99752, -0.07041], x: [1, 0, 0])
+  sketch s12 on f11 { outline = polygon([[-4.5 mm, -23 mm], [4.5 mm, -23 mm], [4.5 mm, 23 mm], [-4.5 mm, 23 mm]]) }
+  e12 = extrude(s12, 173.42 mm)
+  frame f13 = place(origin: [-450 mm, -470 mm, -10 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s14 on f13 { outline = polygon([[4.5 mm, -7.79 mm], [9 mm, 0 mm], [4.5 mm, 7.79 mm], [-4.5 mm, 7.79 mm], [-9 mm, 0 mm], [-4.5 mm, -7.79 mm]]) }
+  e14 = extrude(s14, 190 mm)
+  frame f15 = place(origin: [-450 mm, -820 mm, -10 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s16 on f15 { outline = polygon([[4.5 mm, -7.79 mm], [9 mm, 0 mm], [4.5 mm, 7.79 mm], [-4.5 mm, 7.79 mm], [-9 mm, 0 mm], [-4.5 mm, -7.79 mm]]) }
+  e16 = extrude(s16, 52 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,35 @@
+partdown 3
+part "Balloons" {
+  material "PLA"
+  color "#8e3a30"
+  made by print
+  // Three balloons
+  sketch s1_0 on xy(290 mm) { outline = polygon([[1.91 mm, -4.62 mm], [4.62 mm, -1.91 mm], [4.62 mm, 1.91 mm], [1.91 mm, 4.62 mm], [-1.91 mm, 4.62 mm], [-4.62 mm, 1.91 mm], [-4.62 mm, -1.91 mm], [-1.91 mm, -4.62 mm]]) }
+  sketch s1_1 on xy(312 mm) { outline = polygon([[9.18 mm, -22.17 mm], [22.17 mm, -9.18 mm], [22.17 mm, 9.18 mm], [9.18 mm, 22.17 mm], [-9.18 mm, 22.17 mm], [-22.17 mm, 9.18 mm], [-22.17 mm, -9.18 mm], [-9.18 mm, -22.17 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  sketch s1_2 on xy(338 mm) { outline = polygon([[12.25 mm, -29.56 mm], [29.56 mm, -12.25 mm], [29.56 mm, 12.25 mm], [12.25 mm, 29.56 mm], [-12.25 mm, 29.56 mm], [-29.56 mm, 12.25 mm], [-29.56 mm, -12.25 mm], [-12.25 mm, -29.56 mm]]) }
+  e1_2 = loft([s1_1, s1_2])
+  sketch s1_3 on xy(360 mm) { outline = polygon([[8.42 mm, -20.33 mm], [20.33 mm, -8.42 mm], [20.33 mm, 8.42 mm], [8.42 mm, 20.33 mm], [-8.42 mm, 20.33 mm], [-20.33 mm, 8.42 mm], [-20.33 mm, -8.42 mm], [-8.42 mm, -20.33 mm]]) }
+  e1_3 = loft([s1_2, s1_3])
+  sketch s1_4 on xy(368 mm) { outline = polygon([[3.06 mm, -7.39 mm], [7.39 mm, -3.06 mm], [7.39 mm, 3.06 mm], [3.06 mm, 7.39 mm], [-3.06 mm, 7.39 mm], [-7.39 mm, 3.06 mm], [-7.39 mm, -3.06 mm], [-3.06 mm, -7.39 mm]]) }
+  e1_4 = loft([s1_3, s1_4])
+  sketch s2_0 on xy(245 mm) { outline = polygon([[-40.09 mm, 9.38 mm], [-37.38 mm, 12.09 mm], [-37.38 mm, 15.91 mm], [-40.09 mm, 18.62 mm], [-43.91 mm, 18.62 mm], [-46.62 mm, 15.91 mm], [-46.62 mm, 12.09 mm], [-43.91 mm, 9.38 mm]]) }
+  sketch s2_1 on xy(267 mm) { outline = polygon([[-32.82 mm, -8.17 mm], [-19.83 mm, 4.82 mm], [-19.83 mm, 23.18 mm], [-32.82 mm, 36.17 mm], [-51.18 mm, 36.17 mm], [-64.17 mm, 23.18 mm], [-64.17 mm, 4.82 mm], [-51.18 mm, -8.17 mm]]) }
+  e2_1 = loft([s2_0, s2_1])
+  sketch s2_2 on xy(293 mm) { outline = polygon([[-29.75 mm, -15.56 mm], [-12.44 mm, 1.75 mm], [-12.44 mm, 26.25 mm], [-29.75 mm, 43.56 mm], [-54.25 mm, 43.56 mm], [-71.56 mm, 26.25 mm], [-71.56 mm, 1.75 mm], [-54.25 mm, -15.56 mm]]) }
+  e2_2 = loft([s2_1, s2_2])
+  sketch s2_3 on xy(315 mm) { outline = polygon([[-33.58 mm, -6.33 mm], [-21.67 mm, 5.58 mm], [-21.67 mm, 22.42 mm], [-33.58 mm, 34.33 mm], [-50.42 mm, 34.33 mm], [-62.33 mm, 22.42 mm], [-62.33 mm, 5.58 mm], [-50.42 mm, -6.33 mm]]) }
+  e2_3 = loft([s2_2, s2_3])
+  sketch s2_4 on xy(323 mm) { outline = polygon([[-38.94 mm, 6.61 mm], [-34.61 mm, 10.94 mm], [-34.61 mm, 17.06 mm], [-38.94 mm, 21.39 mm], [-45.06 mm, 21.39 mm], [-49.39 mm, 17.06 mm], [-49.39 mm, 10.94 mm], [-45.06 mm, 6.61 mm]]) }
+  e2_4 = loft([s2_3, s2_4])
+  sketch s3_0 on xy(230 mm) { outline = polygon([[41.91 mm, 15.38 mm], [44.62 mm, 18.09 mm], [44.62 mm, 21.91 mm], [41.91 mm, 24.62 mm], [38.09 mm, 24.62 mm], [35.38 mm, 21.91 mm], [35.38 mm, 18.09 mm], [38.09 mm, 15.38 mm]]) }
+  sketch s3_1 on xy(252 mm) { outline = polygon([[49.18 mm, -2.17 mm], [62.17 mm, 10.82 mm], [62.17 mm, 29.18 mm], [49.18 mm, 42.17 mm], [30.82 mm, 42.17 mm], [17.83 mm, 29.18 mm], [17.83 mm, 10.82 mm], [30.82 mm, -2.17 mm]]) }
+  e3_1 = loft([s3_0, s3_1])
+  sketch s3_2 on xy(278 mm) { outline = polygon([[52.25 mm, -9.56 mm], [69.56 mm, 7.75 mm], [69.56 mm, 32.25 mm], [52.25 mm, 49.56 mm], [27.75 mm, 49.56 mm], [10.44 mm, 32.25 mm], [10.44 mm, 7.75 mm], [27.75 mm, -9.56 mm]]) }
+  e3_2 = loft([s3_1, s3_2])
+  sketch s3_3 on xy(300 mm) { outline = polygon([[48.42 mm, -0.33 mm], [60.33 mm, 11.58 mm], [60.33 mm, 28.42 mm], [48.42 mm, 40.33 mm], [31.58 mm, 40.33 mm], [19.67 mm, 28.42 mm], [19.67 mm, 11.58 mm], [31.58 mm, -0.33 mm]]) }
+  e3_3 = loft([s3_2, s3_3])
+  sketch s3_4 on xy(308 mm) { outline = polygon([[43.06 mm, 12.61 mm], [47.39 mm, 16.94 mm], [47.39 mm, 23.06 mm], [43.06 mm, 27.39 mm], [36.94 mm, 27.39 mm], [32.61 mm, 23.06 mm], [32.61 mm, 16.94 mm], [36.94 mm, 12.61 mm]]) }
+  e3_4 = loft([s3_3, s3_4])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

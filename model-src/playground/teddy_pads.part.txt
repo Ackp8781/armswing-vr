@@ -1,0 +1,17 @@
+partdown 3
+part "Teddy pads" {
+  material "PLA"
+  color "#cdbb98"
+  made by print
+  // Worn belly and foot pads
+  sketch s1_0 on xz(238 mm) { outline = polygon([[-116.99 mm, 24.59 mm], [-98.59 mm, 42.99 mm], [-98.59 mm, 69.01 mm], [-116.99 mm, 87.41 mm], [-143.01 mm, 87.41 mm], [-161.41 mm, 69.01 mm], [-161.41 mm, 42.99 mm], [-143.01 mm, 24.59 mm]]) }
+  sketch s1_1 on xz(250 mm) { outline = polygon([[-117.75 mm, 26.44 mm], [-100.44 mm, 43.75 mm], [-100.44 mm, 68.25 mm], [-117.75 mm, 85.56 mm], [-142.25 mm, 85.56 mm], [-159.56 mm, 68.25 mm], [-159.56 mm, 43.75 mm], [-142.25 mm, 26.44 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  sketch s2_0 on xz(238 mm) { outline = polygon([[143.01 mm, 24.59 mm], [161.41 mm, 42.99 mm], [161.41 mm, 69.01 mm], [143.01 mm, 87.41 mm], [116.99 mm, 87.41 mm], [98.59 mm, 69.01 mm], [98.59 mm, 42.99 mm], [116.99 mm, 24.59 mm]]) }
+  sketch s2_1 on xz(250 mm) { outline = polygon([[142.25 mm, 26.44 mm], [159.56 mm, 43.75 mm], [159.56 mm, 68.25 mm], [142.25 mm, 85.56 mm], [117.75 mm, 85.56 mm], [100.44 mm, 68.25 mm], [100.44 mm, 43.75 mm], [117.75 mm, 26.44 mm]]) }
+  e2_1 = loft([s2_0, s2_1])
+  sketch s3_0 on xz(90 mm) { outline = polygon([[26.79 mm, 41.09 mm], [64.67 mm, 84.39 mm], [64.67 mm, 145.61 mm], [26.79 mm, 188.91 mm], [-26.79 mm, 188.91 mm], [-64.67 mm, 145.61 mm], [-64.67 mm, 84.39 mm], [-26.79 mm, 41.09 mm]]) }
+  sketch s3_1 on xz(130 mm) { outline = polygon([[18.37 mm, 58.41 mm], [44.35 mm, 89.8 mm], [44.35 mm, 134.2 mm], [18.37 mm, 165.59 mm], [-18.37 mm, 165.59 mm], [-44.35 mm, 134.2 mm], [-44.35 mm, 89.8 mm], [-18.37 mm, 58.41 mm]]) }
+  e3_1 = loft([s3_0, s3_1])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,11 @@
+partdown 3
+part "Fort wall" {
+  material "Pine"
+  color "#7a5a3e"
+  made by print
+  // Leaning climbing wall on the left
+  frame f1 = place(origin: [-780 mm, 0 mm, -10 mm], z: [0.4064, 0, 0.9137], x: [0, -1, 0])
+  sketch s2 on f1 { outline = polygon([[-160 mm, -7 mm], [160 mm, -7 mm], [160 mm, 7 mm], [-160 mm, 7 mm]]) }
+  e2 = extrude(s2, 356.79 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

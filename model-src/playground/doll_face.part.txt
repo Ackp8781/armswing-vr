@@ -1,0 +1,10 @@
+partdown 3
+part "Doll face" {
+  material "PLA"
+  color "#d3a486"
+  made by print
+  // Flat painted face
+  sketch s1 on xz(120 mm) { outline = polygon([[-110 mm, -20 mm], [110 mm, -20 mm], [140 mm, 50 mm], [140 mm, 150 mm], [95 mm, 215 mm], [-95 mm, 215 mm], [-140 mm, 150 mm], [-140 mm, 50 mm]]) }
+  e1 = extrude(s1, 66 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

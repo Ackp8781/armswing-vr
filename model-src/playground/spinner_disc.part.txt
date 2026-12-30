@@ -1,0 +1,11 @@
+partdown 3
+part "Spinner disc" {
+  material "PLA"
+  color "#8e3a30"
+  made by print
+  // Round deck
+  frame f1 = place(origin: [0 mm, 0 mm, 30 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s2 on f1 { outline = polygon([[82.82 mm, -309.1 mm], [226.27 mm, -226.27 mm], [309.1 mm, -82.82 mm], [309.1 mm, 82.82 mm], [226.27 mm, 226.27 mm], [82.82 mm, 309.1 mm], [-82.82 mm, 309.1 mm], [-226.27 mm, 226.27 mm], [-309.1 mm, 82.82 mm], [-309.1 mm, -82.82 mm], [-226.27 mm, -226.27 mm], [-82.82 mm, -309.1 mm]]) }
+  e2 = extrude(s2, 18 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

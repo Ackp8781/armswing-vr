@@ -1,0 +1,50 @@
+partdown 3
+part "Bars rails" {
+  material "PLA"
+  color "#b08a3c"
+  made by print
+  // High side rails on legs
+  frame f1 = place(origin: [-470 mm, -75 mm, 290 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s2 on f1 { outline = polygon([[4 mm, -6.93 mm], [8 mm, 0 mm], [4 mm, 6.93 mm], [-4 mm, 6.93 mm], [-8 mm, 0 mm], [-4 mm, -6.93 mm]]) }
+  e2 = extrude(s2, 940 mm)
+  frame f3 = place(origin: [-450 mm, -93.75 mm, -15 mm], z: [0, 0.06096, 0.99814], x: [0, -0.99814, 0.06096])
+  sketch s4 on f3 { outline = polygon([[4.25 mm, -7.36 mm], [8.5 mm, 0 mm], [4.25 mm, 7.36 mm], [-4.25 mm, 7.36 mm], [-8.5 mm, 0 mm], [-4.25 mm, -7.36 mm]]) }
+  e4 = extrude(s4, 307.57 mm)
+  frame f5 = place(origin: [0 mm, -93.75 mm, -15 mm], z: [0, 0.06096, 0.99814], x: [0, -0.99814, 0.06096])
+  sketch s6 on f5 { outline = polygon([[4.25 mm, -7.36 mm], [8.5 mm, 0 mm], [4.25 mm, 7.36 mm], [-4.25 mm, 7.36 mm], [-8.5 mm, 0 mm], [-4.25 mm, -7.36 mm]]) }
+  e6 = extrude(s6, 307.57 mm)
+  frame f7 = place(origin: [450 mm, -93.75 mm, -15 mm], z: [0, 0.06096, 0.99814], x: [0, -0.99814, 0.06096])
+  sketch s8 on f7 { outline = polygon([[4.25 mm, -7.36 mm], [8.5 mm, 0 mm], [4.25 mm, 7.36 mm], [-4.25 mm, 7.36 mm], [-8.5 mm, 0 mm], [-4.25 mm, -7.36 mm]]) }
+  e8 = extrude(s8, 307.57 mm)
+  frame f9 = place(origin: [-470 mm, 75 mm, 290 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s10 on f9 { outline = polygon([[4 mm, -6.93 mm], [8 mm, 0 mm], [4 mm, 6.93 mm], [-4 mm, 6.93 mm], [-8 mm, 0 mm], [-4 mm, -6.93 mm]]) }
+  e10 = extrude(s10, 940 mm)
+  frame f11 = place(origin: [-450 mm, 93.75 mm, -15 mm], z: [0, -0.06096, 0.99814], x: [0, -0.99814, -0.06096])
+  sketch s12 on f11 { outline = polygon([[4.25 mm, -7.36 mm], [8.5 mm, 0 mm], [4.25 mm, 7.36 mm], [-4.25 mm, 7.36 mm], [-8.5 mm, 0 mm], [-4.25 mm, -7.36 mm]]) }
+  e12 = extrude(s12, 307.57 mm)
+  frame f13 = place(origin: [0 mm, 93.75 mm, -15 mm], z: [0, -0.06096, 0.99814], x: [0, -0.99814, -0.06096])
+  sketch s14 on f13 { outline = polygon([[4.25 mm, -7.36 mm], [8.5 mm, 0 mm], [4.25 mm, 7.36 mm], [-4.25 mm, 7.36 mm], [-8.5 mm, 0 mm], [-4.25 mm, -7.36 mm]]) }
+  e14 = extrude(s14, 307.57 mm)
+  frame f15 = place(origin: [450 mm, 93.75 mm, -15 mm], z: [0, -0.06096, 0.99814], x: [0, -0.99814, -0.06096])
+  sketch s16 on f15 { outline = polygon([[4.25 mm, -7.36 mm], [8.5 mm, 0 mm], [4.25 mm, 7.36 mm], [-4.25 mm, 7.36 mm], [-8.5 mm, 0 mm], [-4.25 mm, -7.36 mm]]) }
+  e16 = extrude(s16, 307.57 mm)
+  frame f17 = place(origin: [-450 mm, -90 mm, 70 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch s18 on f17 { outline = polygon([[2.94 mm, -4.05 mm], [4.76 mm, 1.55 mm], [0 mm, 5 mm], [-4.76 mm, 1.55 mm], [-2.94 mm, -4.05 mm]]) }
+  e18 = extrude(s18, 180 mm)
+  frame f19 = place(origin: [-450 mm, -90 mm, 140 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch s20 on f19 { outline = polygon([[2.94 mm, -4.05 mm], [4.76 mm, 1.55 mm], [0 mm, 5 mm], [-4.76 mm, 1.55 mm], [-2.94 mm, -4.05 mm]]) }
+  e20 = extrude(s20, 180 mm)
+  frame f21 = place(origin: [-450 mm, -90 mm, 210 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch s22 on f21 { outline = polygon([[2.94 mm, -4.05 mm], [4.76 mm, 1.55 mm], [0 mm, 5 mm], [-4.76 mm, 1.55 mm], [-2.94 mm, -4.05 mm]]) }
+  e22 = extrude(s22, 180 mm)
+  frame f23 = place(origin: [450 mm, -90 mm, 70 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch s24 on f23 { outline = polygon([[2.94 mm, -4.05 mm], [4.76 mm, 1.55 mm], [0 mm, 5 mm], [-4.76 mm, 1.55 mm], [-2.94 mm, -4.05 mm]]) }
+  e24 = extrude(s24, 180 mm)
+  frame f25 = place(origin: [450 mm, -90 mm, 140 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch s26 on f25 { outline = polygon([[2.94 mm, -4.05 mm], [4.76 mm, 1.55 mm], [0 mm, 5 mm], [-4.76 mm, 1.55 mm], [-2.94 mm, -4.05 mm]]) }
+  e26 = extrude(s26, 180 mm)
+  frame f27 = place(origin: [450 mm, -90 mm, 210 mm], z: [0, 1, 0], x: [-1, 0, 0])
+  sketch s28 on f27 { outline = polygon([[2.94 mm, -4.05 mm], [4.76 mm, 1.55 mm], [0 mm, 5 mm], [-4.76 mm, 1.55 mm], [-2.94 mm, -4.05 mm]]) }
+  e28 = extrude(s28, 180 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,28 @@
+partdown 3
+part "Bench" {
+  material "Pine"
+  color "#7a5a3e"
+  made by print
+  // Rotting bench
+  sketch s1 on xy(52 mm) { outline = polygon([[-130 mm, -40 mm], [130 mm, -40 mm], [130 mm, -16 mm], [-130 mm, -16 mm]]) }
+  e1 = extrude(s1, 7 mm)
+  sketch s2 on xy(52 mm) { outline = polygon([[-130 mm, -12 mm], [130 mm, -12 mm], [130 mm, 12 mm], [-130 mm, 12 mm]]) }
+  e2 = extrude(s2, 7 mm)
+  sketch s3 on xy(52 mm) { outline = polygon([[-130 mm, 16 mm], [130 mm, 16 mm], [130 mm, 40 mm], [-130 mm, 40 mm]]) }
+  e3 = extrude(s3, 7 mm)
+  frame f4 = place(origin: [-130 mm, 48 mm, 88 mm], z: [1, 0, 0], x: [0, 1, 0])
+  sketch s5 on f4 { outline = polygon([[-4 mm, -11 mm], [4 mm, -11 mm], [4 mm, 11 mm], [-4 mm, 11 mm]]) }
+  e5 = extrude(s5, 260 mm)
+  frame f6 = place(origin: [-126 mm, 52 mm, 118 mm], z: [0.9997, 0, -0.02458], x: [0, 1, 0])
+  sketch s7 on f6 { outline = polygon([[-4 mm, -10 mm], [4 mm, -10 mm], [4 mm, 10 mm], [-4 mm, 10 mm]]) }
+  e7 = extrude(s7, 244.07 mm)
+  sketch s8 on xy(-5 mm) { outline = polygon([[-107 mm, -36 mm], [-93 mm, -36 mm], [-93 mm, 36 mm], [-107 mm, 36 mm]]) }
+  e8 = extrude(s8, 58 mm)
+  sketch s9 on xy(0 mm) { outline = polygon([[-106 mm, 34 mm], [-94 mm, 34 mm], [-94 mm, 44 mm], [-106 mm, 44 mm]]) }
+  e9 = extrude(s9, 132 mm)
+  sketch s10 on xy(-5 mm) { outline = polygon([[93 mm, -36 mm], [107 mm, -36 mm], [107 mm, 36 mm], [93 mm, 36 mm]]) }
+  e10 = extrude(s10, 58 mm)
+  sketch s11 on xy(0 mm) { outline = polygon([[94 mm, 34 mm], [106 mm, 34 mm], [106 mm, 44 mm], [94 mm, 44 mm]]) }
+  e11 = extrude(s11, 132 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

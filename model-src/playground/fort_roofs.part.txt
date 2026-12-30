@@ -1,0 +1,14 @@
+partdown 3
+part "Fort roofs" {
+  material "PLA"
+  color "#8e3a30"
+  made by print
+  // Pointed roofs
+  sketch s1 on xy(620 mm) { outline = polygon([[-700 mm, -250 mm], [-200 mm, -250 mm], [-200 mm, 250 mm], [-700 mm, 250 mm]]) }
+  sketch s2 on xy(850 mm) { outline = polygon([[-458 mm, -8 mm], [-442 mm, -8 mm], [-442 mm, 8 mm], [-458 mm, 8 mm]]) }
+  e3 = loft([s1, s2])
+  sketch s4 on xy(860 mm) { outline = polygon([[200 mm, -250 mm], [700 mm, -250 mm], [700 mm, 250 mm], [200 mm, 250 mm]]) }
+  sketch s5 on xy(1110 mm) { outline = polygon([[442 mm, -8 mm], [458 mm, -8 mm], [458 mm, 8 mm], [442 mm, 8 mm]]) }
+  e6 = loft([s4, s5])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
