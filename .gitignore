@@ -3,3 +3,6 @@ apk/app/
 apk/*.apk
 apk/*.aab
 apk/build/
+apk/keystore-password.txt
+apk/aligned.apk
+apk/.gradle/
