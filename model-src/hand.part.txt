@@ -1,0 +1,16 @@
+partdown 3
+part "Hand" {
+  material "PLA"
+  color "#46647c"
+  made by print
+  param side: count = 1 in -1..1 "Left or right, -1 or 1"
+  let s = side
+  // Broad hand, long fingers and a thumb: the player's own hands in the game
+  let finger = formula(y, long, is: limb([[s * 36 mm, y, 20 mm], [s * 37 mm, y * 1.15, 12.5 mm], [s * 34.5 mm, y * 1.15, long]], d: [5.6 mm, 5.6 mm, 5 mm], blend: 0.9 mm))
+  hand = sculpt([
+    limb([[s * 35 mm, 0, 34 mm], [s * 35.5 mm, 0, 23 mm]], d: [[10 mm, 12 mm, 8 mm], [9.5 mm, 20 mm, 13 mm]], blend: 2 mm),
+    finger(-7.4 mm, 6 mm), finger(-2.5 mm, 3.8 mm), finger(2.5 mm, 4 mm), finger(7.4 mm, 6.5 mm),
+    limb([[s * 34 mm, -7 mm, 26 mm], [s * 31 mm, -12.5 mm, 21 mm], [s * 29.5 mm, -14 mm, 15.5 mm]], d: [6.6 mm, 6 mm, 5 mm], blend: 2 mm)
+  ], blend: 1.2 mm, detail: 0.4 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

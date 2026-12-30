@@ -1,9 +1,13 @@
 {
-  "code": 7,
-  "name": "1.4.1",
+  "code": 8,
+  "name": "1.4.2",
   "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
-  "notes": "Jumping works, new 3D robot buddy, robot gloves for your hands",
+  "notes": "You are a monkey now: monkey hands, furry arms, body and tail, plus a monkey buddy",
   "history": [
+    {
+      "name": "1.4.2",
+      "notes": "You are a monkey now: monkey hands, furry arms, body and tail, plus a monkey buddy"
+    },
     {
       "name": "1.4.1",
       "notes": "Jumping works, new 3D robot buddy, robot gloves for your hands"

@@ -1,0 +1,9 @@
+partdown 3
+part "Belly" {
+  material "PLA"
+  color "#f8e3ba"
+  made by print
+  // Pale belly patch
+  belly = sculpt([ball([0, -8 mm, 53 mm], d: [29 mm, 24 mm, 35 mm])], blend: 1 mm, detail: 0.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

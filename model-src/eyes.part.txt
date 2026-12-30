@@ -1,0 +1,9 @@
+partdown 3
+part "Eye whites" {
+  material "PLA"
+  color "#fbfaf4"
+  made by print
+  // Big friendly eyes
+  eyes = sculpt([ball([9 mm, -22.6 mm, 110 mm], d: [12.5 mm, 8.5 mm, 14 mm], pair: true)], blend: 0.3 mm, detail: 0.35 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

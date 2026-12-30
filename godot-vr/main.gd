@@ -3,7 +3,7 @@ extends Node3D
 # Press your hands on the ground, boxes or trees and push to move, jump and climb.
 # Right thumbstick left/right snap-turns 30 degrees.
 
-const VERSION_CODE := 7  # keep in step with version/code in export_presets.cfg
+const VERSION_CODE := 8  # keep in step with version/code in export_presets.cfg
 const UPDATE_URL := "https://ackp8781.github.io/armswing-vr/version.json"
 const HEAD_RADIUS := 0.25    # size of the body ball in metres
 const GRAVITY := 9.8          # m/s2
@@ -13,6 +13,11 @@ const GROUND_FRICTION := 6.0  # slows you on the ground
 const RELEASE_DIST := 0.015   # how far a hand lifts off a surface before it lets go
 const JUMP_MIN_SPEED := 0.9   # upward push in m/s that counts as a jump
 const HISTORY_FRAMES := 8     # recent push speeds kept for the take-off
+const BODY_SCALE := 0.62      # player body compared with the buddy
+const BODY_LENGTH := 0.84     # neck to soles in the model, before BODY_SCALE
+const SHOULDER := Vector3(0.2, -0.13, 0.0)  # left shoulder from the neck, before BODY_SCALE
+const ARM_LENGTH := 0.66      # shoulder to wrist; the arm stretches beyond this
+const ARM_RADIUS := 0.045
 
 var update_label: Label3D
 var update_url := ""
@@ -30,10 +35,15 @@ var history: Array[Vector3] = []
 var last_arm := [null, null]
 var solids: Array[AABB] = []
 var snap_ready := true
-var robot: Node3D
-var robot_parts := {}
+var buddy: Node3D
+var buddy_parts := {}
 var walk_blend := 0.0
 var orbs: Array[MeshInstance3D] = []
+# the player's own monkey: gloves[i] and arms[i] belong to hands[i]
+var gloves: Array[Node3D] = []
+var arms: Array = []
+var body: Node3D
+var body_yaw := 0.0
 var score := 0
 var score_label: Label3D
 var t := 0.0
@@ -47,9 +57,9 @@ func _ready() -> void:
 		push_warning("OpenXR not ready")
 	_build_world()
 	_build_player()
-	robot = _build_robot()
-	robot.position = Vector3(0, 0, -4)
-	add_child(robot)
+	buddy = _build_buddy()
+	buddy.position = Vector3(0, 0, -4)
+	add_child(buddy)
 	_check_for_update()
 
 # Asks the website for the newest version. If newer, shows a notice;
@@ -185,34 +195,54 @@ func _build_player() -> void:
 	score_label.font_size = 48
 	score_label.no_depth_test = true
 	camera.add_child(score_label)
-	var gloves: Node3D = load("res://models/hands.glb").instantiate()
+	var model: Node3D = load("res://models/player.glb").instantiate()
+	body = _take(model, "PlayerBody", self)
+	body.scale = Vector3.ONE * BODY_SCALE
+	var limb := CapsuleMesh.new()
+	limb.radius = ARM_RADIUS
+	limb.height = ARM_LENGTH / 2.0 + ARM_RADIUS * 2.0
+	limb.radial_segments = 16
+	limb.rings = 4
+	var fur := _mat(Color("e2962f"))
+	fur.roughness = 0.95
 	for tracker in ["left_hand", "right_hand"]:
 		var c := XRController3D.new()
 		c.tracker = tracker
 		origin.add_child(c)
-		var glove := gloves.find_child("HandL" if tracker == "left_hand" else "HandR")
-		glove.get_parent().remove_child(glove)
-		glove.owner = null
-		c.add_child(glove)
 		hands.append(c)
-	gloves.free()
+		gloves.append(_take(model, "HandL" if tracker == "left_hand" else "HandR", c))
+		arms.append([_mesh(limb, fur, Vector3.ZERO, self), _mesh(limb, fur, Vector3.ZERO, self)])
+	model.free()
 
-# Robot buddy model, made in Claude 3D Builds. Head and arms are separate nodes that
-# turn at the neck and shoulders. It faces +Z.
-func _build_robot() -> Node3D:
-	var g: Node3D = load("res://models/robot.glb").instantiate()
-	robot_parts.head = g.find_child("Head")
-	robot_parts.arm_l = g.find_child("ArmL")
-	robot_parts.arm_r = g.find_child("ArmR")
+# Moves one named part of an imported model under a new parent.
+func _take(model: Node, part: String, parent: Node) -> Node3D:
+	var n: Node3D = model.find_child(part)
+	n.get_parent().remove_child(n)
+	n.owner = null
+	parent.add_child(n)
+	return n
+
+# Monkey buddy model, made in Claude 3D Builds. Head, arms, legs and tail are separate
+# nodes that turn at their joints. It faces +Z.
+func _build_buddy() -> Node3D:
+	var g: Node3D = load("res://models/monkey.glb").instantiate()
+	buddy_parts.head = g.find_child("Head")
+	buddy_parts.arm_l = g.find_child("ArmL")
+	buddy_parts.arm_r = g.find_child("ArmR")
+	buddy_parts.leg_l = g.find_child("LegL")
+	buddy_parts.leg_r = g.find_child("LegR")
+	buddy_parts.tail = g.find_child("Tail")
 	return g
 
 # Runs every rendered frame, in step with the headset tracking.
 func _process(dt: float) -> void:
 	t += dt
 	_turn_input()
-	_locomotion(minf(dt, 0.05), _read_hands())
+	var local_hands := _read_hands()
+	_locomotion(minf(dt, 0.05), local_hands)
+	_update_avatar(dt, local_hands)
 	_poll_update_button()
-	_update_robot(dt)
+	_update_buddy(dt)
 	_update_orbs()
 
 # ---------- hand-push locomotion ----------
@@ -396,28 +426,93 @@ func _snap_turn(angle: float) -> void:
 	last_arm = [null, null]
 	anchors = [null, null]
 	history.clear()
+	body_yaw += angle
 
-func _update_robot(dt: float) -> void:
+# ---------- the player's own monkey ----------
+
+# Height of the ground or box top under a point.
+func _floor_under(p: Vector3) -> float:
+	var y := 0.0
+	for b in solids:
+		if p.x > b.position.x and p.x < b.end.x and p.z > b.position.z and p.z < b.end.z and b.end.y <= p.y:
+			y = maxf(y, b.end.y)
+	return y
+
+func _update_avatar(dt: float, local_hands: Array) -> void:
+	# The body follows the way you look, even when you look straight down.
+	var look := -camera.global_basis.z
+	var flat := Vector3(look.x, 0, look.z)
+	if flat.length() < 0.35:
+		flat = camera.global_basis.y * (1.0 if look.y < 0.0 else -1.0)
+		flat.y = 0
+	body_yaw = lerp_angle(body_yaw, atan2(-flat.x, -flat.z), minf(1.0, dt * 8.0))
+	var facing := Basis(Vector3.UP, body_yaw)
+	var neck := camera.global_position + facing * Vector3(0, -0.16, 0.1)
+	# No room to hang straight down: lean, so the legs trail behind like an ape on its knuckles.
+	var room := (neck.y - _floor_under(neck)) / (BODY_LENGTH * BODY_SCALE)
+	var lean := acos(clampf(room, 0.17, 1.0))
+	# The model faces +Z and the player looks along -Z, so turn it half way round.
+	var b := facing * Basis(Vector3.RIGHT, -lean) * Basis(Vector3.UP, PI)
+	body.global_transform = Transform3D(b.scaled(Vector3.ONE * BODY_SCALE), neck)
+	for i in hands.size():
+		var tracked: bool = local_hands[i] != null
+		gloves[i].visible = tracked
+		arms[i][0].visible = tracked
+		arms[i][1].visible = tracked
+		if not tracked:
+			continue
+		# A planted hand rests on the surface; a free hand follows the controller.
+		var hand: Vector3 = origin.global_transform * local_hands[i]
+		if anchors[i] != null:
+			hand = anchors[i] + normals[i] * 0.04
+		gloves[i].global_position = hand
+		var side := 1.0 if hands[i].tracker == "left_hand" else -1.0
+		var shoulder := body.global_transform * (SHOULDER * Vector3(side, 1, 1))
+		_pose_arm(arms[i], shoulder, hand + gloves[i].global_basis.z * 0.11, facing * Vector3(-side * 0.5, -0.6, 0.6))
+
+# Two straight pieces that meet at an elbow, which bends toward `bend`.
+func _pose_arm(arm: Array, from: Vector3, to: Vector3, bend: Vector3) -> void:
+	var line := to - from
+	var dist := maxf(line.length(), 0.001)
+	var half := maxf(ARM_LENGTH, dist) / 2.0
+	var dir := line / dist
+	var out := bend - dir * bend.dot(dir)
+	out = out.normalized() if out.length() > 0.001 else Vector3.ZERO
+	var elbow := from + line / 2.0 + out * sqrt(maxf(0.0, half * half - dist * dist / 4.0))
+	_place_limb(arm[0], from, elbow)
+	_place_limb(arm[1], elbow, to)
+
+# A capsule lies along its own Y axis.
+func _place_limb(limb: Node3D, from: Vector3, to: Vector3) -> void:
+	var y := (to - from).normalized()
+	var x := y.cross(Vector3.UP if absf(y.y) < 0.9 else Vector3.RIGHT).normalized()
+	var stretch := (from.distance_to(to) + ARM_RADIUS * 2.0) / (ARM_LENGTH / 2.0 + ARM_RADIUS * 2.0)
+	limb.global_transform = Transform3D(Basis(x, y * stretch, x.cross(y)), (from + to) / 2.0)
+
+func _update_buddy(dt: float) -> void:
 	var head := camera.global_position
-	var to_p := head - robot.global_position
+	var to_p := head - buddy.global_position
 	to_p.y = 0
 	var dist := to_p.length()
 	if dist > 0.01:
-		robot.rotation.y = atan2(to_p.x, to_p.z)
+		buddy.rotation.y = atan2(to_p.x, to_p.z)
 	var walking := dist > 2.5
 	if walking:
-		robot.global_position += to_p.normalized() * min(dist - 2.5, 3.0 * dt)
+		buddy.global_position += to_p.normalized() * min(dist - 2.5, 3.0 * dt)
 	walk_blend = move_toward(walk_blend, 1.0 if walking else 0.0, dt * 4.0)
-	robot.position.y = abs(sin(t * 9.0)) * 0.07 * walk_blend
-	robot.rotation.z = sin(t * 9.0) * 0.05 * walk_blend
+	buddy.position.y = abs(sin(t * 9.0)) * 0.07 * walk_blend
+	buddy.rotation.z = sin(t * 9.0) * 0.05 * walk_blend
 	# walking: arms swing. Standing: one arm waves.
 	var swing := sin(t * 9.0) * 0.7 * walk_blend
-	var wave := (2.3 + sin(t * 7.0) * 0.35) * (1.0 - walk_blend)
-	robot_parts.arm_l.rotation = Vector3(swing, 0, 0)
-	robot_parts.arm_r.rotation = Vector3(-swing, 0, wave)
+	var wave := -(2.2 + sin(t * 7.0) * 0.3) * (1.0 - walk_blend)
+	buddy_parts.arm_l.rotation = Vector3(swing, 0, 0)
+	buddy_parts.arm_r.rotation = Vector3(-swing - 0.25 * (1.0 - walk_blend), 0, wave)
+	buddy_parts.leg_l.rotation.x = -swing * 0.7
+	buddy_parts.leg_r.rotation.x = swing * 0.7
+	buddy_parts.tail.rotation = Vector3(sin(t * 1.3) * 0.12, 0, sin(t * 2.1) * 0.3)
 	# look at the player, up or down, with a small idle tilt
-	var pitch := atan2(robot_parts.head.global_position.y + 0.2 - head.y, maxf(dist, 0.5))
-	robot_parts.head.rotation = Vector3(clampf(pitch, -0.4, 0.4), sin(t * 1.5) * 0.12, sin(t * 0.9) * 0.08)
+	var pitch := atan2(buddy_parts.head.global_position.y + 0.2 - head.y, maxf(dist, 0.5))
+	buddy_parts.head.rotation = Vector3(clampf(pitch, -0.4, 0.4), sin(t * 1.5) * 0.12, sin(t * 0.9) * 0.08)
 
 func _update_orbs() -> void:
 	var head := camera.global_position

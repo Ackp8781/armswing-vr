@@ -1,0 +1,9 @@
+partdown 3
+part "Eye glints" {
+  material "PLA"
+  color "#fbfaf4"
+  made by print
+  // Small highlights keep the eyes lively in any light
+  glints = sculpt([ball([9.8 mm, -27.1 mm, 111.8 mm], d: 2.4 mm), ball([-6.6 mm, -27.3 mm, 111.8 mm], d: 2.4 mm)], blend: 0.2 mm, detail: 0.2 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

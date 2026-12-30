@@ -1,0 +1,9 @@
+partdown 3
+part "Tail tip" {
+  material "PLA"
+  color "#f8e3ba"
+  made by print
+  // Pale pointed tip
+  tip = sculpt([limb([[10.8 mm, 31 mm, 69.3 mm], [11 mm, 26 mm, 68.5 mm], [11 mm, 20.5 mm, 63 mm], [11 mm, 20.5 mm, 58 mm]], d: [9 mm, 11 mm, 8 mm, 2 mm])], blend: 1 mm, detail: 0.45 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

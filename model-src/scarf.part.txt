@@ -1,14 +1,13 @@
 partdown 3
 part "Scarf" {
   material "PLA"
-  color "#1f8f8a"
+  color "#d9483b"
   made by print
-  // Wrapped scarf with a tail that swings to one side
+  // Wrapped scarf with a tail
   scarf = sculpt([
-    limb(plot(t, from: 0 deg, to: 360 deg, count: 17, at: [15 mm * cos(t), 13.5 mm * sin(t), 80 mm + 1.2 mm * sin(2 * t)]), d: [[9 mm, 9 mm, 8 mm]]),
-    limb(plot(t, from: 0 deg, to: 360 deg, count: 17, at: [12.5 mm * cos(t), 11.5 mm * sin(t), 84 mm - 1 mm * cos(2 * t)]), d: [[7 mm, 7 mm, 6 mm]]),
-    ball([10 mm, -14 mm, 78 mm], d: [10 mm, 8 mm, 9 mm]),
-    limb([[10 mm, -15 mm, 77 mm], [14 mm, -20 mm, 68 mm], [16 mm, -20.5 mm, 58 mm], [18 mm, -21.5 mm, 50 mm]], d: [[7 mm, 4 mm, 5 mm], [10 mm, 3.4 mm, 5 mm], [12 mm, 3.4 mm, 5 mm], [13 mm, 3 mm, 4 mm]])
+    limb(plot(t, from: 0 deg, to: 360 deg, count: 17, at: [16 mm * cos(t), 1 mm + 14 mm * sin(t), 80 mm + 1.2 mm * sin(2 * t)]), d: [[9 mm, 9 mm, 8 mm]]),
+    ball([-9 mm, -14 mm, 78 mm], d: [10 mm, 8 mm, 9 mm]),
+    limb([[-9 mm, -15 mm, 77 mm], [-13 mm, -20.5 mm, 68 mm], [-15 mm, -22 mm, 58 mm], [-17 mm, -23 mm, 51 mm]], d: [[7 mm, 4 mm, 5 mm], [10 mm, 3.4 mm, 5 mm], [12 mm, 3.4 mm, 5 mm], [13 mm, 3 mm, 4 mm]])
   ], blend: 1 mm, detail: 0.45 mm)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

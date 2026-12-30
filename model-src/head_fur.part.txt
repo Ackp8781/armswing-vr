@@ -1,0 +1,17 @@
+partdown 3
+part "Head fur" {
+  material "PLA"
+  color "#e2962f"
+  made by print
+  // Round head with swept tufts, so the outline reads as fur
+  head = sculpt([
+    ball([0, 1 mm, 107 mm], d: [54 mm, 48 mm, 48 mm]),
+    limb([[4.5 mm, -20 mm, 121 mm], [10.5 mm, -19 mm, 123.5 mm], [17 mm, -16.5 mm, 121 mm]], d: [5.5 mm, 6.5 mm, 5 mm], pair: true, blend: 2 mm),
+    limb([[0, -10 mm, 128 mm], [0, -13 mm, 136 mm], [2 mm, -19 mm, 140 mm]], d: [13 mm, 8 mm, 2.5 mm]),
+    limb([[0, -2 mm, 129 mm], [-1 mm, -3 mm, 137 mm], [-5 mm, -8 mm, 143 mm]], d: [14 mm, 9 mm, 2.5 mm]),
+    limb([[0, 8 mm, 128 mm], [1 mm, 11 mm, 135 mm], [3 mm, 11 mm, 141 mm]], d: [14 mm, 8 mm, 2.5 mm]),
+    limb([[0, 20 mm, 116 mm], [0, 28 mm, 113 mm], [0, 32 mm, 107 mm]], d: [14 mm, 9 mm, 2.5 mm]),
+    limb([[9 mm, 20 mm, 103 mm], [11 mm, 27 mm, 98 mm], [12 mm, 29 mm, 91 mm]], d: [14 mm, 9 mm, 2.5 mm], pair: true)
+  ], blend: 4 mm, detail: 0.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

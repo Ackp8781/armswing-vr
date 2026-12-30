@@ -1,0 +1,17 @@
+partdown 3
+part "Cheek mane" {
+  material "PLA"
+  color "#f8e3ba"
+  made by print
+  // Pale cheek ruff that frames the face, in three swept points a side
+  mane = sculpt([
+    group([
+      ball([19 mm, -9 mm, 100 mm], d: [18 mm, 16 mm, 28 mm]),
+      limb([[22 mm, -8 mm, 108 mm], [30 mm, -6 mm, 106 mm], [35 mm, -3 mm, 101 mm]], d: [13 mm, 9 mm, 2 mm]),
+      limb([[21 mm, -9 mm, 99 mm], [28 mm, -8 mm, 95 mm], [32 mm, -6 mm, 88 mm]], d: [14 mm, 9 mm, 2 mm]),
+      limb([[15 mm, -11 mm, 93 mm], [20 mm, -11 mm, 87 mm], [22 mm, -9 mm, 81 mm]], d: [13 mm, 8 mm, 2 mm])
+    ], pair: true),
+    limb([[-12 mm, -13 mm, 90 mm], [0, -17 mm, 87 mm], [12 mm, -13 mm, 90 mm]], d: 12 mm)
+  ], blend: 3 mm, detail: 0.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

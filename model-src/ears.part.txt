@@ -1,0 +1,14 @@
+partdown 3
+part "Ears" {
+  material "PLA"
+  color "#79aec4"
+  made by print
+  // Round cupped ears that stick out past the mane
+  ears = sculpt([
+    group([
+      ball([31 mm, 3 mm, 114 mm], d: [18 mm, 8 mm, 20 mm]),
+      cut(ball([32 mm, -3.5 mm, 114 mm], d: [12 mm, 9 mm, 14 mm]))
+    ], pair: true)
+  ], blend: 1 mm, detail: 0.45 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
