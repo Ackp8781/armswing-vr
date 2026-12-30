@@ -1,0 +1,23 @@
+{
+  "packageId": "io.github.ackp8781.armswing",
+  "host": "ackp8781.github.io",
+  "name": "Arm Swing VR",
+  "launcherName": "ArmSwing",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "themeColor": "#0E1116",
+  "navigationColor": "#0E1116",
+  "backgroundColor": "#0E1116",
+  "enableNotifications": false,
+  "startUrl": "/armswing-vr/index.html",
+  "iconUrl": "https://ackp8781.github.io/armswing-vr/icon-512.png",
+  "maskableIconUrl": "https://ackp8781.github.io/armswing-vr/icon-512.png",
+  "webManifestUrl": "https://ackp8781.github.io/armswing-vr/manifest.json",
+  "signingKey": { "path": "./android.keystore", "alias": "android" },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "generatorApp": "bubblewrap-cli",
+  "fallbackType": "customtabs",
+  "features": {},
+  "minSdkVersion": 23
+}

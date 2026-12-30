@@ -1,0 +1,5 @@
+apk/android.keystore
+apk/app/
+apk/*.apk
+apk/*.aab
+apk/build/
