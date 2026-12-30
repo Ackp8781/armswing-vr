@@ -3,8 +3,9 @@ extends Node3D
 # Press your hands on the ground, boxes or trees and push to move, jump and climb.
 # Right thumbstick left/right snap-turns 30 degrees.
 
-const VERSION_CODE := 5  # keep in step with version/code in export_presets.cfg
+const VERSION_CODE := 6  # keep in step with version/code in export_presets.cfg
 const UPDATE_URL := "https://ackp8781.github.io/armswing-vr/version.json"
+const HEAD_RADIUS := 0.25    # size of the body ball in metres
 const GRAVITY := 9.8          # m/s2
 const FLING_BOOST := 1.15     # extra push when you let go
 const MAX_FLING := 7.0        # top speed in m/s
@@ -141,7 +142,7 @@ func _build_world() -> void:
 	for i in 10:
 		var a := rng.randf() * TAU
 		var r := 5.0 + rng.randf() * 30.0
-		var op := Vector3(cos(a) * r, 1.2, sin(a) * r)
+		var op := Vector3(cos(a) * r, 0.5, sin(a) * r)
 		if i < solids.size() and i % 2 == 0:
 			var top: AABB = solids[solids.size() - 1 - i]
 			op = top.get_center(); op.y = top.end.y + 0.6
@@ -301,8 +302,6 @@ func _locomotion(dt: float) -> void:
 	if planted_count > 0:
 		shift /= planted_count
 		origin.global_position += shift
-		if origin.global_position.y < 0.0:
-			origin.global_position.y = 0.0
 		var v := shift / dt
 		push_vel = push_vel.lerp(v, 0.5)
 		velocity = Vector3.ZERO
@@ -338,30 +337,32 @@ func _away(anchor: Vector3, hand: Vector3) -> Vector3:
 	var d := hand - anchor
 	return d.normalized() if d.length() > 0.0001 else Vector3.UP
 
-# Feet stand on the ground or a box top; the head is kept out of boxes.
+# The body is only a head, like a ball with arms. Gravity pulls it down until a
+# hand or the head touches something, so you rest on your hands, not your legs.
 func _body_collide(dt: float) -> void:
-	var feet := origin.global_position
 	var head := camera.global_position
-	var floor_y := 0.0
-	for b in solids:
-		if head.x > b.position.x and head.x < b.end.x and head.z > b.position.z and head.z < b.end.z:
-			if b.end.y <= feet.y + 0.35 and b.end.y > floor_y:
-				floor_y = b.end.y
-	if feet.y < floor_y:
-		origin.global_position.y = floor_y
-		if velocity.y < 0:
-			velocity.y = 0
+	var fix := Vector3.ZERO
+	if head.y < HEAD_RADIUS:
+		fix.y = HEAD_RADIUS - head.y
+	for bx in solids:
+		var q: Vector3 = head.clamp(bx.position, bx.end)
+		var d := head - q
+		var dist := d.length()
+		if dist < HEAD_RADIUS:
+			if dist < 0.0001:
+				d = _push_out(bx.grow(HEAD_RADIUS), head) - head
+				fix += d
+			else:
+				fix += d / dist * (HEAD_RADIUS - dist)
+	if fix != Vector3.ZERO:
+		origin.global_position += fix
+		var n := fix.normalized()
+		var into := velocity.dot(n)
+		if into < 0:
+			velocity -= n * into
 		var f: float = 1.0 - min(1.0, GROUND_FRICTION * dt)
 		velocity.x *= f
 		velocity.z *= f
-	for b in solids:
-		var grown := b.grow(0.15)
-		if grown.has_point(head):
-			var out := _push_out(grown, head)
-			out.y = head.y
-			origin.global_position += out - head
-			velocity.x = 0
-			velocity.z = 0
 
 func _snap_turn(angle: float) -> void:
 	# rotate around the head, not the origin, so the player does not slide
