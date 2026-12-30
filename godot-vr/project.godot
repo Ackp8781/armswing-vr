@@ -1,0 +1,16 @@
+config_version=5
+
+[application]
+config/name="Arm Swing VR"
+run/main_scene="res://main.tscn"
+config/icon="res://icon.png"
+config/features=PackedStringArray("4.8", "Mobile")
+
+[rendering]
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
+anti_aliasing/quality/msaa_3d=2
+
+[xr]
+openxr/enabled=true
+shaders/enabled=true
