@@ -1,0 +1,14 @@
+partdown 3
+part "Forearm" {
+  material "PLA"
+  color "#1c1815"
+  made by print
+  param side: count = 1 in -1..1 "Left or right, -1 or 1"
+  let s = side
+  // Forearm: thick below the elbow, tapering to the wrist
+  arm = sculpt([
+    limb([[s * 26 mm, 6.5 mm, 39 mm], [s * 26.3 mm, 6 mm, 28 mm], [s * 25.5 mm, 5 mm, 15 mm], [s * 25 mm, 4 mm, 7.2 mm]], d: [8.4 mm, 9.4 mm, 6.6 mm, 5.4 mm]),
+    ball([s * 27.5 mm, 5 mm, 31 mm], d: [7 mm, 8 mm, 14 mm])
+  ], blend: 2.5 mm, detail: 0.45 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

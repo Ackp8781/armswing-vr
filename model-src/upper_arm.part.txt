@@ -1,0 +1,16 @@
+partdown 3
+part "Upper arm" {
+  material "PLA"
+  color "#1c1815"
+  made by print
+  param side: count = 1 in -1..1 "Left or right, -1 or 1"
+  let s = side
+  // Upper arm with deltoid, biceps and triceps
+  arm = sculpt([
+    limb([[s * 19.5 mm, 2.5 mm, 66 mm], [s * 23.5 mm, 4.5 mm, 53 mm], [s * 26 mm, 6.5 mm, 39 mm]], d: [13 mm, 10.5 mm, 8.6 mm]),
+    ball([s * 22.5 mm, 0.8 mm, 54 mm], d: [7.5 mm, 7 mm, 15 mm]),
+    ball([s * 24.5 mm, 8 mm, 52 mm], d: [8 mm, 7 mm, 16 mm]),
+    ball([s * 26 mm, 7.5 mm, 39 mm], d: [8 mm, 8 mm, 8 mm])
+  ], blend: 3 mm, detail: 0.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

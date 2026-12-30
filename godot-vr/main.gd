@@ -3,7 +3,7 @@ extends Node3D
 # Press your hands on the ground, boxes or trees and push to move, jump and climb.
 # Right thumbstick left/right snap-turns 30 degrees.
 
-const VERSION_CODE := 8  # keep in step with version/code in export_presets.cfg
+const VERSION_CODE := 9  # keep in step with version/code in export_presets.cfg
 const UPDATE_URL := "https://ackp8781.github.io/armswing-vr/version.json"
 const HEAD_RADIUS := 0.25    # size of the body ball in metres
 const GRAVITY := 9.8          # m/s2
@@ -13,11 +13,9 @@ const GROUND_FRICTION := 6.0  # slows you on the ground
 const RELEASE_DIST := 0.015   # how far a hand lifts off a surface before it lets go
 const JUMP_MIN_SPEED := 0.9   # upward push in m/s that counts as a jump
 const HISTORY_FRAMES := 8     # recent push speeds kept for the take-off
-const BODY_SCALE := 0.62      # player body compared with the buddy
-const BODY_LENGTH := 0.84     # neck to soles in the model, before BODY_SCALE
-const SHOULDER := Vector3(0.2, -0.13, 0.0)  # left shoulder from the neck, before BODY_SCALE
-const ARM_LENGTH := 0.66      # shoulder to wrist; the arm stretches beyond this
-const ARM_RADIUS := 0.045
+const Ape := preload("res://ape.gd")
+const BUDDY_NECK := 0.70      # buddy neck height when it stands on its hands
+const STEP_TIME := 0.17       # seconds a buddy hand is in the air
 
 var update_label: Label3D
 var update_url := ""
@@ -35,14 +33,15 @@ var history: Array[Vector3] = []
 var last_arm := [null, null]
 var solids: Array[AABB] = []
 var snap_ready := true
-var buddy: Node3D
-var buddy_parts := {}
-var walk_blend := 0.0
+var buddy: Ape
+var buddy_pos := Vector3(0, 0, -4)
+var buddy_yaw := 0.0
+var buddy_speed := 0.0
+var buddy_wave := 0.0
+var steps := []  # for each buddy hand: where it is, where it steps from and to, and progress
 var orbs: Array[MeshInstance3D] = []
-# the player's own monkey: gloves[i] and arms[i] belong to hands[i]
-var gloves: Array[Node3D] = []
-var arms: Array = []
-var body: Node3D
+# the player's own ape; ape.hands[i] belongs to hands[i]
+var ape: Ape
 var body_yaw := 0.0
 var score := 0
 var score_label: Label3D
@@ -57,9 +56,11 @@ func _ready() -> void:
 		push_warning("OpenXR not ready")
 	_build_world()
 	_build_player()
-	buddy = _build_buddy()
-	buddy.position = Vector3(0, 0, -4)
+	buddy = Ape.new()
 	add_child(buddy)
+	for side in [1.0, -1.0]:
+		var spot := buddy_pos + Vector3(side * 0.27, 0, 0.12)
+		steps.append({"side": side, "at": spot, "from": spot, "to": spot, "k": 1.0})
 	_check_for_update()
 
 # Asks the website for the newest version. If newer, shows a notice;
@@ -195,44 +196,14 @@ func _build_player() -> void:
 	score_label.font_size = 48
 	score_label.no_depth_test = true
 	camera.add_child(score_label)
-	var model: Node3D = load("res://models/player.glb").instantiate()
-	body = _take(model, "PlayerBody", self)
-	body.scale = Vector3.ONE * BODY_SCALE
-	var limb := CapsuleMesh.new()
-	limb.radius = ARM_RADIUS
-	limb.height = ARM_LENGTH / 2.0 + ARM_RADIUS * 2.0
-	limb.radial_segments = 16
-	limb.rings = 4
-	var fur := _mat(Color("e2962f"))
-	fur.roughness = 0.95
+	ape = Ape.new()
+	add_child(ape)
+	ape.head.visible = false  # it would block your view
 	for tracker in ["left_hand", "right_hand"]:
 		var c := XRController3D.new()
 		c.tracker = tracker
 		origin.add_child(c)
 		hands.append(c)
-		gloves.append(_take(model, "HandL" if tracker == "left_hand" else "HandR", c))
-		arms.append([_mesh(limb, fur, Vector3.ZERO, self), _mesh(limb, fur, Vector3.ZERO, self)])
-	model.free()
-
-# Moves one named part of an imported model under a new parent.
-func _take(model: Node, part: String, parent: Node) -> Node3D:
-	var n: Node3D = model.find_child(part)
-	n.get_parent().remove_child(n)
-	n.owner = null
-	parent.add_child(n)
-	return n
-
-# Monkey buddy model, made in Claude 3D Builds. Head, arms, legs and tail are separate
-# nodes that turn at their joints. It faces +Z.
-func _build_buddy() -> Node3D:
-	var g: Node3D = load("res://models/monkey.glb").instantiate()
-	buddy_parts.head = g.find_child("Head")
-	buddy_parts.arm_l = g.find_child("ArmL")
-	buddy_parts.arm_r = g.find_child("ArmR")
-	buddy_parts.leg_l = g.find_child("LegL")
-	buddy_parts.leg_r = g.find_child("LegR")
-	buddy_parts.tail = g.find_child("Tail")
-	return g
 
 # Runs every rendered frame, in step with the headset tracking.
 func _process(dt: float) -> void:
@@ -428,7 +399,7 @@ func _snap_turn(angle: float) -> void:
 	history.clear()
 	body_yaw += angle
 
-# ---------- the player's own monkey ----------
+# ---------- the player's own ape ----------
 
 # Height of the ground or box top under a point.
 func _floor_under(p: Vector3) -> float:
@@ -447,72 +418,86 @@ func _update_avatar(dt: float, local_hands: Array) -> void:
 		flat.y = 0
 	body_yaw = lerp_angle(body_yaw, atan2(-flat.x, -flat.z), minf(1.0, dt * 8.0))
 	var facing := Basis(Vector3.UP, body_yaw)
-	var neck := camera.global_position + facing * Vector3(0, -0.16, 0.1)
-	# No room to hang straight down: lean, so the legs trail behind like an ape on its knuckles.
-	var room := (neck.y - _floor_under(neck)) / (BODY_LENGTH * BODY_SCALE)
-	var lean := acos(clampf(room, 0.17, 1.0))
+	var neck := camera.global_position + facing * Vector3(0, -0.17, 0.13)
+	# Near the ground the body leans, so it trails behind the hands.
+	var room := (neck.y - _floor_under(neck)) / Ape.BODY_LENGTH
+	var lean := maxf(0.3, acos(clampf(room, 0.17, 1.0)))
 	# The model faces +Z and the player looks along -Z, so turn it half way round.
-	var b := facing * Basis(Vector3.RIGHT, -lean) * Basis(Vector3.UP, PI)
-	body.global_transform = Transform3D(b.scaled(Vector3.ONE * BODY_SCALE), neck)
+	ape.pose_body(Transform3D(facing * Basis(Vector3.RIGHT, -lean) * Basis(Vector3.UP, PI), neck))
 	for i in hands.size():
-		var tracked: bool = local_hands[i] != null
-		gloves[i].visible = tracked
-		arms[i][0].visible = tracked
-		arms[i][1].visible = tracked
-		if not tracked:
+		ape.show_arm(i, local_hands[i] != null)
+		if local_hands[i] == null:
 			continue
 		# A planted hand rests on the surface; a free hand follows the controller.
 		var hand: Vector3 = origin.global_transform * local_hands[i]
 		if anchors[i] != null:
-			hand = anchors[i] + normals[i] * 0.04
-		gloves[i].global_position = hand
-		var side := 1.0 if hands[i].tracker == "left_hand" else -1.0
-		var shoulder := body.global_transform * (SHOULDER * Vector3(side, 1, 1))
-		_pose_arm(arms[i], shoulder, hand + gloves[i].global_basis.z * 0.11, facing * Vector3(-side * 0.5, -0.6, 0.6))
+			hand = anchors[i] + normals[i] * Ape.PALM_HEIGHT
+		ape.pose_arm(i, Transform3D(hands[i].global_basis.orthonormalized(), hand))
 
-# Two straight pieces that meet at an elbow, which bends toward `bend`.
-func _pose_arm(arm: Array, from: Vector3, to: Vector3, bend: Vector3) -> void:
-	var line := to - from
-	var dist := maxf(line.length(), 0.001)
-	var half := maxf(ARM_LENGTH, dist) / 2.0
-	var dir := line / dist
-	var out := bend - dir * bend.dot(dir)
-	out = out.normalized() if out.length() > 0.001 else Vector3.ZERO
-	var elbow := from + line / 2.0 + out * sqrt(maxf(0.0, half * half - dist * dist / 4.0))
-	_place_limb(arm[0], from, elbow)
-	_place_limb(arm[1], elbow, to)
-
-# A capsule lies along its own Y axis.
-func _place_limb(limb: Node3D, from: Vector3, to: Vector3) -> void:
-	var y := (to - from).normalized()
-	var x := y.cross(Vector3.UP if absf(y.y) < 0.9 else Vector3.RIGHT).normalized()
-	var stretch := (from.distance_to(to) + ARM_RADIUS * 2.0) / (ARM_LENGTH / 2.0 + ARM_RADIUS * 2.0)
-	limb.global_transform = Transform3D(Basis(x, y * stretch, x.cross(y)), (from + to) / 2.0)
-
+# ---------- buddy ----------
+# It walks on its hands: one hand stays planted while the other swings to the next spot.
 func _update_buddy(dt: float) -> void:
 	var head := camera.global_position
-	var to_p := head - buddy.global_position
+	var to_p := head - buddy_pos
 	to_p.y = 0
 	var dist := to_p.length()
 	if dist > 0.01:
-		buddy.rotation.y = atan2(to_p.x, to_p.z)
-	var walking := dist > 2.5
-	if walking:
-		buddy.global_position += to_p.normalized() * min(dist - 2.5, 3.0 * dt)
-	walk_blend = move_toward(walk_blend, 1.0 if walking else 0.0, dt * 4.0)
-	buddy.position.y = abs(sin(t * 9.0)) * 0.07 * walk_blend
-	buddy.rotation.z = sin(t * 9.0) * 0.05 * walk_blend
-	# walking: arms swing. Standing: one arm waves.
-	var swing := sin(t * 9.0) * 0.7 * walk_blend
-	var wave := -(2.2 + sin(t * 7.0) * 0.3) * (1.0 - walk_blend)
-	buddy_parts.arm_l.rotation = Vector3(swing, 0, 0)
-	buddy_parts.arm_r.rotation = Vector3(-swing - 0.25 * (1.0 - walk_blend), 0, wave)
-	buddy_parts.leg_l.rotation.x = -swing * 0.7
-	buddy_parts.leg_r.rotation.x = swing * 0.7
-	buddy_parts.tail.rotation = Vector3(sin(t * 1.3) * 0.12, 0, sin(t * 2.1) * 0.3)
-	# look at the player, up or down, with a small idle tilt
-	var pitch := atan2(buddy_parts.head.global_position.y + 0.2 - head.y, maxf(dist, 0.5))
-	buddy_parts.head.rotation = Vector3(clampf(pitch, -0.4, 0.4), sin(t * 1.5) * 0.12, sin(t * 0.9) * 0.08)
+		buddy_yaw = lerp_angle(buddy_yaw, atan2(to_p.x, to_p.z), minf(1.0, dt * 4.0))
+	var facing := Basis(Vector3.UP, buddy_yaw)
+	var goal := 0.0
+	if dist > 2.2:
+		goal = clampf((dist - 2.0) * 1.2, 0.5, 3.0)
+	buddy_speed = move_toward(buddy_speed, goal, dt * 4.0)
+	buddy_pos += facing.z * buddy_speed * dt
+
+	# standing still, it lifts its right hand to you now and then
+	var greet := buddy_speed < 0.05 and fmod(t, 9.0) < 3.0
+	buddy_wave = move_toward(buddy_wave, 1.0 if greet else 0.0, dt * 2.0)
+	var lift := smoothstep(0.0, 1.0, buddy_wave)
+
+	var high := 0.0
+	for i in 2:
+		var st: Dictionary = steps[i]
+		var other: Dictionary = steps[1 - i]
+		var rest: Vector3 = buddy_pos + facing * Vector3(st.side * 0.27, 0, 0.14)
+		if st.k >= 1.0:
+			var off: float = st.at.distance_to(rest)
+			if off > 0.16 and other.k >= 0.75 and off >= other.at.distance_to(buddy_pos + facing * Vector3(other.side * 0.27, 0, 0.14)) - 0.01:
+				st.from = st.at
+				st.k = 0.0
+		if st.k < 1.0:
+			st.k = minf(1.0, st.k + dt / STEP_TIME)
+			# land ahead of the resting spot, so the body passes over the hand
+			st.to = rest + facing.z * minf(buddy_speed * 0.12, 0.3)
+			st.at = st.from.lerp(st.to, smoothstep(0.0, 1.0, st.k))
+			st.at.y = sin(st.k * PI) * 0.12
+			high = maxf(high, sin(st.k * PI))
+
+	var breath := sin(t * 1.7) * 0.006
+	var lean := 0.42 + minf(buddy_speed, 3.0) * 0.12
+	var sway: float = (steps[0].at.y - steps[1].at.y) * 0.5 + lift * 0.10
+	var neck := buddy_pos + facing * Vector3(sway * 0.5, BUDDY_NECK + breath + high * 0.02 * minf(buddy_speed, 1.0), 0.10)
+	buddy.pose_body(Transform3D(facing * Basis(Vector3.RIGHT, lean) * Basis(Vector3.BACK, -sway * 0.8), neck))
+
+	# look at the player, with small slow glances
+	var eye := neck + Vector3(0, 0.15, 0)
+	var pitch := clampf(atan2(eye.y - head.y, maxf(dist, 0.5)), -0.6, 0.5)
+	var turn := clampf(wrapf(atan2(to_p.x, to_p.z) - buddy_yaw, -PI, PI), -0.9, 0.9)
+	var glance := sin(t * 0.7) * sin(t * 0.31) * 0.25
+	buddy.head.global_transform = Transform3D(facing * Basis(Vector3.UP, turn + glance) * Basis(Vector3.RIGHT, pitch) * Basis(Vector3.BACK, sin(t * 0.43) * 0.06), neck)
+
+	for i in 2:
+		var spot: Vector3 = steps[i].at + Vector3(0, Ape.PALM_HEIGHT, 0)
+		# fingers point forward, a little outward
+		var grip := facing * Basis(Vector3.UP, PI + steps[i].side * 0.2)
+		if steps[i].k < 1.0:
+			grip = grip * Basis(Vector3.RIGHT, -sin(steps[i].k * PI) * 0.6)
+		if i == 1 and lift > 0.0:
+			var raised := neck + facing * Vector3(-0.38 + sin(t * 5.0) * 0.05, 0.06, 0.30)
+			spot = spot.lerp(raised, lift)
+			var open := facing * Basis(Vector3.BACK, -sin(t * 5.0) * 0.2) * Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, 1.25)
+			grip = Basis(grip.get_rotation_quaternion().slerp(open.get_rotation_quaternion(), lift))
+		buddy.pose_arm(i, Transform3D(grip, spot))
 
 func _update_orbs() -> void:
 	var head := camera.global_position

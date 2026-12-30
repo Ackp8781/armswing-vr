@@ -1,13 +1,11 @@
 partdown 3
-part "Pupils, nostrils and smile" {
+part "Pupils" {
   material "PLA"
-  color "#1d2430"
+  color "#050403"
   made by print
-  // Pupils look slightly inward; nostrils sit on the upturned nose
-  ink = sculpt([
-    ball([8.2 mm, -25.4 mm, 109.6 mm], d: [7.6 mm, 4.4 mm, 9.4 mm], pair: true),
-    ball([1.7 mm, -31.6 mm, 103 mm], d: [1.6 mm, 1.6 mm, 2 mm], pair: true),
-    limb([[-6.5 mm, -28.3 mm, 92.6 mm], [-3 mm, -28.7 mm, 91 mm], [0, -28.5 mm, 90.6 mm], [3 mm, -28.7 mm, 91 mm], [6.5 mm, -28.3 mm, 92.6 mm]], d: 1.7 mm)
-  ], blend: 0.2 mm, detail: 0.25 mm)
+  // Pupils
+  pupils = sculpt([
+    ball([3.08 mm, -10.24 mm, 87.9 mm], d: [0.66 mm, 0.3 mm, 0.66 mm], pair: true)
+  ], blend: 0.05 mm, detail: 0.06 mm)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

@@ -1,0 +1,14 @@
+partdown 3
+part "Head" {
+  material "PLA"
+  color "#1c1815"
+  made by print
+  // Low, long cranium with a heavy neck, as on an adult chimpanzee
+  skull = sculpt([
+    ball([0 mm, 2.5 mm, 91 mm], d: [17 mm, 20 mm, 15 mm]),
+    ball([0 mm, -1 mm, 85.5 mm], d: [17.5 mm, 16 mm, 14 mm]),
+    limb([[0 mm, 4 mm, 87 mm], [0 mm, 6 mm, 78 mm], [0 mm, 5 mm, 70 mm]], d: [14 mm, 15 mm, 18 mm]),
+    ball([5.5 mm, 0 mm, 82 mm], d: [8 mm, 12 mm, 11 mm], pair: true)
+  ], blend: 3 mm, detail: 0.4 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

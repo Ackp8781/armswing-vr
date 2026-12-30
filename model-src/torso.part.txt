@@ -1,13 +1,14 @@
 partdown 3
-part "Body fur" {
+part "Torso" {
   material "PLA"
-  color "#e2962f"
+  color "#1c1815"
   made by print
-  // Pear-shaped body with a few back tufts
-  body = sculpt([
-    limb([[0, 1 mm, 40 mm], [0, 0, 53 mm], [0, 1 mm, 72 mm]], d: [[34 mm, 30 mm, 20 mm], [42 mm, 36 mm, 28 mm], [35 mm, 27 mm, 20 mm]]),
-    limb([[0, 13 mm, 74 mm], [0, 19 mm, 68 mm], [0, 21 mm, 61 mm]], d: [12 mm, 8 mm, 2 mm]),
-    limb([[8 mm, 14 mm, 62 mm], [9 mm, 20 mm, 56 mm], [9 mm, 21 mm, 49 mm]], d: [12 mm, 8 mm, 2 mm], pair: true)
-  ], blend: 4 mm, detail: 0.5 mm)
+  // Barrel chest, sloping shoulders and a waist that rounds off: this ape has no legs
+  torso = sculpt([
+    limb([[0 mm, 5 mm, 71 mm], [0 mm, 4 mm, 60 mm], [0 mm, 2.5 mm, 46 mm], [0 mm, 2 mm, 33 mm], [0 mm, 2 mm, 26 mm]], d: [[24 mm, 18 mm, 14 mm], [37 mm, 25 mm, 20 mm], [34 mm, 25 mm, 20 mm], [27 mm, 21 mm, 18 mm], [16 mm, 14 mm, 12 mm]]),
+    ball([15 mm, 3 mm, 66 mm], d: [15 mm, 15 mm, 14 mm], pair: true),
+    ball([7.5 mm, -6 mm, 60 mm], d: [14 mm, 8 mm, 12 mm], pair: true),
+    ball([9 mm, 12 mm, 62 mm], d: [14 mm, 8 mm, 17 mm], pair: true)
+  ], blend: 5 mm, detail: 0.7 mm)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

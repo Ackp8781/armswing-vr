@@ -1,9 +1,11 @@
 partdown 3
-part "Eye whites" {
+part "Eyes" {
   material "PLA"
-  color "#fbfaf4"
+  color "#2a160c"
   made by print
-  // Big friendly eyes
-  eyes = sculpt([ball([9 mm, -22.6 mm, 110 mm], d: [12.5 mm, 8.5 mm, 14 mm], pair: true)], blend: 0.3 mm, detail: 0.35 mm)
+  // Dark eyeballs, as chimpanzees have
+  eyes = sculpt([
+    ball([3.15 mm, -8.75 mm, 87.9 mm], d: [3 mm, 3 mm, 3 mm], pair: true)
+  ], blend: 0.1 mm, detail: 0.15 mm)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

@@ -1,82 +1,111 @@
-# Turns the STL parts from Claude 3D Builds into coloured game models.
-# blender --background --python stl_to_glb.py -- STL_DIR monkey.glb player.glb preview.png
-import bpy, bmesh, sys, os
-from mathutils import Matrix, Vector
-stl, out_npc, out_player, pic = sys.argv[sys.argv.index('--')+1:]
+# Turns the STL parts from Claude 3D Builds into the furry game model.
+# blender --background --python stl_to_glb.py -- STL_DIR chimp.glb
+# Adds hair strands (solid geometry, so no transparency cost), skin colour and fine normals.
+import bpy, sys, os
+import numpy as np
+from mathutils import kdtree, noise, Vector
+stl, out = sys.argv[sys.argv.index('--')+1:]
 bpy.ops.wm.read_factory_settings(use_empty=True)
-def srgb(h):
-    c=[int(h[i:i+2],16)/255 for i in (1,3,5)]
-    return [(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4) for x in c]+[1]
-M={}
-for n,h,r in [('fur','#e2962f',.95),('cream','#f8e3ba',.95),('skin','#79aec4',.7),('paw','#46647c',.75),('ink','#1d2430',.15),('white','#fbfaf4',.25),('scarf','#d9483b',.9)]:
-    mt=bpy.data.materials.new(n); mt.use_nodes=True; b=mt.node_tree.nodes['Principled BSDF']
-    b.inputs['Base Color'].default_value=srgb(h); b.inputs['Roughness'].default_value=r; M[n]=mt
-# body name: material, triangle budget
-B={'torso':('fur',1800),'head_fur':('fur',2600),'mane':('cream',2200),'face_skin':('skin',1200),'ears':('skin',900),'muzzle':('cream',800),'eyes':('white',500),
- 'pupils':('ink',600),'glints':('white',120),'belly':('cream',500),'tail':('fur',900),'tail_tip':('cream',400),'scarf':('scarf',1300)}
-for s in ('pos','neg'): B.update({s+'_arm_fur':('fur',1900),s+'_hand':('paw',1900),s+'_leg_fur':('fur',800),s+'_foot':('paw',1100)})
-S=.01
-def load(b):
+rng = np.random.default_rng(4)
+unit = lambda a: a/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-9)
+MATS = {n: bpy.data.materials.new(n) for n in ('fur','skin','eye')}
+
+def arrays(o):
+    m=o.data; m.calc_loop_triangles()
+    v=np.empty(len(m.vertices)*3); m.vertices.foreach_get('co',v); v=v.reshape(-1,3)
+    n=np.empty(len(m.vertices)*3); m.vertices.foreach_get('normal',n)
+    f=np.empty(len(m.loop_triangles)*3,int); m.loop_triangles.foreach_get('vertices',f)
+    return v,n.reshape(-1,3),f.reshape(-1,3)
+def tree(v):
+    k=kdtree.KDTree(len(v))
+    for i,p in enumerate(v): k.insert(p,i)
+    k.balance(); return k
+# Returns the reduced mesh with normals and crease depth taken from the full mesh.
+def load(b,budget):
     bpy.ops.object.select_all(action='DESELECT')
-    bpy.ops.wm.stl_import(filepath=os.path.join(stl,b+'.stl')); o=bpy.context.selected_objects[0]
-    bpy.context.view_layer.objects.active=o
+    bpy.ops.wm.stl_import(filepath=os.path.join(stl,b+'.stl')); o=bpy.context.selected_objects[0]; bpy.context.view_layer.objects.active=o
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.mesh.remove_doubles(threshold=.001); bpy.ops.object.mode_set(mode='OBJECT')
-    mat,n=B[b]; t=sum(len(p.vertices)-2 for p in o.data.polygons)
-    if t>n:
-        d=o.modifiers.new('d','DECIMATE'); d.ratio=n/t; bpy.ops.object.modifier_apply(modifier='d')
-    o.data.materials.clear(); o.data.materials.append(M[mat]); bpy.ops.object.shade_smooth_by_angle(angle=1.1)
-    return o
-def join(name,objs,pivot):
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in objs:o.select_set(True)
-    bpy.context.view_layer.objects.active=objs[0]
-    if len(objs)>1: bpy.ops.object.join()
-    o=bpy.context.view_layer.objects.active; o.name=o.data.name=name
-    o.data.transform(Matrix.Scale(S,4)@Matrix.Translation(-Vector(pivot))); o.matrix_world=Matrix.Translation(Vector(pivot)*S)
-    return o
-def export(objs,f):
-    bpy.context.view_layer.update(); bpy.ops.object.select_all(action='DESELECT')
-    for o in objs:o.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=f,use_selection=True,export_format='GLB',export_yup=True)
-tris=lambda os_:sum(len(p.vertices)-2 for o in os_ for p in o.data.polygons)
-# The monkey faces -Y, so its +X side is its left.
-def limbs():
-    return [join('Tail',[load('tail'),load('tail_tip')],(0,13,45)),
-      join('LegL',[load('pos_leg_fur'),load('pos_foot')],(11,1,40)),join('LegR',[load('neg_leg_fur'),load('neg_foot')],(-11,1,40))]
-npc=[join('Body',[load(b) for b in ('torso','belly','scarf')],(0,0,0)),
-     join('Head',[load(b) for b in ('head_fur','mane','face_skin','ears','muzzle','eyes','pupils','glints')],(0,0,86)),
-     join('ArmL',[load('pos_arm_fur'),load('pos_hand')],(21,1,70)),join('ArmR',[load('neg_arm_fur'),load('neg_hand')],(-21,1,70))]+limbs()
-export(npc,out_npc); print('MONKEY TRIS',tris(npc))
-# Player: hands with a shaggy wrist, a stretchable arm, and a body with no head.
-hands=[]
-for s,sx,n in (('pos',1,'HandL'),('neg',-1,'HandR')):
-    arm=load(s+'_arm_fur')
-    bm=bmesh.new(); bm.from_mesh(arm.data)
-    cut=bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=(0,0,44),plane_no=(0,0,1),clear_outer=True)
-    # keep only the largest piece: the cut leaves loose tips of the elbow tuft
-    left=set(bm.verts); parts=[]
-    while left:
-        todo=[left.pop()]; seen=set(todo)
-        while todo:
-            for e in todo.pop().link_edges:
-                for v in e.verts:
-                    if v in left: left.discard(v); seen.add(v); todo.append(v)
-        parts.append(seen)
-    parts.sort(key=len); bmesh.ops.delete(bm,geom=[v for p in parts[:-1] for v in p],context='VERTS')
-    bmesh.ops.holes_fill(bm,edges=[e for e in bm.edges if e.is_boundary]); bm.to_mesh(arm.data); bm.free()
-    h=join(n,[arm,load(s+'_hand')],(sx*35.5,0,22))
-    # hanging hand (fingers -Z, thumb -Y) to palm down, fingers forward (+Y here, -Z in Godot)
-    h.data.transform(Matrix(((0,-sx,0),(0,0,-1),(sx,0,0))).to_4x4()@Matrix.Scale(.6,4))
-    h.matrix_world=Matrix.Identity(4); hands.append(h)
-pb=join('PlayerBody',[load(b) for b in ('torso','belly','scarf','tail','tail_tip','pos_leg_fur','pos_foot','neg_leg_fur','neg_foot')],(0,0,84))
-pb.matrix_world=Matrix.Identity(4)
-player=hands+[pb]; export(player,out_player); print('PLAYER TRIS',tris(player))
-for h in hands: bpy.context.view_layer.update(); print('HAND',h.name,[round(x,3) for x in h.dimensions])
-pb.location=(3,0,.84)
-sc=bpy.context.scene
-for i,h in enumerate(hands): h.location=(1.0+.55*i,-.2,.6); h.scale=(1.7,)*3; h.rotation_euler=(1.0,0,0)
-w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.55,.68,.8,1)
-sun=bpy.data.objects.new('s',bpy.data.lights.new('s','SUN')); sun.data.energy=3; sun.rotation_euler=(.8,.2,.5); sc.collection.objects.link(sun)
-cam=bpy.data.objects.new('c',bpy.data.cameras.new('c')); cam.data.type='ORTHO'; cam.data.ortho_scale=2.9; cam.location=(1.6,-5,2.2); sc.collection.objects.link(cam); sc.camera=cam
-cam.rotation_euler=(Vector((.55,0,.72))-cam.location).to_track_quat('-Z','Y').to_euler()
-sc.render.engine='BLENDER_EEVEE'; sc.render.resolution_x=1200; sc.render.resolution_y=800; sc.render.filepath=pic; bpy.ops.render.render(write_still=True)
+    V,N,F=arrays(o)
+    e=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); e=np.concatenate([e,e[:,::-1]])
+    cnt=np.maximum(np.bincount(e[:,0],minlength=len(V)),1)
+    cav=np.bincount(e[:,0],(unit(V[e[:,1]]-V[e[:,0]])*N[e[:,0]]).sum(1),len(V))/cnt
+    for _ in range(3): cav=(cav+np.bincount(e[:,0],cav[e[:,1]],len(V))/cnt)/2
+    if len(F)>budget:
+        d=o.modifiers.new('d','DECIMATE'); d.ratio=budget/len(F); bpy.ops.object.modifier_apply(modifier='d')
+    v,n,f=arrays(o); k=tree(V); idx=np.array([k.find(p)[1] for p in v]); bpy.data.objects.remove(o)
+    return dict(v=v,n=N[idx],f=f,cav=cav[idx])
+def fbm(p,s): return np.array([noise.fractal(Vector(q*s),1.0,2.0,3) for q in p])
+def skin(m,tone):
+    c=tone(m['v'])*(1+.35*fbm(m['v'],.55)+.18*fbm(m['v'],2.2))[:,None]
+    m['c']=np.clip(c*np.clip(1-7*np.maximum(m['cav'],0)+2*np.maximum(-m['cav'],0),.25,1.5)[:,None],.004,1); m['mat']='skin'; return m
+def flat(m,c,mat): m['c']=np.tile(np.array(c,float),(len(m['v']),1)); m['mat']=mat; return m
+GREY=lambda p: np.clip((52-p[:,2])/30,0,1)*(p[:,1]>4)   # older chimps grey on the lower back
+# comb: direction the hair grows. keep: which roots stay. size: strand length factor.
+def fur(m,count,length,width,comb,keep=None,size=None,tint=None,pale=False):
+    v,n,f=m['v'],m['n'],m['f']; a,b,c=v[f[:,0]],v[f[:,1]],v[f[:,2]]
+    w=np.linalg.norm(np.cross(b-a,c-a),axis=1); t=rng.choice(len(f),count,p=w/w.sum())
+    r=rng.random((count,2)); r[r.sum(1)>1]=1-r[r.sum(1)>1]; u=np.c_[1-r.sum(1),r]
+    p=(v[f[t]]*u[:,:,None]).sum(1); nn=unit((n[f[t]]*u[:,:,None]).sum(1))
+    ok=np.ones(count,bool) if keep is None else keep(p,nn); p,nn=p[ok],nn[ok]; k=len(p)
+    g=unit(comb(p)); dn=(g*nn).sum(1,keepdims=True); g=unit(g-nn*np.minimum(0,dn-.12)+rng.normal(0,.13,(k,3)))
+    L=length*rng.uniform(.65,1.25,k)*(1 if size is None else size(p)); W=width*rng.uniform(.7,1.3,k)
+    s=unit(np.cross(nn,g)); L,W=L[:,None],W[:,None]
+    root=p-nn*.15; mid=root+g*L*.5+nn*L*.10; tip=root+g*L+nn*L*.06+np.array([0,0,-.1])*L
+    V=np.stack([root-s*W/2,root+s*W/2,mid-s*W*.42,mid+s*W*.42,tip],1).reshape(-1,3)
+    wn=lambda q:unit(nn+s*q+g*.15); N=np.stack([wn(-.45),wn(.45),wn(-.45),wn(.45),wn(0)],1).reshape(-1,3)
+    base=np.array([.42,.36,.31]) if pale else np.array([.050,.036,.027]); shade=rng.lognormal(0,.32,k)[:,None]
+    col=base*shade
+    if tint is not None: q=tint(p)[:,None]; col=col*(1-q)+np.array([.15,.135,.12])*shade*q
+    C=np.stack([col*.18,col*.18,col*.75,col*.75,col*1.35],1).reshape(-1,3)
+    i=np.arange(k)[:,None]*5; F=np.concatenate([i+[0,1,3],i+[0,3,2],i+[2,3,4]])
+    U=np.tile([[0,0],[1,0],[.04,.5],[.96,.5],[.5,1]],(k,1))+np.repeat(np.c_[rng.integers(1,60,k),np.zeros(k)],5,0)
+    return dict(v=V,n=N,f=F,c=C,uv=U,mat='fur')
+# to_local maps design millimetres to the Godot axes of that part, in metres.
+def build(name,parts,to_local,rot):
+    vs,ns,fs,cs,us,ms=[],[],[],[],[],[]; o=0
+    for m in parts:
+        vs.append(to_local(m['v'])); ns.append(rot(m['n'])); fs.append(m['f']+o); cs.append(m['c']); us.append(m.get('uv',np.zeros((len(m['v']),2))))
+        ms.append(np.full(len(m['f']),list(MATS).index(m['mat']))); o+=len(m['v'])
+    g=lambda a:np.c_[a[:,0],-a[:,2],a[:,1]]                # Godot axes to Blender axes
+    v,n,f,c,uv,mi=g(np.concatenate(vs)),g(np.concatenate(ns)),np.concatenate(fs),np.concatenate(cs),np.concatenate(us),np.concatenate(ms)
+    me=bpy.data.meshes.new(name); me.from_pydata(v.tolist(),[],f.tolist())
+    for x in MATS.values(): me.materials.append(x)
+    me.polygons.foreach_set('material_index',mi); me.polygons.foreach_set('use_smooth',np.ones(len(f),bool))
+    a=me.color_attributes.new('Col','FLOAT_COLOR','POINT'); a.data.foreach_set('color',np.c_[c,np.ones(len(c))].ravel()); me.color_attributes.active_color=a
+    li=np.empty(len(me.loops),int); me.loops.foreach_get('vertex_index',li)
+    me.uv_layers.new(name='UV').data.foreach_set('uv',uv[li].ravel())
+    me.normals_split_custom_set_from_vertices(unit(n).tolist())
+    ob=bpy.data.objects.new(name,me); bpy.context.scene.collection.objects.link(ob); print('PART',name,len(f)); return len(f)
+def about(pivot):                                          # design axes (front -Y, up Z) to Godot (front +Z, up Y)
+    p=np.array(pivot,float); r=lambda a:np.c_[a[:,0],a[:,2],-a[:,1]]
+    return (lambda v:r(v-p)*.01),r
+def along(A,B):                                            # limb axis on +Y, elbow side on +Z
+    A,B=np.array(A,float),np.array(B,float); y=unit(B-A); z=np.array([0,1.,0]); z=unit(z-y*z.dot(y)); x=np.cross(y,z); R=np.stack([x,y,z],1)
+    return (lambda v:(v-A)@R*.01),(lambda n:n@R)
+def turned(pivot):                                         # hands: fingers toward Godot -Z
+    p=np.array(pivot,float); r=lambda a:np.c_[-a[:,0],a[:,2],a[:,1]]
+    return (lambda v:r(v-p)*.01),r
+
+UNDER=(.010,.0075,.006); down=lambda p:np.tile([0,0,-1.],(len(p),1)); NECK=(0,3,73); total=0
+torso=flat(load('torso',2600),UNDER,'fur')
+total+=build('Body',[torso,fur(torso,8500,5.2,.62,lambda p:np.c_[p[:,0]*.018,np.where(p[:,1]>3,.12,-.05),-np.ones(len(p))],tint=GREY)],*about(NECK))
+face=load('face',9000); ears=load('ears',3200); skull=flat(load('skull',2600),UNDER,'fur')
+def tone(p):
+    dark,mid=np.array([.075,.045,.033]),np.array([.25,.150,.108])
+    q=np.clip((85.5-p[:,2])/5,0,1)*np.clip((-6-p[:,1])/4,0,1); return dark+(mid-dark)*q[:,None]
+skin(face,tone); skin(ears,lambda p:np.tile([.17,.098,.070],(len(p),1)))
+kf,ke=tree(face['v']),tree(ears['v']); dist=lambda k,p:np.array([k.find(q)[2] for q in p])
+hair_face=lambda p:np.c_[np.sign(p[:,0])*.30,.75*np.ones(len(p)),-.15-.09*np.maximum(0,92-p[:,2])]
+head=[skull,face,ears,flat(load('eyes',900),(.022,.011,.007),'eye'),flat(load('irises',500),(.10,.034,.009),'eye'),flat(load('pupils',300),(.001,.001,.001),'eye'),
+  fur(skull,8000,3.4,.42,hair_face,lambda p,n:(dist(kf,p)>.15)&(dist(ke,p)>.5),lambda p:np.clip(dist(kf,p)/3,.5,1)),
+  fur(face,1500,1.5,.13,lambda p:np.c_[p[:,0]*.1,np.full(len(p),.25),-np.ones(len(p))],lambda p,n:(p[:,2]<76.6)&(p[:,1]>-12)&(n[:,2]<.2),pale=True)]
+total+=build('Head',head,*about(NECK))
+for s,sx,n in (('pos',1,'L'),('neg',-1,'R')):
+    A,E,Wr=(sx*19.5,2.5,66),(sx*26,6.5,39),(sx*25,4,7.2)
+    u=flat(load(s+'_upper_arm',1200),UNDER,'fur'); total+=build('Upper'+n,[u,fur(u,3600,4.6,.5,down)],*along(A,E))
+    r=flat(load(s+'_forearm',1100),UNDER,'fur'); total+=build('Fore'+n,[r,fur(r,4200,4.0,.36,down,size=lambda p:np.clip((p[:,2]+6)/22,.5,1))],*along(E,Wr))
+    h=skin(load(s+'_hand',7000),lambda p:np.tile([.085,.052,.039],(len(p),1)))
+    na=flat(load(s+'_nails',700),(.055,.036,.028),'skin')
+    total+=build('Hand'+n,[h,na,fur(h,2600,2.3,.16,lambda p:np.tile([0,-1.,-.25],(len(p),1)),lambda p,q:(p[:,1]>-4.5)&(q[:,2]>-.1)&(rng.random(len(p))<np.clip((p[:,1]+4.5)/5,0,1)),lambda p:np.clip((p[:,1]+6)/7,.4,1))],*turned((sx*25,-5,2.5)))
+print('TOTAL',total)
+bpy.ops.export_scene.gltf(filepath=out,export_format='GLB',export_yup=True,export_vertex_color='ACTIVE',export_all_vertex_colors=False)
