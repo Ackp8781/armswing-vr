@@ -1,11 +1,18 @@
 extends Node3D
 # Arm Swing VR: native OpenXR game for Quest.
-# Hold a grip button and pump your arms to walk the way your head faces.
-# Right thumbstick left/right snap-turns 30 degrees.
+# Swing both arms like jogging to walk the way your head faces.
+# Left thumbstick also walks. Right thumbstick left/right snap-turns 30 degrees.
 
+const VERSION_CODE := 3  # keep in step with version/code in export_presets.cfg
+const UPDATE_URL := "https://ackp8781.github.io/armswing-vr/version.json"
 const MAX_SPEED := 4.5   # metres per second
-const GAIN := 1.6        # arm speed to walk speed
-const SMOOTH := 4.0      # how fast walk speed follows arm speed
+const GAIN := 2.5        # arm speed to walk speed
+const SMOOTH := 5.0      # how fast walk speed follows arm speed
+const SWING_DEADZONE := 0.3  # arm speed in m/s below which you stand still
+
+var update_label: Label3D
+var update_url := ""
+var a_was_down := false
 
 var xr: XRInterface
 var origin: XROrigin3D
@@ -33,6 +40,38 @@ func _ready() -> void:
 	robot = _build_robot()
 	robot.position = Vector3(0, 0, -4)
 	add_child(robot)
+	_check_for_update()
+
+# Asks the website for the newest version. If newer, shows a notice;
+# pressing A opens the APK download, which installs over this app and keeps it.
+func _check_for_update() -> void:
+	update_label = Label3D.new()
+	update_label.position = Vector3(0, -0.35, -0.8)
+	update_label.pixel_size = 0.001
+	update_label.font_size = 36
+	update_label.modulate = Color(1, 0.85, 0.2)
+	update_label.no_depth_test = true
+	camera.add_child(update_label)
+	var req := HTTPRequest.new()
+	add_child(req)
+	req.request_completed.connect(func(result, code, _h, body):
+		if result != HTTPRequest.RESULT_SUCCESS or code != 200:
+			return
+		var info = JSON.parse_string(body.get_string_from_utf8())
+		if info is Dictionary and int(info.get("code", 0)) > VERSION_CODE:
+			update_url = str(info.get("apk", ""))
+			update_label.text = "Update %s available - press A to download" % info.get("name", ""))
+	req.request(UPDATE_URL)
+
+func _poll_update_button() -> void:
+	if update_url == "":
+		return
+	for c in hands:
+		if c.tracker == "right_hand":
+			var down := c.is_button_pressed("ax_button")
+			if down and not a_was_down:
+				OS.shell_open(update_url)
+			a_was_down = down
 
 func _mat(c: Color, emit := false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -147,35 +186,48 @@ func _build_robot() -> Node3D:
 func _physics_process(dt: float) -> void:
 	t += dt
 	_arm_swing(dt)
+	_poll_update_button()
 	_update_robot(dt)
 	_update_orbs()
 
 func _arm_swing(dt: float) -> void:
-	var gripping := false
+	# Swing both arms like jogging: no button needed.
+	# Each hand is measured relative to the head, so head bob and walking do not count.
 	var motion := 0.0
 	var count := 0
 	var stick_x := 0.0
+	var stick_move := Vector2.ZERO
 	for i in hands.size():
 		var c := hands[i]
-		if c.get_float("grip") > 0.5:
-			gripping = true
-		var sx: float = c.get_vector2("primary").x
-		if abs(sx) > abs(stick_x):
-			stick_x = sx
-		# controller position is local to the origin, so walking itself does not count
-		var y := c.position.y
+		if not c.get_has_tracking_data():
+			last_y[i] = null
+			continue
+		var stick: Vector2 = c.get_vector2("primary")
+		if c.tracker == "right_hand":
+			stick_x = stick.x
+		else:
+			stick_move = stick
+		var rel: Vector3 = c.position - camera.position
 		if last_y[i] != null:
-			motion += abs(y - last_y[i])
+			motion += (rel - last_y[i]).length()
 			count += 1
-		last_y[i] = y
+		last_y[i] = rel
+	var arm_speed := 0.0
+	if count > 0:
+		arm_speed = motion / count / dt
 	var target := 0.0
-	if gripping and count > 0:
-		target = min(MAX_SPEED, motion / dt * GAIN)
+	if arm_speed > SWING_DEADZONE:
+		target = min(MAX_SPEED, (arm_speed - SWING_DEADZONE) * GAIN)
 	speed += (target - speed) * min(1.0, dt * SMOOTH)
+	var fwd := -camera.global_transform.basis.z
+	fwd.y = 0
+	fwd = fwd.normalized()
 	if speed > 0.05:
-		var fwd := -camera.global_transform.basis.z
-		fwd.y = 0
-		origin.global_position += fwd.normalized() * speed * dt
+		origin.global_position += fwd * speed * dt
+	# Left thumbstick: backup smooth walking
+	if stick_move.length() > 0.2:
+		var right := fwd.cross(Vector3.UP)
+		origin.global_position += (fwd * stick_move.y + right * stick_move.x) * 2.5 * dt
 	if abs(stick_x) > 0.7 and snap_ready:
 		_snap_turn(-sign(stick_x) * PI / 6)
 		snap_ready = false
