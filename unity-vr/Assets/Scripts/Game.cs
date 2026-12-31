@@ -18,10 +18,9 @@ public class Game : MonoBehaviour
     public Camera cam;
     public Playground playground;
     public Mood mood;
-    public Monster monster;
     public Menu menu;
-    public Ape playerApe, buddyApe;
-    public Burst burst;
+    public Ape playerApe, otherApe;              // the second one is the model for the other players
+    public Vector3[] lamps;                      // in map coordinates
     public Camcorder camcorder;
     public TextMesh updateLabel;
     public TextAsset versionCode;
@@ -29,7 +28,6 @@ public class Game : MonoBehaviour
 
     public readonly Locomotion loco = new Locomotion();
     public readonly Online online = new Online();
-    Buddy buddy;
     Others others;
     public Feel feel;
     readonly bool[] triggers = new bool[2];
@@ -45,9 +43,8 @@ public class Game : MonoBehaviour
 
     void Start()
     {
-        buddy = new Buddy(buddyApe);
-        others = new Others(buddyApe);
-        feel = new Feel(loco, burst.lamps);
+        others = new Others(otherApe);
+        feel = new Feel(loco, lamps);
         menu.Begin(online);
         online.Joined += () => { loco.Teleport(StartSpot(online.net.MyNumber)); Sounds.Play("notice", null, 0.5f, 0.6f); Buzz.Both(0.4f, 0.2f); };
         _ = online.SignIn();
@@ -73,22 +70,11 @@ public class Game : MonoBehaviour
         PlaceCamera();
         online.net.Step(dt, playerApe.Read(loco.turn * headTurn));
         others.Step(online.net, loco.Head);
-        // the computer's monkey keeps you company only while you play alone, and not while it is something else
-        bool there = !waiting && burst.Step(dt, t, loco.Head, loco.turn * headTurn * G.Forward, !online.InServer, buddy, buddyApe, playerApe) || waiting && !online.InServer;
-        if (buddyApe.gameObject.activeSelf != there) buddyApe.gameObject.SetActive(there);
-        if (there) buddy.Step(dt, t, loco.Head);
         menu.Step(loco, hands, handTurns, triggers, dt);
         playground.Step(dt, t, loco.Head);
-        monster.Step(dt, t, loco.Head, playground.LampOn ? Mood.LampPower(t) : 0, Sun.Day(Sun.Now));
         mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
         feel.Step(dt, t, loco.Head, online);
-        if (!waiting)
-        {
-            // the tape does not like the monsters
-            float far = Vector3.Distance(loco.Head, G.U(monster.transform.position));
-            if (burst.Busy && burst.Now > Burst.Tears && burst.Now < Burst.Gone) far = Mathf.Min(far, Vector3.Distance(loco.Head, G.U(burst.transform.position)));
-            camcorder.Step(dt, menu.Open, Sounds.Every(t, dt, 38, 33.1f) && Sun.Lamps(Sun.Now) > 0.5f, G.Smooth(9, 3, far));
-        }
+        if (!waiting) camcorder.Step(dt, menu.Open, Sounds.Every(t, dt, 38, 33.1f) && Sun.Lamps(Sun.Now) > 0.5f);
         Sounds.quiet = false; // the loading screen is not part of this
     }
 

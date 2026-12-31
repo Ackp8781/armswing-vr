@@ -21,18 +21,15 @@ ONE = {
     'thunder': [('b', 'sfx100v2_thunder_01.ogg', 0.4, 5.26)], 'moan': [('moan', 'qubodup-GhostMoan02.wav'), ('moan', 'qubodup-GhostMoan04.wav')],
     'lampoff': [('switch', 'switch_off.wav', 0.42, 0.92)], 'lampon': [('switch', 'switch_on.wav', 0.46, 0.94)],
     'creak': [('rpg', 'creak1.ogg', 0.12, 0.66), ('rpg', 'creak3.ogg')], 'squeak': [('mw', 'wood_squeak_01.ogg'), ('mw', 'wood_squeak_02.ogg')], 'tree': [('tree', 'tree_creak.flac')],
-    'growl': [('growl', f'monster.{i}.ogg') for i in (8, 11, 5)], 'snarl': [('c2', 'roar_05.ogg'), ('growl', 'monster.9.ogg')], 'neck': [('deep', 'Deep_Break_9.wav'), ('deep', 'Deep_Break_10.wav')],
-    'heart': [('heart', 'heartbeat_slow_0.wav', 0, 0.85)], 'chirp': [('c1', f'cute_{i}.ogg') for i in ('02', '03', '08', '10')], 'shriek': [('ape', 'some_animal_noise.wav')],
+    'neck': [('deep', 'Deep_Break_9.wav'), ('deep', 'Deep_Break_10.wav')],
     'open': [('rpg', 'creak2.ogg')], 'close': [('mw', 'wood_close_02.ogg')], 'point': [('ui', 'scratch_001.ogg'), ('ui', 'scratch_002.ogg')], 'press': [('mw', 'wood_hit_04.ogg')],
     'notice': [('ui', 'bong_001.ogg')], 'request': [('ui', 'confirmation_001.ogg')], 'join': [('a', 'bell_01.ogg')], 'leave': [('rpg', 'doorClose_1.ogg')],
     'crack': [('bfh', 'bfh1_glass_breaking_02.ogg')], 'smash': [('glass', 'glass_breaking.wav')], 'shards': [('bfh', 'bfh1_glass_falling_02.ogg')], 'bang': [('a', 'slam_02.ogg')], 'roar': [('c2', 'roar_06.ogg')],
-    'snap': [('deep', f'Deep_Break_{i}.wav') for i in (1, 7, 2)], 'wet': [('wet', f'Wet_Break_{i}.wav') for i in (1, 3, 4, 7)], 'rip': [('rip', 'crack11.mp3.flac', 0, 3), ('rip', 'crack12.mp3.flac', 0, 3)],
-    'splat': [('splat', f'impactsplat0{i}.mp3.flac') for i in (1, 2, 3, 4)], 'slime': [('c2', f'slime_0{i}.ogg') for i in (1, 2, 4, 8)], 'scream': [('scream', 'scream_horror1_0.mp3', 0.8, 4.6)],
     'bell': [('a', 'gong_01.ogg')], 'crow': [('crow', 'crow_0.ogg'), ('crows', 'Crows.ogg', 0, 4.5)],
     'camera': [('a', 'other_01.ogg')], 'glitch': [('a', 'noise_01.ogg'), ('a', 'noise_02.ogg')],
 }
 # these go round and round: name: file, seconds, and how long the end is laid over the beginning
-LOOP = {'tape': ('loops', 'machine_06.ogg', 99, 0.3), 'static': ('loops', 'noise_02.ogg', 99, 0.4), 'wind': ('wind', 'wind1.wav', 40, 3), 'rush': ('wind', 'wind2.wav', 15, 2), 'crickets': ('crickets', 'crickets_1.mp3', 99, 0.3), 'ghost': ('ghost', 'atmoseerie03.mp3.flac', 30, 2), 'hum': ('buzz', 'buzz_0.ogg', 99, 0.2), 'breath': ('breath', 'horrorbreathing.wav', 99, 0.4)}
+LOOP = {'tape': ('loops', 'machine_06.ogg', 99, 0.3), 'wind': ('wind', 'wind1.wav', 40, 3), 'rush': ('wind', 'wind2.wav', 15, 2), 'crickets': ('crickets', 'crickets_1.mp3', 99, 0.3), 'ghost': ('ghost', 'atmoseerie03.mp3.flac', 30, 2), 'hum': ('buzz', 'buzz_0.ogg', 99, 0.2), 'breath': ('breath', 'horrorbreathing.wav', 99, 0.4)}
 
 def load(root, page, file, low=30):
     found = glob.glob(os.path.join(glob.escape(os.path.join(root, P[page])), '**', glob.escape(file)), recursive=True)

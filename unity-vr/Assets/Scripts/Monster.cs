@@ -1,9 +1,7 @@
 using UnityEngine;
 
-// The thing under the dying lamp. It never leaves its place. It breathes, its jaw dangles and its head jerks after you.
-// It only turns round while its lamp is out, so each time the light comes back it faces you. Come close and it bends down to you.
-// By day its lamp is off, and it stands still and only looks.
-// Nothing is sent to other players: everybody sees it look at them.
+// The thing on the loading screen. It breathes, its jaw dangles and its head jerks after you.
+// It is not in the playground any more.
 public class Monster : MonoBehaviour
 {
     public Transform hips, spine, chest, neck, head, jaw;
@@ -25,44 +23,40 @@ public class Monster : MonoBehaviour
         public float claw;                         // how far the fingers are bent, in radians
         public bool still;                         // the head is not tilted
     }
-    [System.NonSerialized] public Strings strings;
+    [System.NonSerialized] public Strings strings; // has to be there before the first step
 
     static readonly int Over = Shader.PropertyToID("_Over"), Sink = Shader.PropertyToID("_Sink"), Sky = Shader.PropertyToID("_Sky");
     MaterialPropertyBlock block;
     Vector3 jawRest, chestRest;
     Vector2 aim, look;                             // left-right and down, in radians
     float near, nextLook, tilt, swing, swingSpeed;
-    float crack = 9, beat; bool lamplit = true, roused; // sound: seconds since its neck cracked and since the last heartbeat
     bool begun;
 
     // A slow random value from -1 to 1. Every line has its own rhythm.
     static float Drift(float t, float line) => Mathf.Clamp(Mathf.PerlinNoise(t, line * 7.31f) * 2 - 1, -1, 1);
 
     // light: how bright its lamp is now, 0 to 1.
-    public void Step(float dt, float t, Vector3 player, float light, float day = 0)
+    public void Step(float dt, float t, Vector3 player, float light)
     {
         if (!begun) { begun = true; block = new MaterialPropertyBlock(); jawRest = jaw.localPosition; chestRest = chest.localPosition; }
         Vector3 to = player - G.U(head.position);
         float flat = new Vector2(to.x, to.z).magnitude, way = Mathf.Atan2(to.x, to.z);
         var s = strings;
-        if (light < 0.05f && day < 0.5f && s == null) yaw = G.LerpAngle(yaw, way, Mathf.Min(1, dt * 9));
         G.Place(transform, G.U(transform.position), G.Turn(G.Up, yaw));
         Vector3 feet = player - G.U(transform.position);
         float away = new Vector2(feet.x, feet.z).magnitude;
-        near = s != null ? s.bend : Mathf.MoveTowards(near, G.Smooth(5.5f, 2.6f, away), dt * 0.7f);
+        near = s.bend;
         foreach (var h in halos) h.localScale = new Vector3(1, 1, 0) * (0.03f + 0.17f * G.Smooth(5, 16, away)) + Vector3.forward;
 
         // the head stays still, then jumps to where you are now
         var want = new Vector2(Mathf.Clamp(G.Wrap(way - yaw), -1.25f, 1.25f), Mathf.Clamp(Mathf.Atan2(-to.y, Mathf.Max(flat, 0.3f)), -0.6f, 0.95f));
         if (t > nextLook || t < nextLook - 5 || Vector2.Distance(want, aim) > 0.14f)
         {
-            if (s == null && Vector2.Distance(want, aim) > 0.1f && crack > 1.1f && away < 14) { crack = 0; Sounds.Play("neck", G.U(head.position), 0.45f, 1.1f, 1.2f); }
             aim = want; nextLook = t + 1.4f + Drift(t, 1);
             tilt = Drift(t * 0.9f, 2) * 0.75f; tilt = Mathf.Abs(tilt) > 0.25f ? tilt : 0;
         }
-        if (s != null && s.still) tilt = 0;
-        if (s == null) Voice(dt, away, Mathf.Max(light, day));
-        float nod = s != null ? s.nod : 0, gape = s != null ? s.gape : 0;
+        if (s.still) tilt = 0;
+        float nod = s.nod, gape = s.gape;
         Vector2 before = look;
         look = Vector2.Lerp(look, aim, 1 - Mathf.Exp(-dt * 14));
 
@@ -91,31 +85,13 @@ public class Monster : MonoBehaviour
             hand[i].localRotation = G.U(G.Turn(G.Right, near * 0.85f + 0.08f + 0.10f * sway) * G.Turn(G.Back, side * near * 0.12f));
             fingers[i].localRotation = G.U(G.Turn(G.Right, -0.10f - 0.5f * twitch - near * (0.12f + 0.10f * Mathf.Sin(t * 2.1f + i))));
         }
-        if (s != null)
-        {
-            transform.position += G.U(s.eyes) - (halos[0].position + halos[1].position) / 2;
-            for (int i = 0; i < 2 && s.reach > 0; i++) Reach(i, i == 0 ? 1 : -1, body);
-            block.SetFloat(Sky, s.sky * light); block.SetVector(Sink, new Vector4(s.dark, s.dark + s.gloom, 0, 0));
-            light *= s.power;
-        }
+        transform.position += G.U(s.eyes) - (halos[0].position + halos[1].position) / 2;
+        for (int i = 0; i < 2 && s.reach > 0; i++) Reach(i, i == 0 ? 1 : -1, body);
+        block.SetFloat(Sky, s.sky * light); block.SetVector(Sink, new Vector4(s.dark, s.dark + s.gloom, 0, 0));
+        light *= s.power;
         Vector3 u = G.U(lamp);
         block.SetVector(Over, new Vector4(u.x, u.y, u.z, light));
         skin.SetPropertyBlock(block);
-    }
-
-    // It breathes, growls when its lamp goes out, and close to it you feel your own heart.
-    void Voice(float dt, float away, float light)
-    {
-        Vector3 mouth = G.U(head.position);
-        crack += dt;
-        Sounds.Hold("monster", "breath", mouth, away > 25 ? 0 : 0.55f + 0.45f * near, 0.85f, 1.4f);
-        if (lamplit && light < 0.05f && away < 25) { Sounds.Play("growl", mouth, 0.8f, 0.75f, 2); if (away < 9) Buzz.Both(0.35f, 0.25f); }
-        lamplit = light >= 0.05f;
-        if (!roused && near > 0.45f) { roused = true; Sounds.Play("snarl", mouth, 0.9f, 0.8f, 2); Buzz.Both(0.7f, 0.35f); }
-        if (near < 0.05f) roused = false;
-        float fright = G.Smooth(8, 2.5f, away);
-        if (fright <= 0 || (beat += dt) < Mathf.Lerp(1.25f, 0.72f, fright)) return;
-        beat = 0; Sounds.Play("heart", null, 0.25f + 0.65f * fright); Buzz.Both(0.10f + 0.35f * fright, 0.07f);
     }
 
     // Bends an arm so that the palm lies where it should. The elbow goes out to the side.

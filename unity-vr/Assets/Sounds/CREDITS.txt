@@ -3,8 +3,6 @@ They were cut and levelled by model-src/sounds/prepare.py.
 
 rubberduck - https://opengameart.org/content/100-cc0-sfx
     bell_01.ogg, gong_01.ogg, noise_01.ogg, noise_02.ogg, other_01.ogg, slam_02.ogg
-mikeask - https://opengameart.org/content/some-animal-noise
-    some_animal_noise.wav
 rubberduck - https://opengameart.org/content/100-cc0-sfx-2
     sfx100v2_air_03.ogg, sfx100v2_thunder_01.ogg, sfx100v2_wood_hit_01.ogg, sfx100v2_wood_hit_02.ogg
 rubberduck - https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx
@@ -13,10 +11,8 @@ primbal - https://opengameart.org/content/horror-breathing
     horrorbreathing.wav
 themightyglider - https://opengameart.org/content/electric-buzz
     buzz_0.ogg
-rubberduck - https://opengameart.org/content/80-cc0-creature-sfx
-    cute_02.ogg, cute_03.ogg, cute_08.ogg, cute_10.ogg
 rubberduck - https://opengameart.org/content/80-cc0-creture-sfx-2
-    roar_05.ogg, roar_06.ogg, slime_01.ogg, slime_02.ogg, slime_04.ogg, slime_08.ogg, stomp_01.ogg
+    roar_06.ogg, stomp_01.ogg
 Wolfgang_ - https://opengameart.org/content/crickets-ambient-noise-loopable
     crickets_1.mp3
 fvcalderan - https://opengameart.org/content/crow
@@ -24,29 +20,19 @@ fvcalderan - https://opengameart.org/content/crow
 IgnasD - https://opengameart.org/content/crows-singing
     Crows.ogg
 Zane Little Music - https://opengameart.org/content/deep-bone-crackbreak-sfx
-    Deep_Break_1.wav, Deep_Break_10.wav, Deep_Break_2.wav, Deep_Break_7.wav, Deep_Break_9.wav
+    Deep_Break_10.wav, Deep_Break_9.wav
 qubodup - https://opengameart.org/content/4-atmospheric-ghostly-loops
     atmoseerie03.mp3.flac
 TinyWorlds - https://opengameart.org/content/glass-break
     glass_breaking.wav
-StarNinjas - https://opengameart.org/content/16-monster-growls
-    monster.11.ogg, monster.5.ogg, monster.8.ogg, monster.9.ogg
-bart - https://opengameart.org/content/heartbeat-sounds
-    heartbeat_slow_0.wav
 rubberduck - https://opengameart.org/content/30-cc0-sfx-loops
-    machine_06.ogg, noise_02.ogg
+    machine_06.ogg
 qubodup - https://opengameart.org/content/ghost-monster-voice-moaning-growling
     qubodup-GhostMoan02.wav, qubodup-GhostMoan04.wav
 rubberduck - https://opengameart.org/content/100-cc0-metal-and-wood-sfx
     wood_close_02.ogg, wood_hit_04.ogg, wood_hit_07.ogg, wood_hit_08.ogg, wood_squeak_01.ogg, wood_squeak_02.ogg
-qubodup - https://opengameart.org/content/2-wooden-squish-splatter-sequences
-    crack11.mp3.flac, crack12.mp3.flac
 Kenney - https://opengameart.org/content/50-rpg-sound-effects
     cloth3.ogg, cloth4.ogg, creak1.ogg, creak2.ogg, creak3.ogg, doorClose_1.ogg, footstep04.ogg, footstep05.ogg, footstep06.ogg, footstep09.ogg
-Vinrax - https://opengameart.org/content/horror-scream1
-    scream_horror1_0.mp3
-qubodup - https://opengameart.org/content/8-wet-squish-slurp-impacts
-    impactsplat01.mp3.flac, impactsplat02.mp3.flac, impactsplat03.mp3.flac, impactsplat04.mp3.flac
 qubodup - https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
     Fantozzi-SandL1.ogg, Fantozzi-SandL2.ogg, Fantozzi-SandL3.ogg, Fantozzi-SandR1.ogg, Fantozzi-SandR2.ogg, Fantozzi-SandR3.ogg, Fantozzi-StoneL1.ogg, Fantozzi-StoneL2.ogg, Fantozzi-StoneR1.ogg, Fantozzi-StoneR2.ogg
 CleytonKauffman - https://opengameart.org/content/sfx-circuit-breaker
@@ -55,7 +41,5 @@ AntumDeluge - https://opengameart.org/content/tree-creaking
     tree_creak.flac
 Kenney - https://opengameart.org/content/interface-sounds
     bong_001.ogg, confirmation_001.ogg, scratch_001.ogg, scratch_002.ogg
-Zane Little Music - https://opengameart.org/content/fleshy-bone-breaksnap-sfx
-    Wet_Break_1.wav, Wet_Break_3.wav, Wet_Break_4.wav, Wet_Break_7.wav
 Luke.RUSTLTD - https://opengameart.org/content/wind1
     wind1.wav, wind2.wav

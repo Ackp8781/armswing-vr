@@ -104,25 +104,25 @@ public static class SceneMaker
         NoSky();
 
         var game = new GameObject("Game").AddComponent<Game>();
-        Bumps.Level(G.U(new Vector3(FlickerLamp.x, 0, FlickerLamp.z))); // the monster stands there
+        Bumps.Level(G.U(new Vector3(FlickerLamp.x, 0, FlickerLamp.z))); // flat ground under the dying lamp
         game.playground = Playground();
         game.mood = game.gameObject.AddComponent<Mood>();
         game.mood.glows = Glows();
         game.mood.sunMaps = Sun.Baked.Select((_, i) => Picture("sunmap" + i)).ToArray();
         game.mood.moonMap = Picture("moonmap"); game.mood.groundMap = Picture("groundmap"); game.mood.clouds = Picture("clouds");
-        game.monster = Monster();
         var fur = Paint("Game/Monkey", "monkey_body", "body");
         var face = Paint("Game/Monkey", "monkey_face", "face");
         var model = new Glb("Assets/Models/ape.glb.bytes");
         var parts = model.Nodes.Where(n => n.mesh >= 0).ToDictionary(n => n.name, n => Save(model.Build(n), "ape_" + n.name));
         foreach (var s in new[] { "Skin", "SkinOwn" }) parts[s].bindposes = model.Bones().Select(b => Rest(b).inverse).ToArray();
         game.playerApe = Monkey("Player monkey", parts, model.Bones(), fur, null);
-        game.buddyApe = Monkey("Buddy", parts, model.Bones(), fur, face);
+        game.otherApe = Monkey("Other player", parts, model.Bones(), fur, face);
         // moon shadows on the ground. The player's own skin has no head, but its shadow has one
         var shade = Paint("Game/Shadow", "monkey_shadow", null); var own = game.playerApe.GetComponentInChildren<SkinnedMeshRenderer>();
         var dark = Object.Instantiate(own, own.transform.parent); dark.name = "Shadow"; dark.sharedMesh = parts["Skin"]; dark.sharedMaterial = shade;
-        var other = game.buddyApe.GetComponentInChildren<SkinnedMeshRenderer>(); other.sharedMaterials = new[] { fur, shade };
-        game.burst = Burst(game, fur, face, shade);
+        var other = game.otherApe.GetComponentInChildren<SkinnedMeshRenderer>(); other.sharedMaterials = new[] { fur, shade };
+        game.otherApe.gameObject.SetActive(false); // only copies of it are ever seen
+        game.lamps = Spots(Lamps).Select(G.U).Append(FlickerLamp).ToArray();
 
         var cam = new GameObject("Head camera") { tag = "MainCamera" }.AddComponent<Camera>();
         cam.gameObject.AddComponent<AudioListener>();
@@ -144,7 +144,7 @@ public static class SceneMaker
         game.versionCode = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/version_code.txt");
 
         EditorSceneManager.SaveScene(scene, ScenePath);
-        LoadingScreen(game);
+        LoadingScreen();
         EditorSceneManager.OpenScene(ScenePath);
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(LoadingPath, true), new EditorBuildSettingsScene(ScenePath, true) };
         AssetDatabase.SaveAssets();
@@ -158,8 +158,8 @@ public static class SceneMaker
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
     }
 
-    // The app starts here: a copy of the monster in the dark, a weak lamp and a pane of glass. It has to stay small, because nothing covers its own loading.
-    static void LoadingScreen(Game game)
+    // The app starts here: the monster in the dark, a weak lamp and a pane of glass. It has to stay small, because nothing covers its own loading.
+    static void LoadingScreen()
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
         UnityEngine.SceneManagement.SceneManager.SetActiveScene(scene);
@@ -185,10 +185,8 @@ public static class SceneMaker
         var quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
         it.cover = Thing("Cover", Resources.GetBuiltinResource<Mesh>("Cube.fbx"), it.transform, 0, Paint("Game/Dark", "loading_cover", null));
 
-        it.monster = Object.Instantiate(game.monster.gameObject, it.transform).GetComponent<Monster>();
-        it.monster.name = "Monster"; it.monster.yaw = 0;
+        it.monster = Monster(); it.monster.transform.SetParent(it.transform, false);
         G.Place(it.monster.transform, new Vector3(0, 0, -2.5f), Quaternion.identity);
-        Object.DestroyImmediate(it.monster.transform.Find("Shadow").gameObject); // there is no ground
         foreach (var r in it.monster.GetComponentsInChildren<Renderer>())
             if (r == it.monster.skin) Late(r, 1, r.sharedMaterial, "loading_monster");
             else if (r.name == "Rings") Late(r, 1, r.sharedMaterial, "loading_rings");
@@ -547,13 +545,12 @@ public static class SceneMaker
         var mesh = new Mesh(); mesh.SetVertices(at); mesh.SetNormals(normals); mesh.SetUVs(0, uv); mesh.SetTriangles(tris, 0); mesh.RecalculateBounds(); return mesh;
     }
 
-    // The monster stands under the dying lamp and looks towards the place where players start.
+    // The monster, for the loading screen.
     static Monster Monster()
     {
         var model = new Glb("Assets/Models/monster.glb.bytes");
         var meshes = model.Nodes.Where(n => n.mesh >= 0).ToDictionary(n => n.name, n => Save(model.Build(n), "monster_" + n.name));
         string[] names = model.Bones(); Vector3[] joints = model.Joints(); int[] parents = model.Parents();
-        Vector3 spot = new Vector3(FlickerLamp.x, 0, FlickerLamp.z);
         var root = new GameObject("Monster").transform;
         var bones = names.Select(n => new GameObject(n).transform).ToArray();
         for (int i = 0; i < bones.Length; i++)
@@ -585,84 +582,11 @@ public static class SceneMaker
         var halo = Sprite("monster_eye", "glow", new Color(0.85f, 0.95f, 1, 0.5f), true, false);
         var halos = new[] { -0.065f, 0.065f }.Select(x => Show("Eye", quad, halo, Bone("Head"), back + G.U(new Vector3(x, 2.506f, 0.33f))).transform).ToArray();
         foreach (var h in halos) h.localScale = new Vector3(0.1f, 0.1f, 1);
-        var dark = Sprite("monster_shadow", "glow", new Color(0, 0, 0, 0.85f), false, true, true);
-        dark.renderQueue = 3001; // on top of the light on the ground
-        var shade = Show("Shadow", quad, dark, root, new Vector3(0, 0.035f, 0)).transform;
-        shade.localScale = new Vector3(1.5f, 1.3f, 1); shade.localRotation = Quaternion.Euler(90, 0, 0);
-
-        // nobody walks through it; it is as wide as its body and does not move
-        var solid = new GameObject("Monster solid") { isStatic = true }.AddComponent<CapsuleCollider>();
-        solid.transform.position = G.U(spot + new Vector3(0, 1.4f, 0));
-        solid.radius = 0.27f; solid.height = 2.8f;
-
         var it = root.gameObject.AddComponent<Monster>();
         it.hips = Bone("Hips"); it.spine = Bone("Spine"); it.chest = Bone("Chest"); it.neck = Bone("Neck"); it.head = Bone("Head"); it.jaw = Bone("Jaw");
         it.upper = Both("Upper"); it.fore = Both("Fore"); it.hand = Both("Hand"); it.fingers = Both("Fingers");
-        it.halos = halos; it.skin = skin; it.lamp = FlickerLamp; it.yaw = Mathf.Atan2(-spot.x, -spot.z);
-        G.Place(root, spot, G.Turn(G.Up, it.yaw));
+        it.halos = halos; it.skin = skin; it.lamp = FlickerLamp;
         return it;
-    }
-
-    // A monkey made to break open, with all that is inside it, and a second monster that climbs out. It waits switched off until it is needed.
-    static Burst Burst(Game game, Material fur, Material face, Material shade)
-    {
-        var p = new Pack(System.IO.File.ReadAllBytes("Assets/Models/burst.bytes")); var root = new GameObject("Shapeshifter"); var it = root.AddComponent<Burst>();
-        Vector3 At(Pack.Table t, int i) => new Vector3(t.f[i * t.Wide], t.f[i * t.Wide + 1], -t.f[i * t.Wide + 2]);
-        Mesh Build(string name, string weights = null)
-        {
-            Pack.Table at = p[name + "_at"], normal = p[name + "_normal"], uv = p[name + "_uv"], bone = p[(weights ?? name) + "_bone"], weight = p[(weights ?? name) + "_weight"], tri = p[name + "_tri"]; int n = at.Rows; bool gore = name == "gore"; var all = Enumerable.Range(0, n);
-            var mesh = new Mesh { vertices = all.Select(i => At(at, i)).ToArray(), normals = all.Select(i => At(normal, i)).ToArray() };
-            mesh.uv = all.Select(i => new Vector2(uv.f[i * 2], gore ? uv.f[i * 2 + 1] : 1 - uv.f[i * 2 + 1])).ToArray();
-            if (gore)
-            {
-                Pack.Table t = p["gore_tangent"], c = p["gore_color"];
-                mesh.tangents = all.Select(i => new Vector4(t.f[i * 4], t.f[i * 4 + 1], -t.f[i * 4 + 2], -t.f[i * 4 + 3])).ToArray(); mesh.colors32 = all.Select(i => (Color32)new Color(c.f[i * 4], c.f[i * 4 + 1], c.f[i * 4 + 2], c.f[i * 4 + 3])).ToArray();
-            }
-            else { var lay = p[name + "_lay"]; mesh.SetUVs(1, all.Select(i => new Vector4(lay.f[i * 4], lay.f[i * 4 + 1], lay.f[i * 4 + 2], lay.f[i * 4 + 3])).ToList()); mesh.SetUVs(2, mesh.vertices); }
-            mesh.boneWeights = all.Select(i => new BoneWeight { boneIndex0 = bone.i[i * 4], boneIndex1 = bone.i[i * 4 + 1], boneIndex2 = bone.i[i * 4 + 2], boneIndex3 = bone.i[i * 4 + 3], weight0 = weight.f[i * 4], weight1 = weight.f[i * 4 + 1], weight2 = weight.f[i * 4 + 2], weight3 = weight.f[i * 4 + 3] }).ToArray();
-            mesh.triangles = Enumerable.Range(0, tri.Rows).SelectMany(i => new[] { tri.i[i * 3], tri.i[i * 3 + 2], tri.i[i * 3 + 1] }).ToArray();
-            mesh.bindposes = Enumerable.Range(0, p["pivot"].Rows).Select(i => Matrix4x4.Translate(-At(p["pivot"], i))).ToArray(); mesh.RecalculateBounds();
-            return Save(mesh, "burst_" + (weights ?? name));
-        }
-        SkinnedMeshRenderer Skin(string name, Mesh mesh, Transform[] bones, Transform parent, params Material[] looks)
-        {
-            var s = new GameObject(name).AddComponent<SkinnedMeshRenderer>(); s.transform.SetParent(parent, false); s.sharedMesh = mesh; s.sharedMaterials = looks; s.bones = bones; s.rootBone = parent; s.quality = SkinQuality.Bone4;
-            s.localBounds = new Bounds(new Vector3(0, 1.2f, -0.6f), Vector3.one * 6); Plain(s); return s;
-        }
-        Transform[] Bones(int n, string name, Transform parent) => Enumerable.Range(0, n).Select(i => { var t = new GameObject(name + i).transform; t.SetParent(parent, false); return t; }).ToArray();
-
-        it.bones = Bones(p["pivot"].Rows, "Piece ", root.transform); it.follows = p["follows"].text.Split('\n'); it.undo = it.follows.Select(b => Rest(b).inverse).ToArray();
-        Material Torn(string name, string picture, bool mask) { var m = Paint("Game/Torn", name, picture); m.SetTexture("_Veins", Picture("veins")); if (mask) { m.SetTexture("_Pain", Picture("face_pain")); m.SetTexture("_Gone", Picture("face_gone")); m.SetFloat("_Face", 1); m.EnableKeyword("FACE"); } return m; }
-        it.torn = Build("skin"); it.shut = Build("skin", "shut"); it.skin = Skin("Skin", it.shut, it.bones, root.transform, Torn("torn_body", "body", false), shade); it.face = Skin("Face", Build("face"), it.bones, root.transform, Torn("torn_face", "face", true));
-        var meat = Paint("Game/Gore", "gore", "meat"); meat.SetTexture("_Relief", Picture("meat_relief")); meat.SetTexture("_Veins", Picture("veins")); it.gore = Skin("Insides", Build("gore"), it.bones, root.transform, meat);
-
-        // the same shape as the monster under the dying lamp, with blood on it
-        var model = new Glb("Assets/Models/monster.glb.bytes"); it.beastRoot = new GameObject("Monster").transform; it.beastRoot.SetParent(root.transform, false); it.beast = Bones(model.Bones().Length, "Bone ", it.beastRoot);
-        var old = (SkinnedMeshRenderer)game.monster.skin; var bloody = Save(new Material(old.sharedMaterial), "monster_bloody"); bloody.SetTexture("_Veins", Picture("veins")); bloody.SetFloat("_Bloody", 1); bloody.EnableKeyword("BLOODY");
-        it.monster = Skin("Skin", old.sharedMesh, it.beast, it.beastRoot, bloody, shade);
-        var ring = game.monster.head.Find("Rings"); int head = System.Array.IndexOf(model.Bones(), "Head"); it.rings = Show("Rings", ring.GetComponent<MeshFilter>().sharedMesh, ring.GetComponent<Renderer>().sharedMaterial, it.beast[head], ring.localPosition).GetComponent<Renderer>();
-
-        var splash = Paint("Game/Drops", "blood_drops", null); splash.SetTexture("_Veins", Picture("veins"));
-        it.drops = Show("Blood in the air", Save(DropMesh(p), "burst_drops"), splash, root.transform, Vector3.zero).GetComponent<Renderer>();
-        it.stain = Show("Blood on the ground", null, Paint("Game/Stain", "blood_stain", "stain"), root.transform, Vector3.zero).GetComponent<MeshFilter>();
-        it.move = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Models/burst_move.bytes"); it.mood = game.mood; it.lamps = Spots(Lamps).Select(G.U).Append(FlickerLamp).ToArray();
-        root.SetActive(false);
-        return it;
-    }
-
-    // One square for each drop and each puff of mist. Where it is comes from the shader.
-    static Mesh DropMesh(Pack p)
-    {
-        var at = new List<Vector3>(); var speed = new List<Vector3>(); var corner = new List<Vector2>(); var when = new List<Vector4>(); var tris = new List<int>();
-        void Add(float[] f, int k, Vector4 w)
-        {
-            int n = at.Count;
-            foreach (var c in new[] { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(1, 1), new Vector2(-1, 1) }) { at.Add(new Vector3(f[k], f[k + 1], -f[k + 2])); speed.Add(new Vector3(f[k + 3], f[k + 4], -f[k + 5])); corner.Add(c); when.Add(w); }
-            tris.AddRange(new[] { n, n + 1, n + 2, n, n + 2, n + 3 });
-        }
-        var d = p["drops"]; for (int i = 0; i < d.Rows; i++) Add(d.f, i * 9, new Vector4(d.f[i * 9 + 6], d.f[i * 9 + 8], d.f[i * 9 + 7], 0));
-        var m = p["mist"]; for (int i = 0; i < m.Rows; i++) Add(m.f, i * 8, new Vector4(m.f[i * 8 + 6], 1.1f, m.f[i * 8 + 7], 1));
-        var mesh = new Mesh(); mesh.SetVertices(at); mesh.SetNormals(speed); mesh.SetUVs(0, corner); mesh.SetUVs(1, when); mesh.SetTriangles(tris, 0); mesh.bounds = new Bounds(new Vector3(0, 1, 0), Vector3.one * 9); return mesh;
     }
 
     // Where a bone is in the resting model, in Unity space.

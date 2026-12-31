@@ -20,9 +20,8 @@ public static class Checks
     static void Put(Vector3 head) => m.Teleport(head - m.headLocal);
     static float Far(Vector3 h) => Mathf.Max(Mathf.Abs(h.x), Mathf.Abs(h.z));
 
-    public static void All() { SceneMaker.Make(); Run(); Pictures(); Monster(); }
+    public static void All() { SceneMaker.Make(); Run(); Pictures(); }
     public static void Everything() { All(); HandCheck.Run(); NetCheck.Run(); }
-    public static void MonsterOnly() { SceneMaker.Make(); Monster(); }
 
     [MenuItem("Game/Run movement checks")]
     public static void Run()
@@ -35,7 +34,7 @@ public static class Checks
         Gait(); Climb(); Rest();
         Ride("straight slide", V(-4.5, 3.7, -20), V(0, 0, 1));
         Ride("spiral slide", V(7, 5.95, -22), V(0.6, 0, -1));
-        Throws(); Escape(); Follow(); Bumpy(); Clip();
+        Throws(); Escape(); Bumpy(); Clip();
         Say("done");
     }
 
@@ -184,15 +183,6 @@ public static class Checks
         Say($"wild escape: 24 climbs and 72 leaps, farthest head {far:F2} (fence 60), highest climb {up:F1}");
     }
 
-    // the buddy follows the player across the map without walking through things
-    static void Follow()
-    {
-        var b = new Buddy(UnityEngine.Object.FindAnyObjectByType<Game>().buddyApe) { pos = V(-15, 0, 18) };
-        Vector3 player = V(17, 0.3, -20);
-        for (int f = 0; f < 72 * 30; f++) b.Step(Dt, f * Dt, player);
-        Say($"buddy after 30 s: {Vector3.Distance(b.pos, V(17, 0, -20)):F1} m from the player");
-    }
-
     // Pictures from the same 24 places as before, plus one down at the player's own chest and hands.
     [MenuItem("Game/Take pictures")]
     public static void Pictures()
@@ -204,9 +194,6 @@ public static class Checks
         Directory.CreateDirectory(dir);
         game.updateLabel.text = "";
         game.playground.Step(0, 4, V(0, 1.6, 0));
-        var buddy = new Buddy(game.buddyApe);
-        for (int i = 0; i < 90; i++) buddy.Step(Dt, 4, V(0, 1.6, 0));
-        for (int i = 0; i < 90; i++) game.monster.Step(Dt, 4 + i * Dt, V(0, 1.6, 0), 1);
         game.playerApe.gameObject.SetActive(false);
         var views = new (string, double[])[] {
             ("start", new[] { 0, .8, 1, 0, 1.8, -10 }), ("over", new[] { 26, 20, 32, -2, 0, -4.0 }), ("fort", new[] { 2, 1.2, -9, 1, 4, -22 }), ("help", new[] { -13, 1.2, -9, -20, 3.5, -20 }),
@@ -223,14 +210,6 @@ public static class Checks
             Light(game, 4, at, to - at);
             Shoot(cam, dir + "/u_" + name + ".png");
             if (name is "gate" or "start" or "carou") { Light(game, 34.5f, at, to - at); Shoot(cam, dir + "/dark_" + name + ".png"); }
-        }
-        // the buddy from close by: standing, waving and from behind
-        for (int i = 0; i < 160; i++) buddy.Step(Dt, 9 + i * Dt, V(0, 1.6, -1.5));
-        foreach (var (name, x, y, z) in new[] { ("front", 0.0, 0.9, -1.9), ("quarter", 1.3, 1.0, -2.4), ("back", -0.9, 1.1, -5.4), ("wrist", 0.55, 0.35, -3.1) })
-        {
-            Vector3 p = G.U(V(x, y, z)), aim = G.U(buddy.pos + (name == "wrist" ? V(0.2, 0.12, 0.1) : V(0, 0.6, 0)));
-            cam.fieldOfView = 55; cam.transform.SetPositionAndRotation(p, Quaternion.LookRotation(aim - p));
-            Light(game, 4, p, aim - p); Shoot(cam, dir + "/ape_" + name + ".png");
         }
         // the player looks down while standing on both hands
         game.playerApe.gameObject.SetActive(true);
@@ -257,66 +236,12 @@ public static class Checks
         Debug.Log("[check] pictures done");
     }
 
-    // Close and far pictures of the monster, and what it does while a player walks round it.
-    [MenuItem("Game/Check the monster")]
-    public static void Monster()
-    {
-        EditorSceneManager.OpenScene(SceneMaker.ScenePath);
-        Physics.SyncTransforms();
-        var game = UnityEngine.Object.FindAnyObjectByType<Game>();
-        string dir = Environment.GetEnvironmentVariable("SHOT_DIR") ?? "Build";
-        Directory.CreateDirectory(dir);
-        game.updateLabel.text = ""; game.playerApe.gameObject.SetActive(false); game.buddyApe.gameObject.SetActive(false);
-        var it = game.monster; Vector3 spot = G.U(it.transform.position);
-        var skin = (SkinnedMeshRenderer)it.skin; var mesh = new Mesh(); var list = new System.Collections.Generic.List<Vector3>();
-        Say($"monster at {spot}, {skin.sharedMesh.triangles.Length / 3} triangles, {skin.sharedMesh.vertexCount} points, {skin.bones.Length} bones");
-        // walk round it: feet stay on the ground, the face finds you, nothing breaks
-        float low = 9, high = 0, worst = 0, lost = 0, t = 0; int seen = 0, frames = 72 * 60; var clock = new System.Diagnostics.Stopwatch();
-        for (int f = 0; f < frames; f++)
-        {
-            t += Dt; float a = t * 0.35f, away = 4.2f + 2.8f * Mathf.Sin(t * 0.21f);
-            Vector3 me = spot + new Vector3(Mathf.Sin(a) * away, 0.9f, Mathf.Cos(a) * away);
-            float light = t % 7.3f < 0.9f ? 0 : 1;
-            clock.Start(); it.Step(Dt, t, me, light); clock.Stop();
-            if (f % 36 != 0) continue;
-            Vector3 to = (me - G.U(it.head.position)).normalized, face = G.U(it.head.rotation * Vector3.back);
-            float off = Vector3.Angle(to, face); lost = Mathf.Max(lost, off); if (off < 15) seen++;
-            skin.BakeMesh(mesh, true); mesh.GetVertices(list);
-            float bottom = 9; foreach (var v in list) { float y = skin.transform.TransformPoint(v).y; bottom = Mathf.Min(bottom, y); high = Mathf.Max(high, y); }
-            low = Mathf.Min(low, bottom); worst = Mathf.Max(worst, bottom);
-        }
-        Say($"monster 60 s: lowest point {low * 100:F1} to {worst * 100:F1} cm, highest {high:F2} m, face within 15 degrees of you {seen * 100 / (frames / 36)}% of the time, most {lost:F0}, {clock.Elapsed.TotalMilliseconds * 1000 / frames:F0} us a frame");
-        int through = 0; // hands and heads thrown at it from all sides stop at it
-        for (int k = 0; k < 360; k++) { Vector3 d = G.Turn(G.Up, k * Mathf.PI / 180) * G.Back * 2; float y = 0.3f + k % 9 * 0.28f; if (!World.Sweep(spot + d + V(0, y, 0), spot - d + V(0, y, 0), 0.05f, out _)) through++; }
-        Say($"through the monster: {through} of 360");
-        it.yaw = Mathf.Atan2(-spot.x, -spot.z);
-        var cam = game.cam; Vector3 way = -spot.normalized;
-        void Look(string name, Vector3 eye, Vector3 aim, float wide, float time, float light, Vector3 player)
-        {
-            for (int i = 0; i < 288; i++) it.Step(Dt, time - (288 - i) * Dt, player, i < 20 ? 0 : light);
-            game.playground.Step(0, light > 0 ? 4 : 7.45f, player);
-            Vector3 p = G.U(eye), l = G.U(aim) - p; cam.fieldOfView = wide; cam.transform.SetPositionAndRotation(p, Quaternion.LookRotation(l));
-            Light(game, light > 0 ? time % 30 : 34.5f, p, l); Shoot(cam, dir + "/m_" + name + ".png");
-        }
-        Vector3 side = new Vector3(way.z, 0, -way.x), start = V(0, 0.9, 0);
-        Look("start", start, spot + V(0, 1.4, 0), 75, 12, 1, start);
-        Look("mid", spot + way * 6.5f + V(0, 0.9, 0), spot + V(0, 1.5, 0), 60, 13, 1, spot + way * 6.5f + V(0, 0.9, 0));
-        Look("full", spot + way * 3.9f + side * 1.2f + V(0, 1.3, 0), spot + V(0, 1.4, 0), 50, 14, 1, spot + way * 7 + V(0, 1, 0));
-        Look("face", spot + way * 1.9f + V(0, 2.1, 0), spot + V(0, 2.3, 0), 40, 15, 1, spot + way * 7 + V(0, 1.6, 0));
-        Look("side", spot + side * 3.4f + V(0, 1.6, 0), spot + V(0, 1.5, 0), 50, 16, 1, spot + way * 7 + V(0, 1, 0));
-        Look("near", spot + way * 2.2f + V(0, 0.95, 0), spot + V(0, 1.75, 0) + way * 0.5f, 85, 17, 1, spot + way * 2.2f + V(0, 0.95, 0));
-        Look("bend", spot + side * 3.6f + way * 0.8f + V(0, 1.3, 0), spot + way * 0.6f + V(0, 1.4, 0), 55, 18, 1, spot + way * 2 + V(0, 0.9, 0));
-        Look("dark", spot + way * 6.5f + V(0, 0.9, 0), spot + V(0, 1.5, 0), 60, 19, 0, spot + way * 6.5f + V(0, 0.9, 0));
-        Look("behind", spot - way * 3.8f + side * 1.5f + V(0, 1.5, 0), spot + V(0, 1.4, 0), 50, 20, 1, spot + way * 7 + V(0, 1, 0));
-        Say("monster done");
-    }
-
     // The same places at every hour of the round.
     public static void MakeHours() { SceneMaker.Make(); Hours(); }
     public static void Hours()
     {
         EditorSceneManager.OpenScene(SceneMaker.ScenePath); var game = UnityEngine.Object.FindAnyObjectByType<Game>(); string dir = Environment.GetEnvironmentVariable("SHOT_DIR") ?? "Build"; Directory.CreateDirectory(dir); game.updateLabel.text = "";
-        var buddy = new Buddy(game.buddyApe); for (int i = 0; i < 90; i++) buddy.Step(Dt, 4, V(0, 1.6, 0)); game.playerApe.gameObject.SetActive(false); for (int i = 0; i < 90; i++) game.monster.Step(Dt, 4 + i * Dt, V(0, 1.6, 0), 1);
+         game.playerApe.gameObject.SetActive(false);
         var cam = game.cam; cam.fieldOfView = 80; var line = new System.Text.StringBuilder(); float worst = 0, before = -1;
         var hours = Environment.GetEnvironmentVariable("HOURS")?.Split(' ').Select(int.Parse).ToArray(); // only these, to look at something quickly
         foreach (int s in hours ?? new[] { 0, 185, 205, 220, 250, 300, 362, 430, 470, 495, 512, 530, 570 })
@@ -385,9 +310,6 @@ public static class Checks
             }
             Say($"player on {name}: deepest corner {worst * 100:F1} cm, deeper than 1 cm in {bad} of {n} poses {string.Join(", ", parts)}");
         }
-        var b = new Buddy(game.buddyApe) { pos = V(0, 0, 3) }; float deep = 0;
-        for (int f = 0; f < 72 * 12; f++) { b.Step(Dt, f * Dt, V(2 * Math.Sin(f * 0.004), 1, 14 - f * 0.012)); if (f > 100 && f % 8 == 0) deep = Mathf.Max(deep, Deep(game.buddyApe, 0)); }
-        Say($"buddy walking and waving: deepest corner {deep * 100:F1} cm");
     }
 
     public static void Shoot(Camera cam, string file, int wide = 960, int high = 640) => File.WriteAllBytes(file, Take(cam, wide, high).EncodeToPNG());

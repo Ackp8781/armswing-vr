@@ -54,7 +54,7 @@ public static class NetCheck
         Play(3);
         Say($"8 players: everyone sees {string.Join(" ", nets.Take(8).Select(n => n.peers.Count))} others (want 7 each), names right {nets.Take(8).All(n => n.peers.Values.All(p => p.name == "Monkey" + p.playerId.Substring(2) + "#000" + p.playerId.Substring(2)))}");
         float far = 0, turned = 0; int seen = 0;
-        var others = new Others(game.buddyApe);
+        var others = new Others(game.otherApe);
         float skin = 0;
         Play(4, () =>
         {
@@ -161,8 +161,8 @@ public static class NetCheck
         for (int i = 0; i < 8; i++) online.players.Add(new Online.Player { id = "p" + i, name = i == 0 ? online.myName : "SleepyMonkey" + i + "#123" + i, me = i == 0, host = i == 1, friend = i == 2 });
         Shot("inside");
         // three other players, seen from inside the server
-        menu.Press("CLOSE"); game.buddyApe.gameObject.SetActive(false);
-        var net = new Net(); var others = new Others(game.buddyApe);
+        menu.Press("CLOSE"); 
+        var net = new Net(); var others = new Others(game.otherApe);
         for (byte i = 1; i < 4; i++)
         {
             var p = new Peer { name = "SleepyMonkey" + i + "#1234" }; var s = Dance(i, i * 1.7f);

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Legless low-poly monkey used for both the player and the buddy. Head, neck, chest, arms and hands are
+// Legless low-poly monkey used for the player and the other players. Head, neck, chest, arms and hands are
 // one skin that bends with bones, so nothing comes away from the body. The player's own skin has no head.
 // Give it a neck and two hands in map coordinates, and the arms bend to fit.
 public class Ape : MonoBehaviour

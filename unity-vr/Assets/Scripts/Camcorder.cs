@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // You see everything through an old video camera: red dot, running time, date, battery, lines and grain.
-// It is switched on when you arrive in the playground. The tape is disturbed now and then, when the lamps fail, and near the monster.
+// It is switched on when you arrive in the playground. The tape is disturbed now and then and when the lamps fail.
 // Nothing here flashes more than three times a second: the red dot goes on and off once a second, and a disturbance is a thin band that wanders.
 public class Camcorder : MonoBehaviour
 {
@@ -19,8 +19,7 @@ public class Camcorder : MonoBehaviour
     readonly List<Vector3> at = new List<Vector3>(); readonly List<Vector2> uv = new List<Vector2>(); readonly List<int> tris = new List<int>();
     Mesh mesh; float age, next = 14, since = 99, hard, height, wait; int drawn = -1;
 
-    // fear: how near something terrible is, 0 to 1.
-    public void Step(float dt, bool menu, bool lampsFail, float fear)
+    public void Step(float dt, bool menu, bool lampsFail)
     {
         if (!gameObject.activeSelf)
         {
@@ -29,9 +28,8 @@ public class Camcorder : MonoBehaviour
         }
         age += dt; since += dt; wait += dt;
         Sounds.Hold("tape", "tape", null, 0.05f);
-        Sounds.Hold("static", "static", null, fear < 0.05f ? 0 : 0.16f * fear);
         if (lampsFail) Disturb(1);
-        else if (age > next && wait > 2) { next = age + Mathf.Lerp(15 + 9 * Mathf.PerlinNoise(age, 3), 2.6f, fear); Disturb(0.45f + 0.55f * fear); }
+        else if (age > next && wait > 2) { next = age + 15 + 9 * Mathf.PerlinNoise(age, 3); Disturb(0.45f); }
         Trouble = hard * G.Smooth(0, 0.08f, since) * (1 - G.Smooth(0.35f, 0.8f, since));
         // the menu has to stay easy to read
         Shown = Mathf.MoveTowards(Shown, menu ? 0.4f : 1, dt * 3);
