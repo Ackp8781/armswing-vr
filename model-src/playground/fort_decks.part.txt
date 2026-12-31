@@ -31,5 +31,12 @@ part "Fort decks" {
   e12 = extrude(s12, 10 mm)
   sketch s13 on xy(538.09 mm) { outline = polygon([[212.82 mm, -85 mm], [250.82 mm, -85 mm], [250.82 mm, 85 mm], [212.82 mm, 85 mm]]) }
   e13 = extrude(s13, 10 mm)
+  // Two long beams carry the planks
+  frame f14 = place(origin: [-265 mm, -80 mm, 298 mm], z: [0.90443, 0, 0.42662], x: [0, 1, 0])
+  sketch s15 on f14 { outline = polygon([[-7 mm, -7 mm], [7 mm, -7 mm], [7 mm, 7 mm], [-7 mm, 7 mm]]) }
+  e15 = extrude(s15, 586 mm)
+  frame f16 = place(origin: [-265 mm, 80 mm, 298 mm], z: [0.90443, 0, 0.42662], x: [0, 1, 0])
+  sketch s17 on f16 { outline = polygon([[-7 mm, -7 mm], [7 mm, -7 mm], [7 mm, 7 mm], [-7 mm, 7 mm]]) }
+  e17 = extrude(s17, 586 mm)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

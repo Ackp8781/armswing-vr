@@ -42,7 +42,8 @@ const LO=[-450,320],HI=[450,560],HW=170;
 part('fort','fort_posts','wood','wood',b=>{b.note('Four posts under each tower');
   for(const [[cx,h],top] of [[LO,640],[HI,880]])for(const sx of [-1,1])for(const sy of [-1,1])b.beam([cx+sx*HW,sy*HW,-20],[cx+sx*HW,sy*HW,top],15,6);});
 part('fort','fort_decks','wood','cream',b=>{b.note('Floors the size of a room');for(const [cx,h] of [LO,HI])b.box(cx-195,-195,h-18,cx+195,195,h);
-  b.note('Sloping plank bridge between the towers');for(let i=0;i<11;i++){const k=(i+.5)/11,x=-255+510*k,z=LO[1]-6+(HI[1]-LO[1])*k;b.box(x-19,-85,z-5,x+19,85,z+5)}});
+  b.note('Sloping plank bridge between the towers');for(let i=0;i<11;i++){const k=(i+.5)/11,x=-255+510*k,z=LO[1]-6+(HI[1]-LO[1])*k;b.box(x-19,-85,z-5,x+19,85,z+5)}
+  b.note('Two long beams carry the planks');for(const y of [-80,80])b.plank([-265,y,LO[1]-22],[265,y,HI[1]-12],14,14)});
 part('fort','fort_rails','paint','teal',b=>{b.note('Guard rails, with gaps for the ladder, slides and bridge');
   const R=(p,q)=>b.beam(p,q,5.5,5);
   for(const k of [50,100]){R([LO[0]-HW,-HW,LO[1]+k],[LO[0]-HW,HW,LO[1]+k]);R([LO[0]-HW,HW,LO[1]+k],[LO[0]+HW,HW,LO[1]+k]);R([HI[0]-HW,HW,HI[1]+k],[HI[0]+HW,HW,HI[1]+k])}
@@ -193,7 +194,7 @@ at('dome',17,-5);at('bars',-10.5,10,0);
 at('spinner_base',10,8);at('spinner',10,8);
 at('seesaw',20,16,25);at('seesaw',25,11,5);
 at('sandbox',-23,17);at('doll',-23.5,16.2,20,.45);at('doll_hand',-20.6,18.4,35,.2);at('bucket',-25.8,20,140,.12);
-at('pipe',22.4,-20,0);at('pipe',25.9,-20,0);at('pipe',24.15,-20,0,2.86);
+at('pipe',22.4,-20,0);at('pipe',25.6,-20,0);at('pipe',24,-20,0,2.55);
 'help'.split('').forEach((k,i)=>{const x=-24+2.15*i;for(let j=0;j<=i;j++)at('block',x,-20,0,2*j);at('letter_'+k,x,-20,0,2*i)});
 at('teddy',-5,21,165);at('gate',0,57.2,180);
 at('rabbit',7,20,200);at('duck',10.5,22.5,170);at('frog',4.2,22.6,190);at('rabbit',14,20.5,150);

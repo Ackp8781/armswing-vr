@@ -1,9 +1,13 @@
 {
-  "code": 16,
-  "name": "1.4.10",
+  "code": 17,
+  "name": "1.4.11",
   "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
-  "notes": "New horror faces: flat painted faces in the monkey's style, with stretched eyes and far too wide smiles",
+  "notes": "Fixed the floating concrete pipe, and added support beams under the fort bridge",
   "history": [
+    {
+      "name": "1.4.11",
+      "notes": "Fixed the floating concrete pipe, and added support beams under the fort bridge"
+    },
     {
       "name": "1.4.10",
       "notes": "New horror faces: flat painted faces in the monkey's style, with stretched eyes and far too wide smiles"
