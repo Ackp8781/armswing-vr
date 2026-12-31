@@ -69,16 +69,16 @@ while len(tuft)<2700:
 tuft=np.array(tuft); items.append((None,'grass',tuft,np.tile([[0,0],[.1,0],[.05,.3]],(len(tuft),1,1)),rgb('#6f6a42'),None,False))
 # ---- light
 allS=np.concatenate(shade); V=allS.reshape(-1,3); bvh=BVHTree.FromPolygons([tuple(v) for v in V],[(i,i+1,i+2) for i in range(0,len(V),3)])
-MOON=np.array([.42,.50,-.76]); MOON/=np.linalg.norm(MOON); MOONC=np.array([.36,.50,.78])*1.15; SKY=np.array([.16,.215,.32])*1.15; LAMPC=np.array([1.,.60,.27])*62
+MOON=np.array([.42,.50,-.76]); MOON/=np.linalg.norm(MOON); MOONC=np.array([.30,.46,.74])*.95; SKY=np.array([.13,.20,.30])*.90; LAMPC=np.array([1.,.60,.27])*62
 FLICKER=2
 lamps=[(np.array([x+1.2*np.sin(t*D),5.7,z+1.2*np.cos(t*D)])) for i,(x,z,t) in enumerate(J['lamps']) if i!=FLICKER]
 lampA=np.array(lamps); hemi=[]
 for i in range(14): u=(i+.5)/14; r=np.sqrt(u); f=i*2.39996; hemi.append((r*np.cos(f),r*np.sin(f),np.sqrt(1-u)))
 hemi=np.array(hemi); rays=0
 def light(P,N,far):                                                       # one value per point
-    global rays; L=np.zeros((len(P),3)); ray=bvh.ray_cast
+    global rays; L=np.zeros((len(P),4)); ray=bvh.ray_cast
     for i in range(len(P)):
-        p,nn=P[i],N[i]; near=lampA[((lampA-p)**2).sum(1)<361]; o=p+nn*.025; vo=Vector(o); up=.5+.5*nn[1]; ao=1.
+        p,nn=P[i],N[i]; near=lampA[((lampA-p)**2).sum(1)<225]; o=p+nn*.025; vo=Vector(o); up=.5+.5*nn[1]; ao=1.
         if not far:
             t=np.cross(nn,(0,1,0) if abs(nn[1])<.9 else (1,0,0)); t/=np.linalg.norm(t); b=np.cross(nn,t); hits=0.
             for d in hemi@np.stack([t,b,nn]):
@@ -88,15 +88,15 @@ def light(P,N,far):                                                       # one 
                 h=ray(vo,Vector(d),2.6)[3]
                 if h is not None: hits+=1-h/2.6*.8
             ao=1-hits/len(hemi); rays+=len(hemi)
-        c=SKY*(.35+.65*up)*(.18+.82*ao); m=nn@MOON
+        lamp=0.; c=SKY*(.35+.65*up)*(.18+.82*ao); m=nn@MOON
         if m>0 and (far or ray(vo,Vector(MOON),60)[3] is None): c=c+MOONC*m
         for l in near:
             d=l-o; r=np.sqrt(d@d); w=(nn@d)/r
-            if r>19 or w<-.15: continue
-            k=np.clip((w+.15)/1.15,0,1)/(7+r*r)*np.clip(1-r/19,0,1)**1.2*np.clip(.25+1.3*d[1]/r,.12,1)
+            if r>15 or w<-.15: continue
+            k=np.clip((w+.15)/1.15,0,1)/(7+r*r)*np.clip(1-r/15,0,1)**1.2*np.clip(.25+1.3*d[1]/r,.12,1)
             if k>.0015 and not far and ray(vo,Vector(d/r),r-.35)[3] is not None: continue
-            c=c+LAMPC*k
-        L[i]=c
+            lamp+=95*k
+        L[i]=[*c,lamp]
     return L
 groups={}; tris=0
 for node,look,P,U,tint,piv,far in items:
@@ -104,7 +104,7 @@ for node,look,P,U,tint,piv,far in items:
     N=np.repeat(E[:,None],3,1)
     if look in('ground','grass'): N=np.tile([0,1.,0],(len(P),3,1))
     pt,nn=P.reshape(-1,3),N.reshape(-1,3); key=np.round(np.hstack([pt*200,nn*20])).astype(np.int64); _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); inv=inv.ravel()
-    if look=='glow': col=np.tile([1.,.86,.55],(len(pt),1))
+    if look=='glow': col=np.tile([1.,1.,1.,.03,.03,.03,1.3],(len(pt),1))
     else:
         L=light(pt[first],nn[first],far)[inv]
         if look=='ground': g=path_amount(pt)[:,None]; t=rgb('#6f7448')*(1-g)+rgb('#a08863')*g
@@ -113,19 +113,22 @@ for node,look,P,U,tint,piv,far in items:
         elif look.startswith('face') or look.endswith('_face'): t=np.ones((len(pt),3))
         else:                                                             # dirt creeps up from the ground
             w=np.exp(-np.clip(pt[:,1:2],0,None)/.55)*.55; t=np.tile(tint,(len(pt),1))*(1-w)+rgb('#3d3226')*w
-        col=L*t
+        col=np.hstack([np.clip(t,0,1),L])
     if node: name=f'{node}_{look}'
     else: m=P.mean(1).mean(0); name=f'Map_{look}_{int(np.clip((m[0]+60)//24,0,4))}{int(np.clip((m[2]+60)//24,0,4))}' if not far else f'Map_{look}_far'
     groups.setdefault(name,(piv if node else (0,0,0),look,[],[],[],[])); g=groups[name]
-    for l,v in zip(g[2:],(P,U,col.reshape(-1,3,3),N)): l.append(v)
+    for l,v in zip(g[2:],(P,U,col.reshape(-1,3,7),N)): l.append(v)
 z=lambda p:np.stack([p[...,0],-p[...,2],p[...,1]],-1)                      # game axes to Blender axes
 def mesh(name,P,piv,U=None,C=None,look=None):
     v=z(P-np.array(piv)).reshape(-1,3); m=bpy.data.meshes.new(name)
-    key=np.round(v*2000).astype(np.int64) if C is None else np.round(np.hstack([v*2000,U.reshape(-1,2)*2000,C.reshape(-1,3)*4000])).astype(np.int64)
+    key=np.round(v*2000).astype(np.int64) if C is None else np.round(np.hstack([v*2000,U.reshape(-1,2)*2000,C.reshape(-1,7)*4000])).astype(np.int64)
     _,first,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); F=inv.reshape(-1,3); F=F[(F[:,0]!=F[:,1])&(F[:,1]!=F[:,2])&(F[:,0]!=F[:,2])]; m.from_pydata(v[first].tolist(),[],F.tolist())
     if C is not None:
         ix=np.array([l.vertex_index for l in m.loops]); m.uv_layers.new(name='UV').data.foreach_set('uv',U.reshape(-1,2)[first][ix].ravel())
-        a=m.color_attributes.new('Col','FLOAT_COLOR','CORNER'); a.data.foreach_set('color',np.hstack([np.clip(enc(C.reshape(-1,3)[first][ix]),0,1),np.ones((len(ix),1))]).ravel()); m.color_attributes.active_color=a; m.color_attributes.render_color_index=0
+        c=C.reshape(-1,7)[first][ix]; l=np.sqrt(np.clip(c[:,3:]/4,0,1))            # colour is the paint; UV 1 and 2 hold the light, as sqrt(light/4)
+        m.color_attributes.new('Col','FLOAT_COLOR','CORNER').data.foreach_set('color',np.hstack([np.clip(enc(c[:,:3]),0,1),np.ones((len(ix),1))]).ravel())
+        for n,k in (('LightA',0),('LightB',2)): m.uv_layers.new(name=n).data.foreach_set('uv',l[:,k:k+2].ravel())
+        m.color_attributes.active_color=m.color_attributes['Col']; m.color_attributes.render_color_index=0
     m.shade_smooth(); o=bpy.data.objects.new(name,m); bpy.context.scene.collection.objects.link(o); p=z(np.array(piv,float)); o.location=p; return len(F)
 nv=0
 for name,(piv,look,P,U,C,N) in sorted(groups.items()): tris+=mesh(name,np.concatenate(P),piv,np.concatenate(U),np.concatenate(C),look)

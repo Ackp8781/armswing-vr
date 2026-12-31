@@ -9,7 +9,7 @@ public static class SceneMaker
 {
     public const string ScenePath = "Assets/Playground.unity";
     const string Made = "Assets/Generated";
-    static readonly Color Night = new Color(0.06f, 0.09f, 0.135f), Lamp = new Color(1, 0.72f, 0.38f, 0.26f);
+    static readonly Color Night = new Color(0.030f, 0.042f, 0.060f), Lamp = new Color(1, 0.72f, 0.38f, 0.26f);
     static readonly Vector3 FlickerLamp = new Vector3(-11.82f, 5.75f, -14.21f); // this lamp is not in the baked light
 
     // Glowing bulbs of the lamps that never fail
@@ -23,6 +23,32 @@ public static class SceneMaker
         { 0, 9.6f, -46 }, { 46, 3.8f, -44 }, { 47.75f, 0.9f, -0.1f }, { -46, 7.1f, 2 }, { -46, 1.2f, -47 }, { 33.6f, 2.8f, 44.2f }, { 47, 2.0f, 42 } };
     // Pairs of eyes between the trees outside the fence; they close when you come near
     static readonly float[,] Eyes = { { -65, 2.3f, -12 }, { -16, 2.5f, -66 }, { 18, 2.1f, -65 }, { 66, 2.6f, 5 }, { -66, 2.2f, 30 }, { 22, 2.4f, 65 }, { 65, 2.3f, -40 }, { -30, 2.2f, 66 } };
+
+    // The corners of a hand that stick out furthest in any direction, in hand space.
+    static Vector3[] Corners(Mesh mesh, string[] bones, string bone)
+    {
+        int id = System.Array.IndexOf(bones, bone);
+        var weights = mesh.boneWeights;
+        var toHand = Rest(bone).inverse;
+        var all = mesh.vertices.Where((_, i) => weights[i].boneIndex0 == id && weights[i].weight0 > 0.5f).Select(v => G.U(toHand.MultiplyPoint3x4(v))).ToArray();
+        var found = new HashSet<Vector3>();
+        for (int k = 0; k < 120; k++) // directions spread evenly over a ball
+        {
+            float y = 1 - (k + 0.5f) / 60, r = Mathf.Sqrt(1 - y * y), a = k * 2.399963f;
+            var d = new Vector3(r * Mathf.Cos(a), y, r * Mathf.Sin(a));
+            found.Add(all.OrderByDescending(v => Vector3.Dot(v, d)).First());
+        }
+        return found.ToArray();
+    }
+
+    // Red and green light by the worst toys. Places are in map coordinates.
+    static Mood.Glow[] Glows()
+    {
+        Color red = new Color(1, 0.10f, 0.05f), green = new Color(0.35f, 1, 0.25f);
+        Mood.Glow At(float x, float y, float z, Color c, float reach) => new Mood.Glow { at = new Vector3(x, y, z), color = c, reach = reach };
+        return new[] { At(0, 1.6f, 55, red, 11), At(-22.6f, 0.9f, 18.6f, red, 7), At(-4.6f, 0.8f, 18.2f, red, 7), At(-17.5f, 2.5f, -15.5f, red, 10), At(45, 2.2f, -38.5f, red, 9),
+            At(-46, 2.6f, 2, green, 10), At(47, 1.0f, 9.5f, green, 9), At(-46, 1.2f, -46, green, 8), At(24, 0.9f, -15, green, 8), At(6.5f, 0.5f, 22.4f, green, 7) };
+    }
 
     static IEnumerable<Vector3> Spots(float[,] a) { for (int i = 0; i < a.GetLength(0); i++) yield return G.U(new Vector3(a[i, 0], a[i, 1], a[i, 2])); }
 
@@ -61,11 +87,11 @@ public static class SceneMaker
         r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
     }
 
-    static Material Sprite(string name, string picture, Color c, bool add, bool fog, bool flat = false)
+    static Material Sprite(string name, string picture, Color c, bool add, bool fog, bool flat = false, bool lamp = false)
     {
         var m = Paint("Game/Sprite", name, picture);
         m.color = c;
-        m.SetFloat("_Dst", add ? 1 : 10); m.SetFloat("_Fogged", fog ? 1 : 0); m.SetFloat("_Flat", flat ? 1 : 0);
+        m.SetFloat("_Dst", add ? 1 : 10); m.SetFloat("_Fogged", fog ? 1 : 0); m.SetFloat("_Flat", flat ? 1 : 0); m.SetFloat("_Lamp", lamp ? 1 : 0);
         return m;
     }
 
@@ -82,6 +108,8 @@ public static class SceneMaker
 
         var game = new GameObject("Game").AddComponent<Game>();
         game.playground = Playground();
+        game.mood = game.gameObject.AddComponent<Mood>();
+        game.mood.glows = Glows();
         var orbMesh = Resources.GetBuiltinResource<Mesh>("New-Sphere.fbx");
         var gold = Paint("Game/Monkey", "orb", null);
         gold.color = new Color(1, 0.8f, 0.1f); gold.SetFloat("_Glow", 2);
@@ -91,8 +119,8 @@ public static class SceneMaker
         var face = Paint("Game/Monkey", "monkey_face", "face");
         var model = new Glb("Assets/Models/ape.glb.bytes");
         var parts = model.Nodes.Where(n => n.mesh >= 0).ToDictionary(n => n.name, n => Save(model.Build(n), "ape_" + n.name));
-        parts["Skin"].bindposes = model.Bones().Select(b => Rest(b).inverse).ToArray();
-        game.playerApe = Monkey("Player monkey", parts, model.Bones(), fur, face);
+        foreach (var s in new[] { "Skin", "SkinOwn" }) parts[s].bindposes = model.Bones().Select(b => Rest(b).inverse).ToArray();
+        game.playerApe = Monkey("Player monkey", parts, model.Bones(), fur, null);
         game.buddyApe = Monkey("Buddy", parts, model.Bones(), fur, face);
 
         var cam = new GameObject("Head camera") { tag = "MainCamera" }.AddComponent<Camera>();
@@ -205,9 +233,10 @@ public static class SceneMaker
         }
         Glow("Moon", Sprite("moon", "moon", Color.white, false, false), G.U(new Vector3(0.42f, 0.50f, -0.76f).normalized * 230), 26, 26, root.transform);
         var lamp = Sprite("lamp_glow", "glow", Lamp, true, true);
+        lamp.SetFloat("_Lamp", 1);
         foreach (var at in Spots(Lamps)) Glow("Lamp glow", lamp, at, 3.4f, 3.4f, root.transform);
         var bulb = Glow("Dying lamp", lamp, G.U(FlickerLamp), 3.4f, 3.4f, root.transform);
-        var pool = Glow("Dying lamp light", Sprite("lamp_pool", "glow", new Color(0.5f, 0.31f, 0.14f, 0.6f), true, true, true), G.U(new Vector3(FlickerLamp.x, 0.03f, FlickerLamp.z)), 11, 11, root.transform);
+        var pool = Glow("Dying lamp light", Sprite("lamp_pool", "glow", new Color(0.5f, 0.31f, 0.14f, 0.6f), true, true, true, true), G.U(new Vector3(FlickerLamp.x, 0.03f, FlickerLamp.z)), 11, 11, root.transform);
         pool.transform.localRotation = Quaternion.Euler(90, 0, 0);
         p.flicker = new[] { bulb, pool };
         var eye = Sprite("eye", "glow", new Color(1, 0.9f, 0.6f), true, false);
@@ -229,7 +258,8 @@ public static class SceneMaker
         float side = bone.EndsWith("L") ? 1 : -1;
         Vector3 s = Ape.Mirror(Ape.Shoulder, side), e = Ape.Mirror(Ape.Elbow, side), h = Ape.Mirror(Ape.HandJoint, side);
         if (bone.StartsWith("Upper")) return Matrix4x4.TRS(G.U(s), G.U(Ape.Frame(s, e, G.Forward)), Vector3.one);
-        if (bone.StartsWith("Fore")) return Matrix4x4.TRS(G.U(e), G.U(Ape.Frame(e, h, G.Forward)), Vector3.one);
+        if (bone.StartsWith("Hand")) return Matrix4x4.TRS(G.U(Ape.Mirror(new Vector3(0.36f, -0.705f, 0.08f), side)), G.U(G.Turn(G.Up, Mathf.PI)), Vector3.one);
+        if (bone.StartsWith("Fore") || bone.StartsWith("Twist")) return Matrix4x4.TRS(G.U(e), G.U(Ape.Frame(e, h, G.Forward)), Vector3.one);
         return Matrix4x4.identity;
     }
 
@@ -247,7 +277,7 @@ public static class SceneMaker
         });
         var skin = new GameObject("Skin").AddComponent<SkinnedMeshRenderer>();
         skin.transform.SetParent(root.transform, false);
-        skin.sharedMesh = parts["Skin"]; skin.sharedMaterial = fur;
+        skin.sharedMesh = parts[face == null ? "SkinOwn" : "Skin"]; skin.sharedMaterial = fur;
         skin.bones = bones.Select(x => b[x]).ToArray();
         skin.rootBone = b["Body"];
         skin.localBounds = new Bounds(Vector3.zero, Vector3.one * 5); // the arms reach far outside the resting shape
@@ -255,9 +285,12 @@ public static class SceneMaker
         ape.body = b["Body"]; ape.neckBone = b["Neck"];
         ape.upper = new[] { b["UpperL"], b["UpperR"] };
         ape.fore = new[] { b["ForeL"], b["ForeR"] };
-        ape.head = Show("Head", parts["Head"], fur, root.transform, Vector3.zero).transform;
-        Show("Face", parts["Face"], face, ape.head, Vector3.zero);
-        ape.hands = new[] { "HandL", "HandR" }.Select(x => Show(x, parts[x], fur, root.transform, Vector3.zero).transform).ToArray();
+        ape.twist = new[] { b["TwistL"], b["TwistR"] };
+        ape.hands = new[] { b["HandL"], b["HandR"] };
+        ape.cornersL = Corners(skin.sharedMesh, bones, "HandL");
+        ape.cornersR = Corners(skin.sharedMesh, bones, "HandR");
+        ape.head = b["Head"];
+        if (face != null) { Show("Ears", parts["Head"], fur, ape.head, Vector3.zero); Show("Face", parts["Face"], face, ape.head, Vector3.zero); }
         return ape;
     }
 }

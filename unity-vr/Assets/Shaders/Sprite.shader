@@ -6,6 +6,7 @@ Shader "Game/Sprite"
         _MainTex ("Picture", 2D) = "white" {} _Color ("Colour", Color) = (1,1,1,1)
         [Toggle] _Flat ("Lies still", Float) = 0
         [Toggle] _Fogged ("Fades in the fog", Float) = 1
+        [Toggle] _Lamp ("Fails with the lamps", Float) = 0
         [Enum(Add,1,Blend,10)] _Dst ("Mix", Float) = 1
     }
     SubShader
@@ -22,7 +23,7 @@ Shader "Game/Sprite"
             #pragma multi_compile _ UNITY_SINGLE_PASS_STEREO STEREO_INSTANCING_ON STEREO_MULTIVIEW_ON
             #include "UnityCG.cginc"
             #include "Night.hlsl"
-            sampler2D _MainTex; half4 _Color; half _Flat, _Fogged;
+            sampler2D _MainTex; half4 _Color; half _Flat, _Fogged, _Lamp;
             struct Input { float4 at : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Mid { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 away : TEXCOORD1; UNITY_VERTEX_OUTPUT_STEREO };
             Mid vert(Input v)
@@ -41,8 +42,10 @@ Shader "Game/Sprite"
             }
             half4 frag(Mid i) : SV_Target
             {
+                UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 half4 c = tex2D(_MainTex, i.uv) * _Color;
                 c.a *= 1 - FogAmount(i.away) * _Fogged;
+                c.a *= lerp(1, _LampPower, _Lamp);
                 return c;
             }
             ENDHLSL

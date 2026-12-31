@@ -55,6 +55,9 @@ public static class World
         return true;
     }
 
+    // Is a ball clear of the ground and of everything solid?
+    public static bool Clear(Vector3 at, float radius) => at.y >= radius && !Physics.CheckSphere(G.U(at), radius, 1, QueryTriggerInteraction.Ignore);
+
     // Height of the ground or whatever is under a point.
     public static float FloorUnder(Vector3 p) =>
         p.y > 0 && Physics.Raycast(G.U(p), Vector3.down, out var h, p.y, 1, QueryTriggerInteraction.Ignore) ? p.y - h.distance : 0;

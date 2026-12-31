@@ -28,6 +28,7 @@ public class Locomotion
     public readonly Vector3?[] anchors = new Vector3?[2];
     public readonly Vector3[] normals = { Vector3.up, Vector3.up };
     public readonly float[] skins = new float[2];   // how far a planted hand's centre is from the surface
+    public readonly Vector3?[] stopped = new Vector3?[2]; // where a hand that holds nothing is kept out of a surface
     public float bodyYaw;
 
     readonly float[] deepest = new float[2];
@@ -82,6 +83,8 @@ public class Locomotion
         return true;
     }
 
+    bool Meets(int i, Vector3 hand, out World.Hit hit) { hit = default; return anchors[i] == null && Touch(i, hand, out hit); }
+
     // hands: positions in the player's own space, or null while a controller is not tracked.
     public void Step(float dt, Vector3?[] hands)
     {
@@ -102,8 +105,11 @@ public class Locomotion
             // Speed of the arm itself. Body speed is left out, so a landing is not a push.
             Vector3 armSpeed = lastArm[i] != null ? (arm - lastArm[i].Value) / dt : Vector3.zero;
             lastArm[i] = arm;
+            stopped[i] = null;
             // A hand that is already leaving the surface must not grab it again.
-            if (anchors[i] == null && Touch(i, handWorld, out var hit) && Vector3.Dot(armSpeed + velocity, hit.n) <= 0.05f)
+            bool touches = Meets(i, handWorld, out var hit);
+            if (touches) stopped[i] = hit.at;
+            if (touches && Vector3.Dot(armSpeed + velocity, hit.n) <= 0.05f)
             {
                 anchors[i] = hit.at; normals[i] = hit.n; skins[i] = hit.skin;
                 deepest[i] = Vector3.Dot(arm, hit.n);

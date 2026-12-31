@@ -11,7 +11,7 @@ public class Glb
     [Serializable] public class Node { public string name; public int mesh = -1; public float[] translation; }
     [Serializable] class MeshDef { public Primitive[] primitives; }
     [Serializable] class Primitive { public Attr attributes; public int indices = -1; }
-    [Serializable] class Attr { public int POSITION = -1, NORMAL = -1, TEXCOORD_0 = -1, COLOR_0 = -1, JOINTS_0 = -1, WEIGHTS_0 = -1; }
+    [Serializable] class Attr { public int POSITION = -1, NORMAL = -1, TEXCOORD_0 = -1, COLOR_0 = -1, TEXCOORD_1 = -1, TEXCOORD_2 = -1, JOINTS_0 = -1, WEIGHTS_0 = -1; }
     [Serializable] class Accessor { public int bufferView, byteOffset, componentType, count; public string type; }
     [Serializable] class View { public int byteOffset, byteStride; }
     [Serializable] class Skin { public int[] joints; }
@@ -61,6 +61,11 @@ public class Glb
         {
             var g = Read(a.COLOR_0, out int w); float top = doc.accessors[a.COLOR_0].componentType switch { 5123 => 65535f, 5121 => 255f, _ => 1f };
             mesh.colors32 = Fill(count, i => (Color32)new Color(g[i * w] / top, g[i * w + 1] / top, g[i * w + 2] / top, 1));
+        }
+        if (a.TEXCOORD_2 >= 0) // baked light: moon and sky in xyz, lamps in w
+        {
+            var g = Read(a.TEXCOORD_1, out _); var h = Read(a.TEXCOORD_2, out _);
+            mesh.SetUVs(1, Fill(count, i => new Vector4(g[i * 2], 1 - g[i * 2 + 1], h[i * 2], 1 - h[i * 2 + 1])));
         }
         if (a.JOINTS_0 >= 0)
         {

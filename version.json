@@ -1,9 +1,13 @@
 {
-  "code": 19,
-  "name": "1.5.1",
+  "code": 20,
+  "name": "1.5.2",
   "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
-  "notes": "Now made in Unity: same playground, monkeys and movement",
+  "notes": "Horror lighting with failing lamps, coloured glows, ground mist and a head torch; slimmer fingers; head, neck and hands are one skin with the body; body and fingers no longer go through the ground",
   "history": [
+    {
+      "name": "1.5.2",
+      "notes": "Horror lighting with failing lamps, coloured glows, ground mist and a head torch; slimmer fingers; head, neck and hands are one skin with the body; body and fingers no longer go through the ground"
+    },
     {
       "name": "1.5.1",
       "notes": "Now made in Unity: same playground, monkeys and movement"

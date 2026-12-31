@@ -1,7 +1,7 @@
 using UnityEngine;
 
-// Legless low-poly monkey used for both the player and the buddy. Chest and arms are one skin that
-// bends with bones, so the arms never come away from the body. Head and hands are separate.
+// Legless low-poly monkey used for both the player and the buddy. Head, neck, chest, arms and hands are
+// one skin that bends with bones, so nothing comes away from the body. The player's own skin has no head.
 // Give it a neck and two hands in map coordinates, and the arms bend to fit.
 public class Ape : MonoBehaviour
 {
@@ -12,19 +12,21 @@ public class Ape : MonoBehaviour
     public const float PalmHeight = 0.025f;                         // palm centre above the surface it rests on
 
     public Transform head, body, neckBone;
-    public Transform[] hands, upper, fore;                          // left, right
+    public Transform[] hands, upper, fore, twist;                   // left, right
     Pose3 neck = new Pose3(Vector3.zero, Quaternion.identity);
     bool tucked;
+    readonly float[] swing = new float[2], turned = new float[2];   // elbow swung clear of a surface, forearm turned with the hand
 
-    // For the player: hides the head and tucks the neck into the chest, so neither blocks the view.
-    public void HideHead() { head.gameObject.SetActive(false); tucked = true; }
+    // For the player: tucks the neck into the chest, so it does not block the view.
+    public void TuckNeck() => tucked = true;
 
     // neck: where the neck is, with +Z out of the chest.
     public void PoseBody(Pose3 at)
     {
         neck = at;
         G.Place(body, at.p, at.q);
-        G.Place(neckBone, tucked ? at.Apply(new Vector3(0, -0.055f, 0)) : at.p, at.q);
+        if (tucked) G.Place(neckBone, at.Apply(new Vector3(0, -0.055f, 0)), at.q);
+        else G.Place(neckBone, at.p, at.q);
     }
 
     public void PoseHead(Pose3 at) => G.Place(head, at.p, at.q);
@@ -39,6 +41,7 @@ public class Ape : MonoBehaviour
     // hand: palm centre, fingers along -Z, back of the hand along +Y. i is 0 for left, 1 for right.
     public void PoseArm(int i, Pose3 hand)
     {
+        hand = Settle(hand, i == 0 ? cornersL : cornersR);
         G.Place(hands[i], hand.p, hand.q);
         float side = i == 0 ? 1 : -1;
         // all arm maths is in the space of the body
@@ -53,9 +56,63 @@ public class Ape : MonoBehaviour
         bend -= dir * Vector3.Dot(bend, dir);
         if (bend.magnitude < 0.01f) bend = Vector3.Cross(dir, G.Right);
         bend = bend.normalized;
-        Vector3 elbow = from + dir * along + bend * Mathf.Sqrt(Mathf.Max(0, a * a - along * along));
+        // keep the elbow out of the ground and the equipment: swing it round the line from shoulder to wrist
+        float bow = Mathf.Sqrt(Mathf.Max(0, a * a - along * along)), want = 0;
+        Vector3 At(float angle) => from + dir * along + G.Turn(dir, angle) * bend * bow;
+        for (int k = 0; k < 18 && !World.Clear(neck.Apply(At(want)), 0.055f); k++) want = (k / 2 + 1) * 0.3f * (k % 2 == 0 ? side : -side);
+        swing[i] = Mathf.Lerp(swing[i], want, 0.4f);
+        bend = G.Turn(dir, swing[i]) * bend;
+        Vector3 elbow = from + dir * along + bend * bow;
         Limb(upper[i], from, elbow, bend, upperLength);
         Limb(fore[i], elbow, wrist, bend, foreLength);
+        // The lower forearm turns with the hand, so the wrist does not wring. The hinge of the wrist is the hand's X.
+        Vector3 axis = (wrist - elbow).normalized, hinge = Quaternion.Inverse(neck.q) * hand.q * -G.Right, rest = Frame(elbow, wrist, bend) * G.Right;
+        hinge -= axis * Vector3.Dot(hinge, axis);
+        float roll = Mathf.Atan2(Vector3.Dot(Vector3.Cross(rest, hinge), axis), Vector3.Dot(rest, hinge));
+        turned[i] += G.Wrap(roll - turned[i]) * Mathf.Clamp01(hinge.magnitude * 1.5f - 0.2f) * 0.6f;
+        turned[i] = Mathf.Clamp(turned[i], -3, 3);
+        Limb(twist[i], elbow, wrist, G.Turn(axis, turned[i] * 0.85f) * bend, foreLength);
+    }
+
+    // Outermost corners of each hand, in hand space. SceneMaker takes them from the model.
+    public Vector3[] cornersL, cornersR;
+
+    static float Lowest(Vector3[] corners, Quaternion q, Vector3 n)
+    {
+        float low = 9;
+        foreach (var p in corners) low = Mathf.Min(low, Vector3.Dot(q * p, n));
+        return low;
+    }
+
+    // Keeps a hand out of the ground and the equipment: it is lifted onto the surface, then
+    // laid flat only as far as needed for every finger to clear it.
+    static Pose3 Settle(Pose3 h, Vector3[] corners)
+    {
+        const float Reach = 0.17f;
+        for (int pass = 0; pass < 2; pass++)
+        {
+            if (World.Touch(h.p, Reach, out var n, out float depth)) h = Lay(corners, h, n, Reach - depth);
+            if (h.p.y < Reach) h = Lay(corners, h, G.Up, h.p.y);
+        }
+        return h;
+    }
+
+    static Pose3 Lay(Vector3[] corners, Pose3 h, Vector3 n, float height)
+    {
+        const float Gap = 0.004f;
+        if (height < PalmHeight) { h.p += n * (PalmHeight - height); height = PalmHeight; }
+        if (Lowest(corners, h.q, n) + height >= Gap) return h;
+        Vector3 fingers = h.q * G.Forward, back = h.q * G.Up;
+        Vector3 along = fingers - back * Vector3.Dot(fingers, n);
+        along -= n * Vector3.Dot(along, n);
+        if (along.magnitude < 0.05f) along = Vector3.Cross(h.q * G.Right, n);
+        // a hand that lies on its back stays on its back
+        var flat = Quaternion.LookRotation(-along.normalized, Vector3.Dot(back, n) > -0.4f ? n : -n);
+        float low = 0, high = 1;
+        for (int i = 0; i < 6; i++) { float mid = (low + high) / 2; if (Lowest(corners, Quaternion.Slerp(h.q, flat, mid), n) + height >= Gap) high = mid; else low = mid; }
+        h.q = Quaternion.Slerp(h.q, flat, high);
+        h.p += n * Mathf.Max(0, Gap - height - Lowest(corners, h.q, n));
+        return h;
     }
 
     void Limb(Transform bone, Vector3 from, Vector3 to, Vector3 back, float length)

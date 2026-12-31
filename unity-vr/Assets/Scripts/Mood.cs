@@ -1,0 +1,52 @@
+using System;
+using UnityEngine;
+
+// The light that changes: lamps that lose power together, coloured glows by the worst toys, and your weak head torch.
+// Nothing flashes more than three times a second.
+public class Mood : MonoBehaviour
+{
+    [Serializable] public struct Glow { public Vector3 at; public Color color; public float reach; } // in map coordinates
+    public Glow[] glows;
+
+    // Lamp power over one round of 38 seconds: time, power.
+    static readonly Vector2[] Power = { new(0, 1), new(31, 1), new(31.3f, 0.4f), new(31.8f, 0.9f), new(32.3f, 0.2f), new(32.8f, 0.6f), new(33.2f, 0.02f), new(36, 0.02f), new(36.4f, 0.5f), new(36.9f, 0.2f), new(37.6f, 1), new(38, 1) };
+    static readonly int PowerId = Shader.PropertyToID("_LampPower"), PosId = Shader.PropertyToID("_GlowPos"), ColorId = Shader.PropertyToID("_GlowColor"),
+        TorchPosId = Shader.PropertyToID("_TorchPos"), TorchDirId = Shader.PropertyToID("_TorchDir"), TorchColorId = Shader.PropertyToID("_TorchColor");
+    readonly Vector4[] places = new Vector4[3], colors = new Vector4[3];
+    readonly float[] near = new float[3];
+
+    public static float LampPower(float t)
+    {
+        t = Mathf.Repeat(t, 38);
+        for (int i = 1; i < Power.Length; i++)
+            if (t <= Power[i].x) return Mathf.Lerp(Power[i - 1].y, Power[i].y, Mathf.InverseLerp(Power[i - 1].x, Power[i].x, t));
+        return 1;
+    }
+
+    public void Step(float t, Vector3 head, Vector3 look)
+    {
+        float power = LampPower(t);
+        Shader.SetGlobalFloat(PowerId, power);
+        // the three nearest glows; they fade in with distance, so a change is never seen
+        for (int k = 0; k < 3; k++) { near[k] = 45; colors[k] = Vector4.zero; places[k] = new Vector4(0, -100, 0, 1); }
+        for (int i = 0; i < glows.Length; i++)
+        {
+            float d = Vector3.Distance(glows[i].at, head);
+            int k = 2;
+            if (d >= near[2]) continue;
+            for (; k > 0 && d < near[k - 1]; k--) { near[k] = near[k - 1]; places[k] = places[k - 1]; colors[k] = colors[k - 1]; }
+            near[k] = d;
+            Vector3 u = G.U(glows[i].at);
+            places[k] = new Vector4(u.x, u.y, u.z, 1 / glows[i].reach);
+            // breathes slowly, and grows when the lamps are out
+            colors[k] = (Vector4)glows[i].color.linear * ((0.8f + 0.25f * Mathf.Sin(t * 1.1f + i * 2)) * (1.9f - 0.9f * power) * 1.5f * G.Smooth(45, 28, d));
+        }
+        Shader.SetGlobalVectorArray(PosId, places);
+        Shader.SetGlobalVectorArray(ColorId, colors);
+        Vector3 h = G.U(head), l = G.U((look + new Vector3(0, -0.12f, 0)).normalized);
+        Shader.SetGlobalVector(TorchPosId, h);
+        Shader.SetGlobalVector(TorchDirId, l);
+        float torch = 0.62f * (0.94f + 0.06f * Mathf.Sin(t * 2.3f) * Mathf.Sin(t * 3.7f));
+        Shader.SetGlobalVector(TorchColorId, new Vector4(1f, 0.90f, 0.72f) * torch);
+    }
+}

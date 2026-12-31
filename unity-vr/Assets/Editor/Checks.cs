@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Linq;
@@ -32,7 +33,7 @@ public static class Checks
         Gait(); Climb(); Rest();
         Ride("straight slide", V(-4.5, 3.7, -20), V(0, 0, 1));
         Ride("spiral slide", V(7, 5.95, -22), V(0.6, 0, -1));
-        Throws(); Escape(); Follow();
+        Throws(); Escape(); Follow(); Clip();
         Say("done");
     }
 
@@ -200,11 +201,21 @@ public static class Checks
         {
             Vector3 at = G.U(V(v[0], v[1], v[2])), to = G.U(V(v[3], v[4], v[5]));
             cam.transform.SetPositionAndRotation(at, Quaternion.LookRotation(to - at));
+            Light(game, 4, at, to - at);
             Shoot(cam, dir + "/u_" + name + ".png");
+            if (name is "gate" or "start" or "carou") { Light(game, 34.5f, at, to - at); Shoot(cam, dir + "/dark_" + name + ".png"); }
+        }
+        // the buddy from close by: standing, waving and from behind
+        for (int i = 0; i < 160; i++) buddy.Step(Dt, 9 + i * Dt, V(0, 1.6, -1.5));
+        foreach (var (name, x, y, z) in new[] { ("front", 0.0, 0.9, -1.9), ("quarter", 1.3, 1.0, -2.4), ("back", -0.9, 1.1, -5.4), ("wrist", 0.55, 0.35, -3.1) })
+        {
+            Vector3 p = G.U(V(x, y, z)), aim = G.U(buddy.pos + (name == "wrist" ? V(0.2, 0.12, 0.1) : V(0, 0.6, 0)));
+            cam.fieldOfView = 55; cam.transform.SetPositionAndRotation(p, Quaternion.LookRotation(aim - p));
+            Light(game, 4, p, aim - p); Shoot(cam, dir + "/ape_" + name + ".png");
         }
         // the player looks down while standing on both hands
         game.playerApe.gameObject.SetActive(true); game.scoreLabel.gameObject.SetActive(true);
-        game.playerApe.HideHead();
+        game.playerApe.TuckNeck();
         var loco = new Locomotion(); loco.Teleport(Vector3.zero);
         var hands = new Vector3?[] { V(-0.28, 0.85, -0.38), V(0.28, 0.95, -0.42) };
         var turns = new[] { Quaternion.identity, Quaternion.identity };
@@ -212,16 +223,82 @@ public static class Checks
         for (int i = 0; i < 100; i++) { loco.Step(Dt, hands); Game.PoseAvatar(game.playerApe, loco, look, hands, turns, Dt); }
         cam.fieldOfView = 90;
         G.Place(cam.transform, loco.Head, look);
+        Light(game, 4, cam.transform.position, cam.transform.forward);
         Shoot(cam, dir + "/u_self.png");
         // and the same monkey from the side
         game.scoreLabel.gameObject.SetActive(false);
         cam.transform.SetPositionAndRotation(new Vector3(1.4f, 0.9f, 1.4f), Quaternion.LookRotation(new Vector3(-1.4f, -0.4f, -1.2f)));
         Shoot(cam, dir + "/u_side.png");
+        // lying on the ground after a fall
+        for (int i = 0; i < 200; i++) { loco.Step(Dt, None); }
+        hands = new Vector3?[] { V(-0.35, 1.5, -0.35), V(0.35, 1.55, -0.3) };
+        for (int i = 0; i < 100; i++) { loco.Step(Dt, None); Game.PoseAvatar(game.playerApe, loco, Quaternion.identity, hands, turns, Dt); }
+        Vector3 eye = G.U(loco.Head + V(1.3, 0.25, 0.4)), mid = G.U(loco.Head + V(0, -0.1, 0.2));
+        cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(mid - eye));
+        Shoot(cam, dir + "/u_low.png");
         Debug.Log("[check] pictures done");
+    }
+
+    static void Light(Game game, float t, Vector3 unityAt, Vector3 unityLook) => game.mood.Step(t, G.U(unityAt), G.U(unityLook.normalized));
+
+    // Bends the real skins through many poses and measures how far any corner goes into the ground.
+    static void Clip()
+    {
+        var game = UnityEngine.Object.FindAnyObjectByType<Game>();
+        game.playerApe.TuckNeck();
+        var parts = new System.Collections.Generic.Dictionary<string, int>(); // which part went deeper than 6 mm, and how often
+        var mesh = new Mesh(); var list = new System.Collections.Generic.List<Vector3>();
+        float Deep(Ape ape, float floor)
+        {
+            var skin = ape.GetComponentInChildren<SkinnedMeshRenderer>();
+            skin.BakeMesh(mesh, true); mesh.GetVertices(list);
+            float low = 0; int at = -1;
+            for (int i = 0; i < list.Count; i++) { float d = floor - skin.transform.TransformPoint(list[i]).y; if (d > low) { low = d; at = i; } }
+            if (low > 0.006f) { string bone = skin.bones[skin.sharedMesh.boneWeights[at].boneIndex0].name; parts[bone] = parts.GetValueOrDefault(bone) + 1; }
+            return low;
+        }
+        var r = new Random(5);
+        foreach (var (name, start, floor) in new[] { ("ground", V(0, 0.3, 4), 0f), ("low deck", V(-4.5, 4.4, -22), 3.2f) })
+        {
+            float worst = 0, sum = 0; int n = 0, bad = 0;
+            for (int k = 0; k < 40; k++)
+            {
+                Put(start); m.bodyYaw = 0;
+                double ph = r.NextDouble() * 6; var turns = new Quaternion[2]; var look = Quaternion.Euler(Rnd(r, -50, 40), Rnd(r, -180, 180), 0);
+                float reach = Rnd(r, 0.4, 1.0), slow = Rnd(r, 0.5, 4);
+                Vector3 spin = V(Rnd(r, -1.6, 0.5), Rnd(r, -0.7, 0.7), Rnd(r, -0.9, 0.9));
+                for (int f = 0; f < 150; f++)
+                {
+                    var hs = new Vector3?[2];
+                    for (int i = 0; i < 2; i++)
+                    {
+                        double a = f * Dt * slow + i * 2.5 + ph; float s = i == 0 ? -1 : 1;
+                        hs[i] = look * V(0.26 * s, 0, -0.3) + V(0, 1.6 - reach + 0.15 * Math.Sin(a), 0.1 * Math.Cos(a)); hs[i] = V(hs[i].Value.x, 1.6 - reach + 0.15 * Math.Sin(a), hs[i].Value.z);
+                        turns[i] = look * G.Turn(G.Up, spin.y * s) * G.Turn(G.Right, spin.x + 0.3f * (float)Math.Sin(a)) * G.Turn(G.Back, spin.z * s);
+                    }
+                    m.Step(Dt, hs); Game.PoseAvatar(game.playerApe, m, look, hs, turns, Dt);
+                    if (f < 60 || f % 6 != 0 || (floor > 0 && m.Head.y < floor)) continue;
+                    float d = Deep(game.playerApe, floor); worst = Mathf.Max(worst, d); sum += d; n++; if (d > 0.01f) bad++;
+                }
+            }
+            Say($"player on {name}: deepest corner {worst * 100:F1} cm, deeper than 1 cm in {bad} of {n} poses {string.Join(", ", parts)}");
+        }
+        var b = new Buddy(game.buddyApe) { pos = V(0, 0, 3) }; float deep = 0;
+        for (int f = 0; f < 72 * 12; f++) { b.Step(Dt, f * Dt, V(2 * Math.Sin(f * 0.004), 1, 14 - f * 0.012)); if (f > 100 && f % 8 == 0) deep = Mathf.Max(deep, Deep(game.buddyApe, 0)); }
+        Say($"buddy walking and waving: deepest corner {deep * 100:F1} cm");
     }
 
     static void Shoot(Camera cam, string file)
     {
+        // outside play mode Unity bends skins only once, so bend them here for every picture
+        var made = new System.Collections.Generic.List<GameObject>();
+        foreach (var s in UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>())
+        {
+            var still = new Mesh(); s.BakeMesh(still, true);
+            var g = new GameObject("still"); g.transform.SetPositionAndRotation(s.transform.position, s.transform.rotation);
+            g.AddComponent<MeshFilter>().sharedMesh = still; g.AddComponent<MeshRenderer>().sharedMaterial = s.sharedMaterial;
+            made.Add(g); s.enabled = false;
+        }
         var rt = new RenderTexture(960, 640, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
         cam.targetTexture = rt; cam.Render();
         RenderTexture.active = rt;
@@ -230,5 +307,7 @@ public static class Checks
         File.WriteAllBytes(file, t.EncodeToPNG());
         RenderTexture.active = null; cam.targetTexture = null;
         rt.Release();
+        foreach (var g in made) UnityEngine.Object.DestroyImmediate(g);
+        foreach (var s in UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>()) s.enabled = true;
     }
 }

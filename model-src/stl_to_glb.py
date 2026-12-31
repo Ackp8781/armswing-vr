@@ -28,7 +28,7 @@ def torso(p,n):
     im=mix(np.tile(BROWN,(len(p),1)),DARK,.85*sm(1.5,2.8,f)); im=mix(im,DARK,.7*(1-sm(22,40,z+q)))
     im=mix(im,TAN,.8*(1-sm(.5,1.15,f+h*.25))*sm(26,38,z+q))                         # belly
     im=mix(im,CREAM,sm(52,64,z+q-13*sm(1.2,2.6,f)+9*(1-sm(.3,1.1,f))))               # shoulders and bib
-    im=mix(im,PALE,.5*sm(58,68,z+q)*(1-sm(.6,1.5,f))); return strands(im,h)*(1-.30*sm(72,77,z))[:,None]
+    im=mix(im,PALE,.5*sm(58,68,z+q)*(1-sm(.6,1.5,f))); return strands(im,h)
 def skull(p,n):
     x,z=p[:,0],p[:,2]-86.5; a=np.arctan2(x,z); r=np.hypot(x,z); back=p[:,1]+9.8; h=hair(a,(back+r)*.2,84)
     im=mix(np.tile(DARK,(len(p),1)),BROWN,.75*sm(6,16,back)); low=sm(1.2,2.5,np.abs(a))
@@ -51,56 +51,66 @@ def hand(sx):
         X,y,z=sx*p[:,0]-36,p[:,1],p[:,2]; top=sm(-.15,.45,n[:,2]); mo=value(p[:,0]*1.1+9,y*1.1+z)+.5*value(p[:,0]*3+5,y*3+z*2)
         im=mix(np.tile(SKIN,(len(p),1)),PAD,.85*top)*(1+.17*mo)[:,None]
         line=lambda d,w:1-sm(w*.3,w,np.abs(d))
-        fin=(y<-6.8)&(X>-5.8); im=mix(im,c('e8c4a6'),.45*top*fin*(1-sm(.5,1.5,np.abs(np.abs(X)-2.95))))           # lit middle of each finger
-        for yy,w in ((-7.4,.5),(-8.1,.35),(-11.1,.42),(-11.7,.45),(-12.3,.35),(-15,.35)): im=mix(im,c('80503e'),.27*line(y-yy+.12*np.abs(np.abs(X)-2.95)+.15*mo,w)*top*(X>-5.8))
+        fin=(y<-6.8)&(X>-5.8); im=mix(im,c('e8c4a6'),.45*top*fin*(1-sm(.3,1.0,np.abs(np.abs(X)-3.35))))           # lit middle of each finger
+        for yy,w in ((-7.4,.5),(-8.1,.35),(-11.1,.42),(-11.7,.45),(-12.3,.35),(-15.6,.35)): im=mix(im,c('80503e'),.27*line(y-yy+.12*np.abs(np.abs(X)-3.35)+.15*mo,w)*top*(X>-5.8))
         for yy in (-4.2,-4.8): im=mix(im,c('80503e'),.5*line(y-yy+.15*mo,.4)*top*(X<-5.2))
         for xx in (-2.9,0,2.9): im=mix(im,c('8a5846'),.35*line(X-xx+.02*y,.55)*top*sm(-6.5,-4.5,y))               # tendons
         for g in ((lambda:y+1.2+.28*X),(lambda:y+3.8-.18*X),(lambda:X+2.2-.35*(y+2))): im=mix(im,c('9a5f4e'),.28*line(g(),.4)*(1-top)*(y>-7)*(X>-5.5))   # palm lines
         im=mix(im,c('6e4634'),.5*(1-sm(.35,.95,np.abs(X)))*(y<-6.2)*(y>-9))                                        # shadow between the fingers
-        nail=np.minimum(np.hypot((np.abs(X)-3.05)/1.05,(y+16.3)/1.15)+9*(X<-5.6),np.hypot((X+8.15)/.95,(y+7.7)/1.1)); k=1-sm(.8,1.0,nail)
+        nail=np.minimum(np.hypot((np.abs(X)-3.5)/.82,(y+17.4)/1.2)+9*(X<-5.6),np.hypot((X+8.2)/.8,(y+8)/1.05)); k=1-sm(.8,1.0,nail)
         im=mix(im,c('6e4634'),.55*(1-sm(.95,1.35,nail))*top); im=mix(im,c('3c241c'),k*top); im=mix(im,c('8d6a58'),.4*top*(1-sm(.2,.6,nail)))
         a=np.arctan2(X,z-3); h=hair(a,y*.45,34); w=sm(-1.6,2.2,y+h*3.2)*np.clip(.35+top,0,1); return mix(im,strands(mix(np.tile(DARK,(len(p),1)),BROWN,.4*np.ones(len(p))),h),w)
     return f
 # ---- load, unwrap together at one scale, paint, then split into game parts
 NECK=(0,3,73); PARTS=[]; pieces=[]
 def piece(node,body,paint): pieces.append((node,body,paint))
-piece('Skin','skin',None); piece('Head','skull',skull); piece('Head','ears',ears); piece('Head','inner_ears',inner)
+piece('Skin','skin',None); piece('SkinOwn','own',None); piece('Head','ears',ears); piece('Head','inner_ears',inner)
 def about(p): p=Vector(p); return lambda v:Vector((v.x-p.x,v.z-p.z,-(v.y-p.y)))*.01      # front +Z, up Y
 def turned(p): p=Vector(p); return lambda v:Vector((-(v.x-p.x),v.z-p.z,v.y-p.y))*.01     # fingers toward -Z
 def along(A,B):                                                                         # limb on +Y, elbow side +Z
     A,B=Vector(A),Vector(B); y=(B-A).normalized(); z=Vector((0,1,0)); z=(z-y*z.dot(y)).normalized(); x=y.cross(z)
     return lambda v:Vector(((v-A).dot(x),(v-A).dot(y),(v-A).dot(z)))*.01
-where={'Skin':about(NECK),'Head':about(NECK),'Face':about(NECK)}
-for s,sx,k in (('pos',1,'L'),('neg',-1,'R')):
-    piece('Hand'+k,s+'_hand',hand(sx)); where['Hand'+k]=turned((sx*36,-5,2.5))
-# ---- chest and arms are one skin. These rest joints must match ape.gd.
-A,E,W=np.array([15.,3,66]),np.array([29.,6.4,41.9]),np.array([36.,4,7.2]); BONES=['Body','UpperL','ForeL','UpperR','ForeR','Neck']
+where={'Skin':about(NECK),'SkinOwn':about(NECK),'Head':about(NECK),'Face':about(NECK)}
+# ---- everything but ears and face is one skin. These rest joints must match Ape.cs.
+# SkinOwn is the player's own body: the same without a head, which would block the view.
+A,E,W=np.array([15.,3,66]),np.array([29.,6.4,41.9]),np.array([36.,4,7.2]); BONES=['Body','UpperL','ForeL','TwistL','HandL','UpperR','ForeR','TwistR','HandR','Neck','Head']
 def weights(p):                                            # share of each bone at a point, in BONES order
-    out=np.zeros((len(p),6)); flip=np.array([1,1,1.])
-    for j,sx in ((1,1),(3,-1)):
-        q=p*np.array([sx,1,1]); u=(E-A)/np.linalg.norm(E-A); v=(W-E)/np.linalg.norm(W-E); l=(q-A)@u
-        d=np.linalg.norm(q-A-np.clip(l,0,None)[:,None]*u,axis=1); arm=sm(-3,9,l)*np.maximum(1-sm(7.2,9.2,d),sm(17,21,q[:,0]))
-        b=(u+v)/np.linalg.norm(u+v); f=sm(-5,5,(q-E)@b)*sm(17,21,q[:,0]); out[:,j]=arm*(1-f); out[:,j+1]=arm*f
-    out[:,5]=sm(73,76.5,p[:,2])*(1-out[:,1:5].sum(1)); out[:,0]=np.clip(1-out[:,1:].sum(1),0,1); return out/out.sum(1,keepdims=True)
+    out=np.zeros((len(p),11)); u=(E-A)/np.linalg.norm(E-A); L=np.linalg.norm(W-E); v=(W-E)/L; b=(u+v)/np.linalg.norm(u+v); w=v+[0,-1,0]; w=w/np.linalg.norm(w)
+    for j,sx in ((1,1),(5,-1)):
+        q=p*np.array([sx,1,1]); l=(q-A)@u; side=sm(17,21,q[:,0])
+        d=np.linalg.norm(q-A-np.clip(l,0,None)[:,None]*u,axis=1); arm=sm(-3,9,l)*np.maximum(1-sm(7.2,9.2,d),side)
+        f=sm(-5,5,(q-E)@b)*side; hand=sm(-3.2,2.2,(q-W)@w)*side*(1-sm(13,17,q[:,2])); tw=sm(.1,.92,(q-E)@v/L)   # the forearm turns with the hand, more towards the wrist
+        out[:,j]=arm*(1-f); out[:,j+1]=arm*f*(1-hand)*(1-tw); out[:,j+2]=arm*f*(1-hand)*tw; out[:,j+3]=arm*f*hand
+    free=1-out[:,1:9].sum(1); up=sm(71,80.5,p[:,2]); out[:,9 if HEADLESS else 10]=free*(sm(73,76.5,p[:,2]) if HEADLESS else up)
+    out[:,0]=np.clip(1-out[:,1:].sum(1),0,1); return out/out.sum(1,keepdims=True)
+HEADLESS=False
 LIMBS=[f for sx in (1,-1) for m in [np.array([sx,1,1])] for f in (limb(A*m,E*m,58,upper),limb(E*m,W*m,46,fore))]
+HANDS=[hand(1),hand(-1)]
 def skin_paint(p,n):
-    w=weights(p); im=torso(p,n)*(w[:,:1]+w[:,5:])
-    for i,f in enumerate(LIMBS): im=im+f(p,n)*w[:,i+1:i+2]
+    w=weights(p); head=sm(74.5,78,p[:,2])[:,None]*w[:,10:]**.5; im=(torso(p,n)*(1-head)+skull(p,n)*head)*(w[:,:1]+w[:,9:].sum(1,keepdims=True))
+    for i,j in ((0,1),(1,5)):
+        im=im+LIMBS[2*i](p,n)*w[:,j:j+1]; low=sm(12,9,p[:,2])[:,None]
+        im=im+(LIMBS[2*i+1](p,n)*(1-low)+HANDS[i](p,n)*low)*w[:,j+1:j+4].sum(1,keepdims=True)
     return im
-pieces[0]=('Skin','skin',skin_paint)
+pieces[0]=('Skin','skin',skin_paint); pieces[1]=('SkinOwn','own',skin_paint)
 def solid(b):
     bm=load(b); m=bpy.data.meshes.new(b); bm.to_mesh(m); bm.free(); o=bpy.data.objects.new(b,m); bpy.context.scene.collection.objects.link(o); return o
-def fused():
+def fused(head):
     o=solid('torso')
-    for b in ('pos_arm','neg_arm'):
-        t=solid(b); m=o.modifiers.new('u','BOOLEAN'); m.operation='UNION'; m.solver='EXACT'; m.object=t
+    for b in ('pos_arm','neg_arm','pos_hand','neg_hand')+(('skull',) if head else ()):
+        t=solid(b); m=o.modifiers.new('u','BOOLEAN'); m.operation='UNION'; m.solver='EXACT'; m.use_self=True; m.object=t
         bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='u'); bpy.data.objects.remove(t)
     bm=bmesh.new(); bm.from_mesh(o.data); bpy.data.objects.remove(o)
-    bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.5); bmesh.ops.dissolve_degenerate(bm,edges=bm.edges,dist=.05); bmesh.ops.triangulate(bm,faces=bm.faces)
+    bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.3); bmesh.ops.dissolve_degenerate(bm,edges=bm.edges,dist=.05); bmesh.ops.triangulate(bm,faces=bm.faces)
     # soften the crease where arm meets chest, and give the joint more edges to bend with
     near=[e for e in bm.edges if all(9<abs(v.co.x)<25 and v.co.z>46 for v in e.verts) and e.calc_length()>5]
     bmesh.ops.subdivide_edges(bm,edges=near,cuts=1,use_grid_fill=False); bmesh.ops.triangulate(bm,faces=bm.faces)
     for _ in range(3): bmesh.ops.smooth_vert(bm,verts=[v for v in bm.verts if 9<abs(v.co.x)<22 and v.co.z>47],factor=.5,use_axis_x=True,use_axis_y=True,use_axis_z=True)
+    # the same at each wrist and at the neck
+    joint=lambda v:(abs(v.co.x)>28 and 5<v.co.z<13 and v.co.y>-3) or (abs(v.co.x)<12 and 71<v.co.z<79.5 and head)
+    bmesh.ops.subdivide_edges(bm,edges=[e for e in bm.edges if all(map(joint,e.verts)) and e.calc_length()>3.2],cuts=1,use_grid_fill=False); bmesh.ops.triangulate(bm,faces=bm.faces)
+    bm.verts.ensure_lookup_table()
+    for _ in range(3): bmesh.ops.smooth_vert(bm,verts=[v for v in bm.verts if (abs(v.co.x)>28 and 5.2<v.co.z<11 and v.co.y>-2) or (head and abs(v.co.x)<12 and 72<v.co.z<77.5)],factor=.5,use_axis_x=True,use_axis_y=True,use_axis_z=True)
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
     print('SKIN open edges',sum(not e.is_manifold for e in bm.edges)); return bm
 def load(b):
@@ -109,7 +119,7 @@ def load(b):
     bmesh.ops.dissolve_limit(bm,angle_limit=.09,verts=bm.verts,edges=bm.edges); bmesh.ops.triangulate(bm,faces=bm.faces); return bm
 V,F,ID=[],[],[]
 for i,(node,b,_) in enumerate(pieces):
-    bm=fused() if b=='skin' else load(b); bm.verts.index_update(); o=len(V); V+=[v.co.copy() for v in bm.verts]; F+=[tuple(v.index+o for v in f.verts) for f in bm.faces]; ID+=[i]*len(bm.faces); bm.free()
+    bm=fused(b=='skin') if b in('skin','own') else load(b); bm.verts.index_update(); o=len(V); V+=[v.co.copy() for v in bm.verts]; F+=[tuple(v.index+o for v in f.verts) for f in bm.faces]; ID+=[i]*len(bm.faces); bm.free()
 me=bpy.data.meshes.new('all'); me.from_pydata(V,[],F); ob=bpy.data.objects.new('all',me); bpy.context.scene.collection.objects.link(ob)
 bpy.context.view_layer.objects.active=ob; ob.select_set(True); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.smart_project(angle_limit=1.15,island_margin=.004,scale_to_bounds=False); bpy.ops.object.mode_set(mode='OBJECT')
@@ -133,8 +143,8 @@ bpy.data.objects.remove(ob); total=0
 def rig(o,points):
     ar=bpy.data.armatures.new('Rig'); ro=bpy.data.objects.new('Rig',ar); bpy.context.scene.collection.objects.link(ro)
     bpy.context.view_layer.objects.active=ro; bpy.ops.object.mode_set(mode='EDIT')
-    g=lambda p:(lambda q:Vector((q.x,-q.z,q.y)))(where['Skin'](Vector(p)))
-    for n,a,b in [('Body',(0,3,73),(0,3,30)),('Neck',(0,3,73),(0,3,80))]+[(k+s,p*[sx,1,1],q*[sx,1,1]) for s,sx in (('L',1),('R',-1)) for k,p,q in (('Upper',A,E),('Fore',E,W))]:
+    g=lambda p:(lambda q:Vector((q.x,-q.z,q.y)))(where['Skin'](Vector(p)))   # Unity makes its own rest poses, only the names and order count
+    for n,a,b in [('Body',(0,3,73),(0,3,30)),('Neck',(0,3,73),(0,3,80)),('Head',(0,3,73),(0,3,90))]+[(k+s,p*[sx,1,1],q*[sx,1,1]) for s,sx in (('L',1),('R',-1)) for k,p,q in (('Upper',A,E),('Fore',E,W),('Twist',E,W),('Hand',W,W+np.array([0,-9,0])))]:
         e=ar.edit_bones.new(n); e.head=g(a); e.tail=g(b)
     bpy.ops.object.mode_set(mode='OBJECT'); w=weights(np.array(points))
     for j,n in enumerate(BONES):
@@ -143,7 +153,7 @@ def rig(o,points):
             if w[i,j]>.004: vg.add([i],float(w[i,j]),'REPLACE')
     o.parent=ro; o.modifiers.new('Rig','ARMATURE').object=ro
 def build(node,tris,uvs):
-    global total
+    global total,HEADLESS
     key,vs,fs={},[],[]
     for tri in tris:
         f=[]
@@ -155,8 +165,8 @@ def build(node,tris,uvs):
     ok=[i for i,f in enumerate(fs) if len(set(f))==3]
     m=bpy.data.meshes.new(node); m.from_pydata(vs,[],[fs[i] for i in ok]); m.uv_layers.new(name='UV').data.foreach_set('uv',np.array([uvs[i] for i in ok]).ravel())
     o=bpy.data.objects.new(node,m); bpy.context.scene.collection.objects.link(o); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o
-    bpy.ops.object.shade_smooth_by_angle(angle=1.6 if node=='Skin' else 1.0)
-    if node=='Skin': rig(o,[k for k,_ in sorted(key.items(),key=lambda q:q[1])])
+    bpy.ops.object.shade_smooth_by_angle(angle=1.6 if node[:4]=='Skin' else 1.0)
+    if node[:4]=='Skin': HEADLESS=node=='SkinOwn'; rig(o,[k for k,_ in sorted(key.items(),key=lambda q:q[1])])
     print('PART',node,len(ok)); total+=len(ok)
 for node in dict.fromkeys(q[0] for q in pieces):
     g=np.isin(ID,[i for i,q in enumerate(pieces) if q[0]==node]); build(node,P[g],UV[g])

@@ -19,7 +19,7 @@ public class Playground : MonoBehaviour
         spinner.localRotation = G.U(G.Turn(G.Up, spin));
         balloons.localRotation = G.U(G.Turn(G.Right, Mathf.Sin(t * 0.6f) * 0.07f) * G.Turn(G.Back, Mathf.Cos(t * 0.47f) * 0.09f));
         // mostly on, with short dark gaps
-        bool on = !(t % 7.3f < 0.9f && Mathf.Sin(t * 41) + Mathf.Sin(t * 23) > -0.3f);
+        bool on = !(t % 7.3f < 0.9f && Mathf.Sin(t * 13) + Mathf.Sin(t * 8) > -0.3f);
         foreach (var f in flicker) if (f.activeSelf != on) f.SetActive(on);
         for (int i = 0; i < eyes.Length; i++)
         {

@@ -17,6 +17,7 @@ public class Game : MonoBehaviour
 
     public Camera cam;
     public Playground playground;
+    public Mood mood;
     public Ape playerApe, buddyApe;
     public Transform[] orbs;
     public TextMesh scoreLabel, updateLabel;
@@ -38,7 +39,7 @@ public class Game : MonoBehaviour
     void Start()
     {
         buddy = new Buddy(buddyApe);
-        playerApe.HideHead();
+        playerApe.TuckNeck();
         orbHeights = new float[orbs.Length];
         for (int i = 0; i < orbs.Length; i++) orbHeights[i] = orbs[i].position.y;
         scoreLabel.text = "Orbs: 0/" + orbs.Length;
@@ -65,6 +66,7 @@ public class Game : MonoBehaviour
         buddy.Step(dt, t, loco.Head);
         Orbs();
         playground.Step(dt, t, loco.Head);
+        mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
     }
 
     // Asks the website for the newest version. If newer, shows a notice;
@@ -130,9 +132,7 @@ public class Game : MonoBehaviour
         if (flat.magnitude < 0.35f) { flat = view * G.Up * (look.y < 0 ? 1 : -1); flat.y = 0; }
         loco.bodyYaw = G.LerpAngle(loco.bodyYaw, Mathf.Atan2(-flat.x, -flat.z), Mathf.Min(1, dt * 8));
         var facing = G.Turn(G.Up, loco.bodyYaw);
-        Vector3 neck = loco.Head + facing * new Vector3(0, -0.22f, 0.05f);
-        // Near the ground the body leans, so it trails behind the hands.
-        float room = (neck.y - World.FloorUnder(neck)) / Ape.BodyLength, lean = Mathf.Max(0.1f, Mathf.Acos(Mathf.Clamp(room, 0.17f, 1)));
+        FitBody(loco.Head, facing, out var neck, out float lean);
         // The model faces +Z and the player looks along -Z, so turn it half way round.
         ape.PoseBody(new Pose3(neck, facing * G.Turn(G.Right, -lean) * G.Turn(G.Up, Mathf.PI)));
         for (int i = 0; i < 2; i++)
@@ -141,8 +141,41 @@ public class Game : MonoBehaviour
             // A planted hand rests on the surface; a free hand follows the controller.
             Vector3 hand = loco.ToWorld(hands[i].Value);
             if (loco.anchors[i] != null) hand = loco.anchors[i].Value + loco.normals[i] * (Ape.PalmHeight - loco.skins[i]);
+            else if (loco.stopped[i] != null) hand = loco.stopped[i].Value;
             ape.PoseArm(i, new Pose3(hand, loco.turn * handTurns[i]));
         }
+    }
+
+    // Balls along the back, from the neck down: distance and size. They stand for the torso.
+    static readonly Vector2[] Spine = { new(0.06f, 0.10f), new(0.18f, 0.125f), new(0.31f, 0.115f), new(0.42f, 0.09f), new(0.49f, 0.06f) };
+
+    // How deep the torso would be in the ground or in something solid.
+    static float Buried(Vector3 neck, Quaternion facing, float lean)
+    {
+        Vector3 down = facing * new Vector3(0, -Mathf.Cos(lean), Mathf.Sin(lean));
+        float worst = 0;
+        foreach (var s in Spine)
+        {
+            Vector3 at = neck + down * s.x;
+            worst = Mathf.Max(worst, s.y - at.y);
+            if (World.Touch(at, s.y, out _, out float depth)) worst = Mathf.Max(worst, depth);
+        }
+        return worst;
+    }
+
+    // Near the ground the body leans, so it trails behind the hands and never goes through the floor.
+    static void FitBody(Vector3 head, Quaternion facing, out Vector3 neck, out float lean)
+    {
+        const float Drop = 0.22f, Room = 0.14f, Flat = 1.52f;
+        float raise = Mathf.Clamp(Room - (head.y - Drop - World.FloorUnder(head)), 0, 0.12f);
+        neck = head + facing * new Vector3(0, raise - Drop, 0.05f + raise * 1.1f);
+        lean = 0.1f;
+        if (Buried(neck, facing, lean) < 0.002f) return;
+        float bad = lean, good = Flat;
+        for (float a = 0.25f; a <= Flat; a += 0.12f) { if (Buried(neck, facing, a) < 0.002f) { good = a; break; } bad = a; }
+        for (int i = 0; i < 5; i++) { float mid = (bad + good) / 2; if (Buried(neck, facing, mid) < 0.002f) good = mid; else bad = mid; }
+        lean = good;
+        neck.y += Mathf.Min(Buried(neck, facing, lean), 0.08f);
     }
 
     void Orbs()

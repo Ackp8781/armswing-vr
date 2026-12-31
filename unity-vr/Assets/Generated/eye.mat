@@ -33,6 +33,7 @@ Material:
     - _Dst: 1
     - _Flat: 0
     - _Fogged: 0
+    - _Lamp: 0
     m_Colors:
     - _Color: {r: 1, g: 0.9, b: 0.6, a: 1}
   m_BuildTextureStacks: []

@@ -12,6 +12,11 @@ public class Buddy
     public Vector3 pos = new Vector3(0, 0, -4);
     float yaw, speed, wave;
 
+    // Ground, mat or low step under a spot near the buddy.
+    float Floor(Vector3 p) => World.FloorUnder(new Vector3(p.x, pos.y + 0.6f, p.z));
+
+    static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
+
     public Buddy(Ape ape)
     {
         this.ape = ape;
@@ -42,6 +47,7 @@ public class Buddy
             pos.x = Mathf.Clamp(pos.x, -Locomotion.Edge, Locomotion.Edge); pos.z = Mathf.Clamp(pos.z, -Locomotion.Edge, Locomotion.Edge);
             clear = true;
         }
+        pos.y = Mathf.Lerp(pos.y, Floor(pos), Mathf.Min(1, dt * 10));
         if (!clear) speed = 0;
 
         // standing still, it lifts its right hand to you now and then
@@ -54,8 +60,8 @@ public class Buddy
             Vector3 rest = pos + facing * new Vector3(st.side * 0.27f, 0, 0.14f);
             if (st.k >= 1)
             {
-                float off = Vector3.Distance(st.at, rest);
-                if (off > 0.16f && other.k >= 0.75f && off >= Vector3.Distance(other.at, pos + facing * new Vector3(other.side * 0.27f, 0, 0.14f)) - 0.01f) { st.from = st.at; st.k = 0; }
+                float off = Flat(st.at - rest);
+                if (off > 0.16f && other.k >= 0.75f && off >= Flat(other.at - pos - facing * new Vector3(other.side * 0.27f, 0, 0.14f)) - 0.01f) { st.from = st.at; st.k = 0; }
             }
             if (st.k < 1)
             {
@@ -63,7 +69,8 @@ public class Buddy
                 // land ahead of the resting spot, so the body passes over the hand
                 st.to = rest + ahead * Mathf.Min(speed * 0.12f, 0.3f);
                 st.at = Vector3.Lerp(st.from, st.to, G.Smooth(0, 1, st.k));
-                st.at.y = Mathf.Sin(st.k * Mathf.PI) * 0.12f;
+                st.to.y = Floor(st.to);
+                st.at.y = Mathf.Lerp(st.from.y, st.to.y, G.Smooth(0, 1, st.k)) + Mathf.Sin(st.k * Mathf.PI) * 0.12f;
                 high = Mathf.Max(high, Mathf.Sin(st.k * Mathf.PI));
             }
         }
