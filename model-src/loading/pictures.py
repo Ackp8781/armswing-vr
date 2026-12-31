@@ -1,8 +1,8 @@
-# Draws the pictures of the loading screen: the name scratched by three claws, the bar of three finger smears,
-# the lamplight on the ground, and the picture the headset shows while the app starts.
-# Usage: python pictures.py ../../unity-vr/Assets/Textures face.png
-# (face.png comes out of Unity: LoadCheck.MakeFace. The headset's picture is only drawn when it is given.)
-# In the name and the bar the alpha says when a spot appears: 0 at once, 255 when everything is there.
+# Draws the pictures of the loading screen: LOADING scratched into the glass by three claws, the bar of three finger smears,
+# the dirt on the glass, and the picture the headset shows while the app starts.
+# Usage: python pictures.py ../../unity-vr/Assets/Textures face.png [word bar glass splash]
+# (face.png comes out of Unity: LoadCheck.MakeFace. Without names at the end all four are drawn.)
+# In the bar the alpha says when a spot appears: 0 at once, 255 when everything is there.
 import sys, os
 import numpy as np
 from PIL import Image
@@ -162,32 +162,48 @@ def bar(w=2048, h=160):
     return rgb, np.clip(when, 0, 1)
 
 
-# What the lamp shows of the ground, bright in the middle and gone at the edge. The alpha is how bright.
-def pool(ground, size=1024, metres=9.0, tile=3.0, lamp=5.75):
-    g = Image.open(ground).convert('RGB')
-    def spread(im, metre, shift):   # the pattern laid out over the whole circle
-        px = int(size * metre / metres); a = np.asarray(im.resize((px, px), Image.LANCZOS)) / 255.0
-        n = size // px + 2; return np.tile(a, (n, n, 1))[shift:shift + size, shift * 2 % px:shift * 2 % px + size]
-    a, b = spread(g, tile, 70), spread(g.transpose(Image.FLIP_LEFT_RIGHT), tile * 1.57, 210)   # two sizes on top of each other, so nothing repeats
-    g = np.sqrt(a * b)
-    gy, gx = np.mgrid[0:size, 0:size]; r = np.hypot(gx - size / 2 + 0.5, gy - size / 2 + 0.5) / (size / 2)
-    d = r * metres / 2
-    fall = (lamp ** 3 / (lamp ** 2 + d ** 2) ** 1.5) * np.clip(1 - r ** 2, 0, 1) ** 2.6
-    return np.clip(g * np.array([1.0, 0.80, 0.56]) * 1.25, 0, 1), fall
+# What makes the pane visible: wiped arcs, greasy finger marks, runs of old water, dust and hair-thin scratches. How bright, 0 to 1.
+def dirt(size=1024):
+    gy, gx = np.mgrid[0:size, 0:size] / size
+    def cloud(r): a = blur(rng.random((size // 4, size // 4)), r / 4); a = np.kron(a, np.ones((4, 4))); a = blur(a, 3); return (a - a.min()) / (a.max() - a.min())
+    out = 0.16 * cloud(60) * cloud(18)
+    for _ in range(9):                                     # somebody wiped it once, with a dirty cloth
+        x, y, r, w = rng.uniform(-0.3, 1.3), rng.uniform(0.2, 1.6), rng.uniform(0.35, 0.9), rng.uniform(0.03, 0.08)
+        d = np.hypot(gx - x, gy - y) - r; grooves = 0.55 + 0.45 * np.sin(d * rng.uniform(500, 900) + 3 * np.sin(gx * 9))
+        out += np.exp(-(d / w) ** 2) * grooves * np.clip(np.sin(np.arctan2(gy - y, gx - x) * 2 + rng.uniform(0, 6)), 0, 1) * rng.uniform(0.05, 0.12)
+    for _ in range(26):                                    # finger tips
+        x, y, r, a = rng.uniform(0.05, 0.95), rng.uniform(0.05, 0.95), rng.uniform(0.007, 0.011), rng.uniform(0, 3.1)
+        u, v = (gx - x) * np.cos(a) + (gy - y) * np.sin(a), (gy - y) * np.cos(a) - (gx - x) * np.sin(a); d = np.hypot(u, v / 1.4) / r
+        out += np.clip(1.15 - d, 0, 0.3) * (0.5 + 0.5 * np.sin(d * 26 + u * 900)) * rng.uniform(0.3, 0.9)
+    s = Sheet(size, size)
+    for _ in range(40):                                    # scratches and runs of water
+        run = rng.random() < 0.25; n = int(rng.uniform(150, 420) if run else rng.uniform(20, 170)); x, y = rng.uniform(0, size, 2)
+        a = np.pi / 2 + (wander(n, 50, 0.06) if run else rng.uniform(-1.5, 1.5) + np.linspace(0, rng.uniform(-0.7, 0.7), n))
+        pts = np.stack([x + np.cumsum(np.cos(a)) * 1.2, y + np.cumsum(np.sin(a)) * 1.2], 1)
+        k = np.ones(3) * (0.35 if run else rng.uniform(0.3, 0.9)); s.scratch(pts, np.full(n, 1.5 if run else 0.75), k, k * 0.5, np.zeros(n), np.linspace(1, 0.2, n))
+    out += s.rgb[..., 0] * s.cover * 0.8
+    dust = np.zeros((size, size)); dust[rng.integers(2, size - 2, 700), rng.integers(2, size - 2, 700)] = rng.uniform(0.2, 1, 700) ** 2
+    out += blur(dust, 0.8) * 1.5
+    edge = np.clip(np.minimum(np.minimum(gx, 1 - gx), np.minimum(gy, 1 - gy)) / 0.12, 0, 1)  # nothing at the edge of the picture
+    return np.clip(out, 0, 1) * edge
 
 
 if __name__ == '__main__':
-    out = sys.argv[1]
-    s = words('POKOL', 1536, 512, 310, 70)
-    rgb, when = s.done(0.34, 8); save(rgb, when, out + '/title.png')
-    rgb, when = bar(); save(rgb, when, out + '/bar.png')
-    rgb, fall = pool(out + '/ground.png'); save(rgb, fall, out + '/pool.png')
-    if len(sys.argv) > 2 and os.path.exists(sys.argv[2]):
+    out, wanted = sys.argv[1], sys.argv[3:] or ['word', 'bar', 'glass', 'splash']
+    W, H, TALL, TOP = 1536, 384, 230, 77                   # the word: how tall its letters are and where they start
+    rng = np.random.default_rng(7)
+    word, _ = words('LOADING', W, H, TALL, TOP, bleed=False).done(0.32, 7)
+    if 'word' in wanted: save(word, None, out + '/word.png')
+    rng = np.random.default_rng(7)
+    if 'bar' in wanted: rgb, when = bar(); save(rgb, when, out + '/bar.png')
+    if 'glass' in wanted: save(np.repeat(dirt()[..., None], 3, 2), None, out + '/glass.png')
+    if 'splash' in wanted:
         face = np.asarray(Image.open(sys.argv[2]).convert('RGB').resize((1600, 900), Image.LANCZOS)) / 255.0
         # everything but its eyes sinks into the dark, and nothing reaches the edge of the picture
         gy, gx = np.mgrid[0:900, 0:1600]
         fade = np.clip(1 - np.abs(gx - 800) / 640, 0, 1) ** 0.5 * np.clip((790 - gy) / 330, 0, 1) * np.clip(gy / 40, 0, 1)
         face = face ** 1.3 * fade[..., None]
-        s = words('LOADING', 1600, 900, 84, 752, bleed=False)
-        rgb, _ = s.done(0.30, 4)
-        save(np.clip(face + rgb * 0.85, 0, 1), None, out + '/splash.png')
+        k = 84 / TALL; small = Image.fromarray((word * 255 + 0.5).astype(np.uint8)).resize((round(W * k), round(H * k)), Image.LANCZOS)
+        x, y = 800 - small.width // 2, round(752 - TOP * k)
+        face[y:y + small.height, x:x + small.width] += np.asarray(small)[:900 - y] / 255.0 * 0.85
+        save(np.clip(face, 0, 1), None, out + '/splash.png')

@@ -1,9 +1,13 @@
 {
-  "code": 27,
-  "name": "1.8.1",
+  "code": 28,
+  "name": "1.9.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "The game is called Pokol now. Installs over Arm Swing VR and keeps your name and friends",
+  "notes": "New loading screen: a face in the dark behind glass, under a dim lamp. Each time the lamp flickers it is closer. When everything is loaded it breaks the glass and you are in the playground. Pull a trigger to skip it once everything is loaded",
   "history": [
+    {
+      "name": "1.9.0",
+      "notes": "New loading screen: a face in the dark behind glass, under a dim lamp. Each time the lamp flickers it is closer. When everything is loaded it breaks the glass and you are in the playground. Pull a trigger to skip it once everything is loaded"
+    },
     {
       "name": "1.8.1",
       "notes": "The game is called Pokol now. Installs over Arm Swing VR and keeps your name and friends"
@@ -79,10 +83,6 @@
     {
       "name": "1.4.2",
       "notes": "You are a monkey now: monkey hands, furry arms, body and tail, plus a monkey buddy"
-    },
-    {
-      "name": "1.4.1",
-      "notes": "Jumping works, new 3D robot buddy, robot gloves for your hands"
     }
   ]
 }

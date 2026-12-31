@@ -7,17 +7,16 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: loading_pool
-  m_Shader: {fileID: 4800000, guid: 36b8560dc5c750b4f95beb0251925e6f, type: 3}
+  m_Name: loading_rings
+  m_Shader: {fileID: 4800000, guid: eb7ac933a9754f844b50710718f37ecc, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords:
-  - _FOGGED_ON
+  m_InvalidKeywords: []
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
   m_DoubleSidedGI: 0
-  m_CustomRenderQueue: -1
+  m_CustomRenderQueue: 4001
   stringTagMap: {}
   disabledShaderPasses: []
   m_LockedProperties: 
@@ -25,16 +24,13 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _MainTex:
-        m_Texture: {fileID: 2800000, guid: 48b2244d29519af49a2f6754ac08992f, type: 3}
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _Dst: 1
-    - _Flat: 1
-    - _Fogged: 0
-    - _Lamp: 1
+    - _Glow: 1.4
     m_Colors:
-    - _Color: {r: 1, g: 1, b: 1, a: 0.2}
+    - _Color: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

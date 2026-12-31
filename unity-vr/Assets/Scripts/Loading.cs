@@ -3,52 +3,63 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.XR;
 
-// The loading screen: a small scene of its own, so it is there at once. You stand in the dark while the playground loads.
-// The name gets scratched into the air, the bar fills up, and each time the lamp goes out the monster comes back closer.
-// When everything is there the lamp dies, and the dark opens into the playground. A trigger skips the rest once the playground is loaded.
+// The loading screen: a small scene of its own, so it is there at once. A face looks at you out of the dark, through a pane of glass
+// with LOADING scratched into it. The weak lamp above fails every five seconds, and each time the light comes back the face is closer.
+// When the playground is loaded it stands right behind the glass, breaks it and comes through, and then you are in the playground.
+// Everything hangs around your eyes, so there is no ground to see. A trigger skips the rest once the playground is loaded.
 public class Loading : MonoBehaviour
 {
     public Camera cam;
-    public Transform signs;                 // the name, the bar and the words, all around the height of your eyes
-    public Renderer title, bar, shade, cover; // the shade is a soft dark patch behind the bar; the cover is black, all around your head
-    public TextMesh words, tip;
+    public Renderer cover, glass;           // the cover is black, all around your head, and hides the playground until the glass is broken
+    public Transform lamp;                  // turns round the end of its cable
     public Monster monster;
-    public Transform lamp;                  // the bulb and its light on the ground; the monster stands right under it
+    public AudioClip crack, smash;
 
-    public const float Shortest = 3.5f;     // the bar takes at least this many seconds
-    public const float LampHeight = 5.75f, Patience = 15;
-    const float Fall = 0.25f, Stare = 0.17f, Gap = 0.13f, LastStare = 0.75f; // the lamp goes out, it stares at you in the dark, then nothing at all
-    static readonly float[] Away = { 7.5f, 4.8f, 3.25f };  // how far the monster is, in metres
-    static readonly float[] From = { 0, 0.30f, 0.62f };   // and how full the bar is when it goes there
+    public const int Layer = 30;            // everything here is on this layer, so the playground can be left out while nobody sees it
+    public const float Shortest = 6;        // the bar takes at least this many seconds
+    public const float Patience = 15, Longest = 9; // the playground opens after this long, and is shown after this long, whatever happens to the show
+    // In metres, and seen from your eyes: how far the glass is, where the lamp is, how long its cable is, and where the glass is hit
+    public const float Pane = 0.85f, Cable = 1.3f;
+    public static readonly Vector3 Bulb = new Vector3(0, 0.56f, -1.02f);
+    public static readonly Vector2 Blow = new Vector2(0.012f, 0.24f);
 
-    static readonly string[] Tips =
+    public const float First = 4, Every = 5;                        // the lamp fails at this time, and then again and again
+    const float Out = 0.30f, Stare = 0.48f, Back = 0.66f;           // dark; only its eyes are left; nothing at all, while it moves; light again
+    const float BarAt = 1.6f;
+    // The end, in seconds after the light came back for the last time: it hits the glass twice, comes through, everything is dark, and the playground appears.
+    public const float Hit1 = 1.40f, Hit2 = 2.20f, Black = 2.58f, Map = 2.75f, Full = 3.65f;
+    // What it does behind the glass: at this time, so far its eyes are behind it, so far its head is thrown forward, so far its mouth is torn open.
+    static readonly Vector4[] Acts =
     {
-        "Press a hand on the ground and push to move.", "Push down hard with both hands to jump.", "Push off walls and bars to climb.",
-        "Menu button, left controller: servers, codes and friends.", "Right stick: turn.", "Slides and roofs are slippery.",
-        "It turns to you when its lamp goes out.", "Do not go under the dying lamp.", "Nobody has left the playground yet.",
+        new(0, 0.17f, 0, 0), new(0.95f, 0.15f, 0.03f, 0.1f), new(1.25f, 0.42f, -0.35f, 0.5f), new(Hit1, 0.035f, 0.32f, 0.3f),
+        new(1.6f, 0.17f, 0, 0.2f), new(2.0f, 0.50f, -0.45f, 1), new(Hit2, 0.0f, 0.30f, 1), new(Black, -0.52f, -0.05f, 1), new(99, -0.52f, 0, 1),
     };
-    static readonly int Done = Shader.PropertyToID("_Done"), Show = Shader.PropertyToID("_Show"), Tint = Shader.PropertyToID("_Color");
+    static readonly int DoneId = Shader.PropertyToID("_Done"), ShowId = Shader.PropertyToID("_Show"), TintId = Shader.PropertyToID("_Color"), LightId = Shader.PropertyToID("_Light"),
+        BreathId = Shader.PropertyToID("_Breath"), HitId = Shader.PropertyToID("_Hit"), BrokenId = Shader.PropertyToID("_Broken");
 
-    public float Shown { get; private set; }  // how full the bar is
-    public float Light { get; private set; }  // how bright the lamp is
-    public int Place { get; private set; } = -1;
-    public bool Over { get; private set; }    // everything has been shown; the playground may open
+    public float Shown { get; private set; }        // how full the bar is
+    public float BarSeen { get; private set; }      // and how much you see of it
+    public float Light { get; private set; }        // how bright the lamp is
+    public int Place { get; private set; }          // how many times it has come closer
+    public float Away { get; private set; }         // how far its eyes are from yours, in metres
+    public bool Open { get; private set; }          // it is dark: the playground may open now, behind the cover
+    public float End { get; private set; }          // seconds since it stands right behind the glass, 0 before that
+    public bool Gone => End >= Full;                // everything has been shown
 
     readonly List<XRDisplaySubsystem> screens = new List<XRDisplaySubsystem>();
     MaterialPropertyBlock block;
     AsyncOperation work;
     Game game;
-    Vector3 head = new Vector3(0, 1.6f, 0), at;   // at: where you stood when the signs were hung up
+    Vector3 head = new Vector3(0, 1.6f, 0), at;     // at: where your eyes were when everything was hung up around them
     Quaternion look = Quaternion.identity;
-    float t, waited, ready, lampAge, yaw, open;
-    int frames, firstTip, said = -1;
-    bool begun, on, chase, held = true;           // held: a trigger that was already down when the app started does not count
+    float t, waited, ready, age, yaw, next = First, dark = -1, lit = 99; // dark and lit: seconds since the lamp failed and since it came back
+    int frames;
+    bool begun, chase, last, held = true;           // held: a trigger that was already down when the app started does not count
 
     void Start()
     {
         DontDestroyOnLoad(gameObject);
-        firstTip = Random.Range(0, Tips.Length);
-        Step(0, 0, head, look);
+        Step(0, 0, false, new Pose3(Vector3.zero, Quaternion.identity), head, look);
     }
 
     void OnEnable() { Application.onBeforeRender += PlaceCamera; SceneManager.sceneLoaded += Arrived; }
@@ -65,13 +76,8 @@ public class Loading : MonoBehaviour
     {
         if (game != null) return;
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f), real = work == null ? 0 : Mathf.Clamp01(work.progress / 0.89f); // stops at 0.9 until the scene may open
-        // the playground opens after the show, and also when the show got stuck for whatever reason
-        if (real >= 1 && (Over || (ready += dt) > Patience))
-        {
-            work.allowSceneActivation = true;
-            Open(0, new Pose3(Vector3.zero, Quaternion.identity), head);
-            return;
-        }
+        // the playground opens in the dark before the end, and also when the show got stuck for whatever reason
+        if (real >= 1 && (Open || (ready += dt) > Patience)) work.allowSceneActivation = true;
         // let the first pictures out before the work starts
         if (++frames == 3)
         {
@@ -89,20 +95,31 @@ public class Loading : MonoBehaviour
             begun = seen || screens.Count == 0 || (waited += dt) > 6;
             if (!begun) return;
         }
-        bool pulled = Game.Trigger(0, held) || Game.Trigger(1, held);
-        if (pulled && !held && real >= 1) Skip();
-        held = pulled;
-        Step(dt, real, head, look);
+        if (Pulled() && real >= 1) Skip();
+        Step(dt, real, false, new Pose3(Vector3.zero, Quaternion.identity), head, look);
     }
 
-    // Straight to the end: the bar is full and the lamp has been out for long enough.
-    public void Skip() { Shown = 1; Place = Away.Length - 1; on = false; lampAge = 99; }
+    // Has a trigger just been pulled?
+    bool Pulled()
+    {
+        bool before = held;
+        held = Game.Trigger(0, held) || Game.Trigger(1, held);
+        return held && !before;
+    }
+
+    // The first time: the bar is full, so the lamp fails at once and it comes to the glass. The second time: it breaks the glass at once.
+    public void Skip()
+    {
+        if (End > 0) { if (End < Hit2) End = Hit2 - 0.001f; }
+        else { Shown = 1; if (dark >= 0 && dark < Stare) last = true; }
+    }
 
     // The playground is there. From here on its own camera looks at everything.
     void Arrived(Scene scene, LoadSceneMode mode)
     {
         game = FindAnyObjectByType<Game>();
         if (game == null) return;
+        game.waiting = true;
         cam.enabled = false;
         Application.backgroundLoadingPriority = ThreadPriority.BelowNormal;
         frames = 0; waited = 0;
@@ -111,83 +128,121 @@ public class Loading : MonoBehaviour
     void LateUpdate()
     {
         if (game == null) return;
-        // the first pictures of the playground are slow, so they stay behind the dark
         float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
-        if (++frames > 12 && (waited += dt) > 0.3f) open += dt / 1.1f;
-        if (open >= 1) Destroy(gameObject);
-        else Open(open, new Pose3(game.loco.origin, game.loco.turn), game.loco.headLocal);
+        if (Gone || (age += dt) > Longest) { Destroy(gameObject); return; }
+        bool there = ++frames > 12 && (waited += dt) > 0.3f; // the first pictures of the playground are slow, so they stay behind the dark
+        Game.Headset(ref head, ref look);
+        if (Pulled()) Skip();
+        Step(dt, 1, there, new Pose3(game.loco.origin, game.loco.turn), head, look);
+        game.waiting = End < Map;
+        game.cam.cullingMask = there && End < Map ? 1 << Layer : -1;
     }
 
-    // One moment of the loading screen. real: how much of the playground is loaded, 0 to 1. eye and view are in the player's own space.
-    public void Step(float dt, float real, Vector3 eye, Quaternion view)
+    void OnDestroy()
+    {
+        if (game == null) return;
+        game.waiting = false;
+        game.cam.cullingMask = -1;
+    }
+
+    // One moment of the show. real: how much of the playground is loaded, 0 to 1. there: the playground is open and runs, behind the cover.
+    // rig is the player's own space in the world; eye and view are in that space.
+    public void Step(float dt, float real, bool there, Pose3 rig, Vector3 eye, Quaternion view)
     {
         t += dt;
-        // the signs hang still, and come along when you turn or walk away from them
-        float turn = G.Wrap(G.Heading(view) - yaw);
-        if (Mathf.Abs(turn) > 0.6f || Vector3.Distance(eye, at) > 0.45f) chase = true;
-        if (Mathf.Abs(turn) < 0.05f && Vector3.Distance(eye, at) < 0.05f) chase = false;
+        // everything hangs still, and comes along when you turn or move away; near the end it stays right in front of you
+        float turn = G.Wrap(G.Heading(view) - yaw), off = Vector3.Distance(eye, at);
+        if (Mathf.Abs(turn) > 0.6f || off > (End > 0 ? 0.06f : 0.3f)) chase = true;
+        if (Mathf.Abs(turn) < 0.05f && off < 0.04f) chase = false;
         float k = t < 0.35f ? 1 : chase ? 1 - Mathf.Exp(-dt * 4) : 0;
-        yaw += turn * k; at = Vector3.Lerp(at, eye, k); monster.yaw += turn * k;
+        yaw += turn * k; at = Vector3.Lerp(at, eye, k);
+        var here = new Pose3(rig.Apply(at), rig.q * G.Turn(G.Up, yaw)); // you look along its -z
 
-        // the bar never runs back and never gets ahead of the work
-        if (t > 0.5f) Shown = Mathf.Max(Shown, Mathf.Min(real, Shown + dt / Shortest));
+        // the bar comes a little later than the face. It never runs back and never gets ahead of the work
+        BarSeen = G.Smooth(BarAt, BarAt + 1, t);
+        if (t > BarAt + 0.4f) Shown = Mathf.Max(Shown, Mathf.Min(real, Shown + dt / Shortest));
 
-        int want = 0;
-        while (want + 1 < From.Length && Shown >= From[want + 1]) want++;
-        lampAge += dt;
-        bool last = Shown >= 1 && Place == Away.Length - 1;
-        if (on && (Place != want || last) && lampAge > (last ? 1.2f : 0.5f)) { on = false; lampAge = 0; }
-        bool moved = !on && !last && lampAge > (Place < 0 ? 0.75f : Fall + Stare + Gap);
-        if (moved) { on = true; lampAge = 0; Place = want; }
-        float stare = last ? LastStare : Stare;
-        Over |= last && !on && lampAge > Fall + stare + Gap;
-        Light = Place < 0 ? 0 : on ? Mathf.Min(1, lampAge < 0.05f ? lampAge * 14 : 0.7f + (lampAge - 0.05f)) * (0.96f + 0.04f * Mathf.Sin(t * 9) * Mathf.Sin(t * 5.3f)) : Out(lampAge);
+        // the lamp fails every five seconds, and once more as soon as everything is loaded
+        float was = End;
+        if (dark < 0) lit += dt;
+        if (End > 0) End += dt;
+        else if (dark < 0)
+        {
+            if (t > next || Shown >= 1 && lit > 0.7f) { dark = 0; last = Shown >= 1; next = t + Every + 0.3f * Mathf.Sin(Place * 2.4f + 1); }
+        }
+        else
+        {
+            float before = dark;
+            dark += dt;
+            if (before < Stare && dark >= Stare) { Place++; Open |= last; }
+            if (last && !there) dark = Mathf.Min(dark, Back - 0.1f); // opening the playground takes a moment
+            if (dark >= Back) { dark = -1; lit = 0; if (last) End = 0.0001f; }
+        }
+        Light = dark >= 0 ? Failing(dark) : Mathf.Min(1, lit < 0.05f ? lit * 12 : 0.6f + (lit - 0.05f) * 1.5f);
+        Light *= G.Smooth(0, 0.4f, t) * (1 - G.Smooth(Black - 0.12f, Black - 0.02f, End)) * (0.97f + 0.03f * Mathf.Sin(t * 9) * Mathf.Sin(t * 5.3f));
 
-        var here = new Pose3(new Vector3(at.x, 0, at.z), G.Turn(G.Up, yaw));
-        Vector3 spot = here.Apply(new Vector3(0, 0, -Away[Mathf.Max(Place, 0)]));
-        lamp.position = monster.transform.position = G.U(spot);
-        monster.lamp = here.Apply(new Vector3(0, LampHeight, 0.9f - Away[Mathf.Max(Place, 0)])); // a little in front of it, so it shines on its face
-        monster.Step(moved ? 0.4f : dt, t, eye, Light); // it has already begun to bend down when the light comes back
-        bool there = Place >= 0 && (on || lampAge < Fall + stare);
-        if (monster.gameObject.activeSelf != there) monster.gameObject.SetActive(there);
-        Mood.OnlyLamp(Light, eye, view * G.Forward);
+        // the lamp swings a little, and a lot after the glass was hit
+        float hit = End > Hit1 ? End - Hit1 : 0, ring = 0.12f * Mathf.Exp(-hit * 0.5f) * Mathf.Sin(hit * 2.7f);
+        G.Place(lamp, here.Apply(Bulb + new Vector3(0, Cable, 0)), here.q * G.Turn(G.Back, 0.030f * Mathf.Sin(t * 2.7f)) * G.Turn(G.Right, 0.020f * Mathf.Sin(t * 2.6f + 1) + ring));
+        Vector3 bulb = G.U(lamp.TransformPoint(0, -Cable, 0));
 
-        int percent = Mathf.FloorToInt(Shown * 100 + 0.001f);
-        if (percent != said) { said = percent; words.text = "Loading " + percent + "%"; }
-        string hint = Tips[(firstTip + (int)(t / 7)) % Tips.Length];
-        if (tip.text != hint) tip.text = hint;
-        Hang(new Pose3(Vector3.zero, Quaternion.identity), G.Smooth(0.3f, 0.9f, t), Mathf.Clamp01((t - 0.25f) / 1.0f));
-    }
+        // it comes a good deal closer at first and less and less after that, but never as close as at the very end
+        bool behind = End > 0 || last && dark >= Stare;
+        Vector4 act = Act(End);
+        Away = behind ? Pane + act.y : 1.03f + 1.17f * Mathf.Pow(0.55f, Place);
+        float high = Away * 0.17f, palm = Mathf.Min(Pane + 0.012f, Away - 0.06f);
+        var s = monster.strings ??= new Monster.Strings();
+        s.eyes = here.Apply(new Vector3(0, high, -Away));
+        s.nod = act.z; s.gape = act.w; s.still = Place == 0 || behind; s.bend = 1;
+        // from far away you see little more than its eyes and forehead, near the glass all of its face
+        float far = G.Smooth(1.0f, 2.2f, Away);
+        s.power = Mathf.Lerp(0.015f, 0.016f, far); s.sky = Mathf.Lerp(0.42f, 0.32f, far); s.dark = s.eyes.y - Mathf.Lerp(1.05f, 0.82f, far); s.gloom = Mathf.Lerp(0.40f, 0.52f, far);
+        s.reach = behind ? 1 : 0; s.facing = here.q * G.Back; s.claw = 0.03f + 0.6f * G.Smooth(Hit2, Black, End);
+        for (int i = 0; i < 2; i++)
+        {
+            float side = i == 0 ? 1 : -1;
+            s.palms[i] = here.Apply(new Vector3(side * 0.31f, 0.02f + 0.03f * side, -palm)); s.fingers[i] = here.q * new Vector3(side * 0.22f, 1, 0).normalized;
+        }
+        monster.yaw = G.Heading(here.q); monster.lamp = bulb;
+        monster.Step(dt, t, rig.Apply(eye), Light);
+        bool seen = dark < Stare && End < Black;
+        if (monster.gameObject.activeSelf != seen) monster.gameObject.SetActive(seen);
+        if (lamp.gameObject.activeSelf != End < Black) lamp.gameObject.SetActive(End < Black);
+        // your torch hardly reaches it from far away, and lights up its face when it comes through the glass
+        if (End < Black) Mood.OnlyLamp(Light, rig.Apply(eye), rig.q * view * G.Forward, Away > 1 ? Mathf.Lerp(0.20f, 0.08f, G.Smooth(1.05f, 1.7f, Away)) : Mathf.Lerp(0.5f, 0.20f, G.Smooth(0.45f, 0.9f, Away)));
 
-    // One short dip, then dark.
-    static float Out(float s) => s < 0.09f ? Mathf.Lerp(1, 0.3f, s / 0.09f) : s < 0.16f ? Mathf.Lerp(0.3f, 0.55f, (s - 0.09f) / 0.07f) : Mathf.Lerp(0.55f, 0, (s - 0.16f) / (Fall - 0.16f));
+        // the glass, with everything that is on it
+        float breath = behind ? G.Smooth(0.30f, 0.16f, act.y) * (0.5f - 0.5f * Mathf.Cos(End * 4.4f)) : 0, bright = G.Smooth(0, 0.4f, t) * (0.75f + 0.25f * Light) * (1 - 0.5f * G.Smooth(0, 0.6f, End)); // at the end nothing keeps you from looking into its mouth
+        G.Place(glass.transform, here.Apply(new Vector3(0, 0, -Pane)), here.q);
+        block ??= new MaterialPropertyBlock();
+        block.Clear();
+        block.SetFloat(DoneId, Shown); block.SetVector(ShowId, new Vector4(bright, bright * BarSeen, 1 - G.Smooth(Full - 0.35f, Full, End), 0));
+        Vector3 shine = glass.transform.InverseTransformPoint(G.U(bulb));
+        block.SetVector(LightId, new Vector4(shine.x, shine.y, shine.z, Light)); block.SetVector(BreathId, new Vector4(0, high - 0.24f, 0.11f, breath * 0.10f));
+        // the first blow cracks it round the place, and the cracks creep on until the second one
+        block.SetVector(HitId, new Vector4(Blow.x, Blow.y, End < Hit1 ? 0 : 0.27f * Mathf.Min(1, (End - Hit1) / 0.07f) + 0.12f * G.Smooth(Hit1 + 0.1f, Hit2, End), 0));
+        block.SetFloat(BrokenId, Mathf.Max(0, End - Hit2));
+        glass.SetPropertyBlock(block);
+        if (was < Hit1 && End >= Hit1 && End < Hit2 - 0.1f) Play(crack);
+        if (was < Hit2 && End >= Hit2) Play(smash);
 
-    // The dark opens. part: 0 is all black, 1 is gone. rig is the player's own space in the world.
-    public void Open(float part, Pose3 rig, Vector3 eye)
-    {
-        cover.enabled = true;
         cover.transform.position = G.U(rig.Apply(eye));
-        Set(cover, Tint, new Color(0, 0, 0, 1 - G.Smooth(0.2f, 1, part)));
-        Hang(rig, 1 - G.Smooth(0, 0.5f, part), 1);
+        block.Clear(); block.SetColor(TintId, new Color(0, 0, 0, 1 - G.Smooth(Map, Full, End)));
+        cover.SetPropertyBlock(block);
     }
 
-    void Hang(Pose3 rig, float bright, float scratched)
+    // The lamp fails: one short dip, then dark.
+    static float Failing(float s) => s < 0.10f ? Mathf.Lerp(1, 0.3f, s / 0.10f) : s < 0.18f ? Mathf.Lerp(0.3f, 0.7f, (s - 0.10f) / 0.08f) : Mathf.Lerp(0.7f, 0, (s - 0.18f) / (Out - 0.18f));
+
+    // Where it is between two of its acts. It gets faster and faster until it hits the glass.
+    static Vector4 Act(float s)
     {
-        G.Place(signs, rig.Apply(at), rig.q * G.Turn(G.Up, yaw));
-        Set(title, bright, scratched); Set(bar, bright, Shown); Set(shade, Tint, new Color(0, 0, 0, 0.85f * bright));
-        words.color = new Color(0.94f, 0.87f, 0.74f, bright);
-        tip.color = new Color(0.62f, 0.56f, 0.50f, bright);
+        int i = 1;
+        while (i < Acts.Length - 1 && s >= Acts[i].x) i++;
+        float k = Mathf.InverseLerp(Acts[i - 1].x, Acts[i].x, s);
+        return Vector4.Lerp(Acts[i - 1], Acts[i], Acts[i].x is Hit1 or Hit2 ? k * k : k * k * (3 - 2 * k));
     }
 
-    void Set(Renderer r, float bright, float done)
-    {
-        block ??= new MaterialPropertyBlock();
-        block.Clear(); block.SetFloat(Show, bright); block.SetFloat(Done, done); r.SetPropertyBlock(block);
-    }
-
-    void Set(Renderer r, int id, Color c)
-    {
-        block ??= new MaterialPropertyBlock();
-        block.Clear(); block.SetColor(id, c); r.SetPropertyBlock(block);
-    }
+    // The sound stays when the loading screen is gone, so the last pieces can still be heard falling.
+    void Play(AudioClip sound) { if (Application.isPlaying) AudioSource.PlayClipAtPoint(sound, glass.transform.position, 0.75f); }
 }

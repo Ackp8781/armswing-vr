@@ -26,12 +26,13 @@ public class Mood : MonoBehaviour
     static readonly Vector4[] Nowhere = { new(0, -100, 0, 1), new(0, -100, 0, 1), new(0, -100, 0, 1) }, Nothing = new Vector4[3];
 
     // For the loading screen: one lamp and your torch, which fail together. No coloured glows.
-    public static void OnlyLamp(float power, Vector3 head, Vector3 look)
+    // torch: how strong the torch is, 1 is as strong as in the playground.
+    public static void OnlyLamp(float power, Vector3 head, Vector3 look, float torch = 1)
     {
         Shader.SetGlobalFloat(PowerId, power);
         Shader.SetGlobalVectorArray(PosId, Nowhere);
         Shader.SetGlobalVectorArray(ColorId, Nothing);
-        Torch(head, look, power);
+        Torch(head, look, power * torch);
     }
 
     static void Torch(Vector3 head, Vector3 look, float power)

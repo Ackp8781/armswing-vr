@@ -1,7 +1,8 @@
 // The monster: its wrinkles catch the dying lamp above it, the moon, the coloured glows and your torch. The alpha of the picture says how wet it is.
 Shader "Game/Monster"
 {
-    Properties { _MainTex ("Picture", 2D) = "white" {} _Relief ("Wrinkles", 2D) = "bump" {} _Over ("Lamp above it, w is its power", Vector) = (0,6,0,1) }
+    Properties { _MainTex ("Picture", 2D) = "white" {} _Relief ("Wrinkles", 2D) = "bump" {} _Over ("Lamp above it, w is its power", Vector) = (0,6,0,1)
+        _Sky ("How much light it gets from the night sky", Float) = 1 _Sink ("Black below the first height, all there above the second", Vector) = (-1000,-999,0,0) }
     SubShader
     {
         Tags { "RenderType"="Opaque" "Queue"="Geometry" }
@@ -14,7 +15,7 @@ Shader "Game/Monster"
             #pragma multi_compile _ UNITY_SINGLE_PASS_STEREO STEREO_INSTANCING_ON STEREO_MULTIVIEW_ON
             #include "UnityCG.cginc"
             #include "Night.hlsl"
-            sampler2D _MainTex, _Relief; float4 _Over;
+            sampler2D _MainTex, _Relief; float4 _Over, _Sink; half _Sky;
             struct Input { float4 at : POSITION; float3 normal : NORMAL; float4 tangent : TANGENT; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Mid { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 away : TEXCOORD1; half3 normal : TEXCOORD2; half3 along : TEXCOORD3; half3 across : TEXCOORD4; UNITY_VERTEX_OUTPUT_STEREO };
             Mid vert(Input v)
@@ -32,14 +33,14 @@ Shader "Game/Monster"
                 half3 bump = tex2D(_Relief, i.uv).xyz * 2 - 1; half4 paint = tex2D(_MainTex, i.uv);
                 half3 n = normalize(bump.x * i.along + bump.y * i.across + bump.z * i.normal), view = -normalize(i.away);
                 float3 at = i.away + _WorldSpaceCameraPos, to = _Over.xyz - at; float d2 = dot(to, to); half3 dir = to * rsqrt(d2);
-                half3 light = GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * (0.10 + 0.05 * n.y)
-                    + GammaToLinearSpace(half3(0.62, 0.75, 1.0)) * 0.34 * saturate(dot(n, normalize(half3(0.42, 0.50, 0.76)))) + Extra(at, n);
+                half3 light = (GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * (0.10 + 0.05 * n.y)
+                    + GammaToLinearSpace(half3(0.62, 0.75, 1.0)) * 0.34 * saturate(dot(n, normalize(half3(0.42, 0.50, 0.76))))) * _Sky + Extra(at, n);
                 half3 lamp = LAMP * (_Over.w * 17 / (1 + d2)); light += lamp * saturate(dot(n, dir));
                 // shine: your torch sits at your eyes, so it shines straight back
                 half cone = smoothstep(0.80, 0.965, dot(-view, _TorchDir.xyz));
                 half back = saturate(dot(n, view)), over = saturate(dot(n, normalize(view + dir)));
                 half3 shine = paint.a * (0.7 * _TorchColor.rgb * cone * pow(back, 40) / (1 + 0.075 * dot(i.away, i.away)) + lamp * pow(over, 32));
-                return half4(Fog(paint.rgb * light + shine, i.away), 1);
+                return half4(Fog(paint.rgb * light + shine, i.away) * smoothstep(_Sink.x, _Sink.y, at.y), 1);
             }
             ENDHLSL
         }

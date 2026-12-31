@@ -23,6 +23,7 @@ public class Game : MonoBehaviour
     public Ape playerApe, buddyApe;
     public TextMesh updateLabel;
     public TextAsset versionCode;
+    [System.NonSerialized] public bool waiting; // the loading screen still covers everything, so you cannot move or press anything yet
 
     public readonly Locomotion loco = new Locomotion();
     public readonly Online online = new Online();
@@ -60,8 +61,8 @@ public class Game : MonoBehaviour
         t += dt;
         StandOnFloor();
         Headset(ref loco.headLocal, ref headTurn);
-        Buttons();
-        for (int i = 0; i < 2; i++) ReadHand(i);
+        if (!waiting) Buttons();
+        for (int i = 0; i < 2; i++) if (waiting) hands[i] = null; else ReadHand(i);
         loco.Step(Mathf.Min(dt, 0.05f), hands);
         PoseAvatar(playerApe, loco, headTurn, hands, handTurns, dt);
         PlaceCamera();

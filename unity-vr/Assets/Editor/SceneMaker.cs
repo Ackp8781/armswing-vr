@@ -144,7 +144,7 @@ public static class SceneMaker
         RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
     }
 
-    // The app starts here: the signs, a lamp and a copy of the monster in the dark. It has to stay small, because nothing covers its own loading.
+    // The app starts here: a copy of the monster in the dark, a weak lamp and a pane of glass. It has to stay small, because nothing covers its own loading.
     static void LoadingScreen(Game game)
     {
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
@@ -157,44 +157,120 @@ public static class SceneMaker
         cam.nearClipPlane = 0.05f; cam.farClipPlane = 60; cam.allowHDR = false;
         cam.transform.position = new Vector3(0, 1.6f, 0);
 
-        // the signs hang on a ball round your eyes: up is how high you look to see them, in degrees
-        var quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
-        it.signs = new GameObject("Signs").transform;
-        it.signs.SetParent(it.transform, false);
-        void Hang(Transform sign, float up) { var q = Quaternion.Euler(-up, 0, 0); sign.localPosition = q * Vector3.forward * 1.5f; sign.localRotation = q; }
-        Renderer Sign(string name, float wide, float up)
+        // The black cover comes first and hides everything drawn before it, so also the playground. All the rest is drawn on top of it, one layer after the other.
+        const int First = 4000;
+        Renderer Late(Renderer r, int layer, Material m, string save = null)
         {
-            var picture = Picture(name);
-            var g = Show("Sign " + name, quad, Paint("Game/Sign", "loading_" + name, name), it.signs, Vector3.zero);
-            Hang(g.transform, up);
-            g.transform.localScale = new Vector3(wide, wide * picture.height / picture.width, 1);
-            return Above(g, 102);
+            if (save != null) m = Save(new Material(m), save);
+            m.renderQueue = First + layer; r.sharedMaterial = m; r.sortingOrder = 100 + layer;
+            return r;
         }
-        Renderer Above(GameObject g, int layer) { var r = g.GetComponent<Renderer>(); r.sortingOrder = layer; return r; }
-        TextMesh Words(string name, float up, float high) { var w = Label(name, it.signs, Vector3.zero, 72, Color.white); w.characterSize = high * 0.14f; Hang(w.transform, up); Above(w.gameObject, 103); return w; }
-        it.title = Sign("title", 0.9f, 24.5f); it.bar = Sign("bar", 1.0f, -20);
-        it.words = Words("Words", -23.8f, 0.034f); it.tip = Words("Tip", -27.2f, 0.028f);
-        // a soft dark patch behind the bar, so you can read it in front of the lit ground
-        var shade = Show("Shade", quad, Paint("Game/Menu", "loading_shade", "glow"), it.signs, Vector3.zero);
-        Hang(shade.transform, -23); shade.transform.localScale = new Vector3(2.0f, 0.75f, 1);
-        it.shade = Above(shade, 101);
-        var black = Paint("Game/Menu", "loading_cover", null);
-        black.color = Color.black;
-        var cover = Show("Cover", Resources.GetBuiltinResource<Mesh>("Cube.fbx"), black, it.transform, new Vector3(0, 1.6f, 0));
-        it.cover = Above(cover, 100); it.cover.enabled = false;
+        Renderer Thing(string name, Mesh mesh, Transform parent, int layer, Material m) => Late(Show(name, mesh, m, parent, Vector3.zero).GetComponent<Renderer>(), layer, m);
+        var quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+        it.cover = Thing("Cover", Resources.GetBuiltinResource<Mesh>("Cube.fbx"), it.transform, 0, Paint("Game/Dark", "loading_cover", null));
 
-        it.monster = Object.Instantiate(game.monster.gameObject).GetComponent<Monster>();
+        it.monster = Object.Instantiate(game.monster.gameObject, it.transform).GetComponent<Monster>();
         it.monster.name = "Monster"; it.monster.yaw = 0;
-        G.Place(it.monster.transform, new Vector3(0, 0, -7.5f), Quaternion.identity);
-        it.lamp = new GameObject("Lamp").transform;
-        var bulb = Object.Instantiate(game.playground.flicker[0], it.lamp);
-        bulb.name = "Bulb"; bulb.transform.localPosition = new Vector3(0, Loading.LampHeight, 0);
-        var pool = Show("Light on the ground", quad, Sprite("loading_pool", "pool", new Color(1, 1, 1, 0.20f), true, false, true, true), it.lamp, new Vector3(0, 0.01f, 0)).transform;
-        pool.localScale = new Vector3(9, 9, 1); pool.localRotation = Quaternion.Euler(90, 0, 0);
+        G.Place(it.monster.transform, new Vector3(0, 0, -2.5f), Quaternion.identity);
+        Object.DestroyImmediate(it.monster.transform.Find("Shadow").gameObject); // there is no ground
+        foreach (var r in it.monster.GetComponentsInChildren<Renderer>())
+            if (r == it.monster.skin) Late(r, 1, r.sharedMaterial, "loading_monster");
+            else if (r.name == "Rings") Late(r, 1, r.sharedMaterial, "loading_rings");
+            else Late(r, 2, r.name == "Eye" && r.transform == it.monster.halos[0] ? Save(new Material(r.sharedMaterial), "loading_eye") : it.monster.halos[0].GetComponent<Renderer>().sharedMaterial);
+
+        it.lamp = Thing("Lamp", Save(LampMesh(), "loading_lamp"), it.transform, 1, Paint("Game/Lamp", "loading_lamp", null)).transform;
+
+        // up is how high you look to see something on the glass, in degrees
+        var pane = Paint("Game/Glass", "loading_glass", null);
+        Vector4 Sign(string name, float wide, float up) { var picture = Picture(name); pane.SetTexture("_" + char.ToUpper(name[0]) + name.Substring(1), picture); return new Vector4(0, Loading.Pane * Mathf.Tan(up * Mathf.Deg2Rad), wide, wide * picture.height / picture.width); }
+        pane.SetVector("_WordAt", Sign("word", 0.30f, -12.5f)); pane.SetVector("_BarAt", Sign("bar", 0.34f, -18.5f));
+        pane.SetTexture("_Dirt", Picture("glass"));
+        it.glass = Thing("Glass", Save(PaneMesh(Loading.Blow), "loading_glass"), it.transform, 3, pane);
+        it.glass.transform.localPosition = new Vector3(0, 1.6f, Loading.Pane);
+        it.crack = Sound("crack"); it.smash = Sound("smash");
+        foreach (var g in it.GetComponentsInChildren<Transform>(true)) g.gameObject.layer = Loading.Layer;
         EditorSceneManager.SaveScene(scene, LoadingPath);
     }
 
-    // Picture settings that suit the headset.
+    static AudioClip Sound(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/" + name + ".wav");
+
+    // A lamp that hangs from above: the cable is fixed at 0 and the bulb is at its other end. The colours are how much light falls on it.
+    static Mesh LampMesh()
+    {
+        var at = new List<Vector3>(); var colors = new List<Color>(); var tris = new List<int>();
+        const float End = -Loading.Cable;
+        // joins two rings of corners
+        void Band(int n, float y0, float r0, Color c0, float y1, float r1, Color c1)
+        {
+            int first = at.Count;
+            for (int i = 0; i <= n; i++)
+            {
+                float a = i * 2 * Mathf.PI / n; var way = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                at.Add(way * r0 + Vector3.up * y0); at.Add(way * r1 + Vector3.up * y1); colors.Add(c0); colors.Add(c1);
+                if (i < n) { int k = first + i * 2; tris.AddRange(new[] { k, k + 1, k + 2, k + 2, k + 1, k + 3 }); }
+            }
+        }
+        Color cable = new Color(0.11f, 0.08f, 0.06f), rust = new Color(0.13f, 0.08f, 0.05f), rim = new Color(0.19f, 0.11f, 0.065f), inside = new Color(0.27f, 0.16f, 0.085f), edge = new Color(0.16f, 0.095f, 0.05f), bulb = new Color(0.56f, 0.37f, 0.20f);
+        Band(4, 0, 0.004f, Color.black, End + 0.12f, 0.004f, cable);
+        Band(8, End + 0.12f, 0.010f, cable, End + 0.075f, 0.022f, rust);     // where the cable goes in
+        Band(10, End + 0.080f, 0.022f, rust, End + 0.055f, 0.060f, rust); Band(10, End + 0.055f, 0.060f, rust, End - 0.012f, 0.128f, rim);
+        Band(10, End + 0.072f, 0.018f, inside, End + 0.050f, 0.056f, inside); Band(10, End + 0.050f, 0.056f, inside, End - 0.012f, 0.124f, edge);
+        Band(7, End + 0.050f, 0.012f, inside, End + 0.018f, 0.024f, bulb); Band(7, End + 0.018f, 0.024f, bulb, End - 0.006f, 0.017f, bulb); Band(7, End - 0.006f, 0.017f, bulb, End - 0.013f, 0, bulb);
+        var mesh = new Mesh(); mesh.SetVertices(at); mesh.SetColors(colors); mesh.SetTriangles(tris, 0); mesh.RecalculateBounds();
+        return mesh;
+    }
+
+    // A pane that is already cut into the pieces it will break into: cracks run out from the place where it is hit, and rings connect them.
+    static Mesh PaneMesh(Vector2 hit)
+    {
+        var random = new System.Random(5);
+        float Some(float a, float b) => a + (float)random.NextDouble() * (b - a);
+        const int Spokes = 19;
+        float[] rings = { 0.030f, 0.075f, 0.135f, 0.21f, 0.30f, 0.41f, 0.55f, 0.73f, 0.97f, 1.30f };
+        var at = new List<Vector3>(); var edges = new List<Vector4>(); var pieces = new List<Vector4>();
+        // cuts[i] belongs to the side from corner i to the next one: when its crack opens (times the way to the hit), and how bright it is
+        void Piece(Vector2[] corners, Vector2[] cuts)
+        {
+            Vector2 middle = Vector2.zero; foreach (var c in corners) middle += c / corners.Length;
+            var piece = new Vector4(middle.x, middle.y, Some(0, 1), Some(0, 1));
+            for (int i = 0; i < corners.Length; i++)
+            {
+                Vector2 a = corners[i], b = corners[(i + 1) % corners.Length], side = (b - a).normalized;
+                float inside = Mathf.Abs(side.x * (middle.y - a.y) - side.y * (middle.x - a.x)), da = Vector2.Distance(a, hit) * cuts[i].x, db = Vector2.Distance(b, hit) * cuts[i].x;
+                at.Add(a); at.Add(b); at.Add(middle);
+                edges.Add(new Vector4(0, da, cuts[i].y, 0)); edges.Add(new Vector4(0, db, cuts[i].y, 0)); edges.Add(new Vector4(inside, (da + db) / 2, cuts[i].y, 0));
+                for (int k = 0; k < 3; k++) pieces.Add(piece);
+            }
+        }
+        var way = new float[Spokes]; var far = new float[Spokes];
+        for (int s = 0; s < Spokes; s++) { way[s] = (s + Some(-0.36f, 0.36f)) * 2 * Mathf.PI / Spokes; far[s] = Some(0.55f, 1.7f); } // some cracks run a long way at once
+        var corner = new Vector2[rings.Length, Spokes]; var along = new Vector2[rings.Length, Spokes]; var round = new Vector2[rings.Length, Spokes];
+        for (int r = 0; r < rings.Length; r++)
+            for (int s = 0; s < Spokes; s++)
+            {
+                float a = way[s] + Some(-0.05f, 0.05f), d = rings[r] * Some(0.84f, 1.16f);
+                corner[r, s] = hit + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * d;
+                along[r, s] = new Vector2(far[s], Some(0.55f, 1)); round[r, s] = new Vector2(Some(1.0f, 2.8f), Some(0.25f, 0.8f));
+            }
+        for (int s = 0; s < Spokes; s++)
+        {
+            int n = (s + 1) % Spokes;
+            Piece(new[] { hit, corner[0, s], corner[0, n] }, new[] { new Vector2(0.3f, 1), round[0, s], new Vector2(0.3f, 1) });
+            for (int r = 0; r + 1 < rings.Length; r++)
+            {
+                Vector2 a = corner[r, s], b = corner[r + 1, s], c = corner[r + 1, n], d = corner[r, n];
+                if (Some(0, 1) < 0.62f) { Piece(new[] { a, b, c, d }, new[] { along[r, s], round[r + 1, s], along[r, n], round[r, s] }); continue; }
+                var cut = new Vector2(Some(1.2f, 3.5f), Some(0.2f, 0.6f));
+                Piece(new[] { a, b, c }, new[] { along[r, s], round[r + 1, s], cut }); Piece(new[] { a, c, d }, new[] { cut, along[r, n], round[r, s] });
+            }
+        }
+        var mesh = new Mesh(); mesh.SetVertices(at); mesh.SetUVs(0, edges); mesh.SetUVs(1, pieces);
+        mesh.SetTriangles(Enumerable.Range(0, at.Count).ToArray(), 0);
+        mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 8); // the pieces fly about
+        return mesh;
+    }
+
+    // Picture and sound settings that suit the headset.
     static void Import()
     {
         AssetDatabase.Refresh();
@@ -203,7 +279,7 @@ public static class SceneMaker
             var path = AssetDatabase.GUIDToAssetPath(id);
             var t = (TextureImporter)AssetImporter.GetAtPath(path);
             string name = System.IO.Path.GetFileNameWithoutExtension(path);
-            bool sign = name is "title" or "bar", one = sign || name is "glow" or "moon" or "pool" or "splash" or "body" or "icon" || name.Contains("face") || name.Contains("monster");
+            bool sign = name is "word" or "bar", one = sign || name is "glow" or "moon" or "glass" or "splash" or "body" or "icon" || name.Contains("face") || name.Contains("monster");
             // the splash picture is copied into the app as it is; Unity itself never shows it
             bool relief = path.EndsWith("relief.png"); // directions, not colours
             t.npotScale = TextureImporterNPOTScale.None;
@@ -212,6 +288,14 @@ public static class SceneMaker
             t.wrapMode = one ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = sign || name.Contains("monster") ? 2048 : name == "splash" ? 32 : 1024, format = relief ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4 });
             t.SaveAndReimport();
+        }
+        // short sounds that have to come at once
+        foreach (var id in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Sounds" }))
+        {
+            var s = (AudioImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(id));
+            var how = s.defaultSampleSettings;
+            how.loadType = AudioClipLoadType.DecompressOnLoad; how.compressionFormat = AudioCompressionFormat.Vorbis; how.quality = 0.7f; how.preloadAudioData = true;
+            s.defaultSampleSettings = how; s.SaveAndReimport();
         }
     }
 
