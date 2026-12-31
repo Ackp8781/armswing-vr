@@ -11,7 +11,7 @@ public static class SoundCheck
 {
     const float Dt = 1f / 72;
     static readonly Dictionary<string, (int count, float loud)> heard = new Dictionary<string, (int, float)>();
-    static readonly string[] Lasting = { "wind", "rush", "crickets", "ghost", "hum", "breath" }; // without play mode these start anew every frame, so they are not counted
+    static readonly string[] Lasting = { "wind", "rush", "crickets", "ghost", "hum", "breath", "tape", "static" }; // without play mode these start anew every frame, so they are not counted
     static int left, right; static float strongest, now; static readonly List<float> times = new List<float>();
     static void Say(string s) => Debug.Log("[check] " + s);
     static Vector3 V(double x, double y, double z) => new Vector3((float)x, (float)y, (float)z);
@@ -47,7 +47,7 @@ public static class SoundCheck
         Action<string, Vector3, float> ear = (name, at, loud) => { heard.TryGetValue(name, out var h); heard[name] = (h.count + 1, Mathf.Max(h.loud, loud)); if (!Lasting.Contains(name)) times.Add(now); };
         Action<int, float, float> skin = (hand, power, time) => { if (hand == 0) left++; else right++; strongest = Mathf.Max(strongest, power); };
         Sounds.Heard += ear; Buzz.Felt += skin;
-        try { Body(game); Night(game); Beast(game); Board(game); Friend(game); }
+        try { Body(game); Night(game); Beast(game); Board(game); Friend(game); Tape(game); }
         finally { Sounds.Heard -= ear; Buzz.Felt -= skin; }
         Say("sound check done");
     }
@@ -102,6 +102,19 @@ public static class SoundCheck
         for (int i = 0; i < 288; i++) { turns[1] = G.Turn(G.Up, 0.7f - i / 288f * 1.4f) * G.Turn(G.Right, 0.35f * Mathf.Sin(i * 0.05f)); Step(); } Tell("pointing all over it for 4 s");
         Vector3 key = game.menu.GetComponentsInChildren<Renderer>().First(x => x.name.StartsWith("CLOSE")).transform.position; Vector3 way = (G.U(key) - m.ToWorld(hand)).normalized;
         turns[1] = Quaternion.FromToRotation(G.Forward, way); Step(); Clear(); pull[1] = true; Step(); Tell($"pressing CLOSE (menu open: {menu.Open})");
+    }
+
+    // Also takes pictures: calm, disturbed, long after, and with the menu open.
+    static void Tape(Game game)
+    {
+        var it = game.camcorder; string dir = Environment.GetEnvironmentVariable("SHOT_DIR") ?? "Build"; Directory.CreateDirectory(dir); game.menu.gameObject.SetActive(false); game.burst.gameObject.SetActive(false); game.cam.fieldOfView = 90; now = 0;
+        game.cam.transform.SetPositionAndRotation(new Vector3(0, 1.5f, 6), Quaternion.Euler(-4, 0, 0)); game.mood.Step(5, V(0, 1.5, -6), V(0, 0, -1)); Checks.Shoot(game.cam, dir + "/cam_without.png", 1200, 1100);
+        float most = 0, last = -9, whole = 0; int close = 0;
+        void Run(float seconds, float fear, bool menu = false) { for (float end = now + seconds; now < end; now += Dt) { whole += Dt; float was = it.Trouble; it.Step(Dt, menu, false, fear); if (was < 0.05f && it.Trouble >= 0.05f) { if (whole - last < 1) close++; last = whole; } most = Mathf.Max(most, it.Trouble); } }
+        Run(0.2f, 0); Checks.Shoot(game.cam, dir + "/cam_start.png", 1200, 1100); Run(3.0f, 0); Checks.Shoot(game.cam, dir + "/cam_calm.png", 1200, 1100); Run(56.8f, 0); Tell("one minute of tape");
+        Run(30, 1); while (it.Trouble < 0.9f && now < 200) Run(0.01f, 1); Checks.Shoot(game.cam, dir + "/cam_fear.png", 1200, 1100); Tell("half a minute beside the monster");
+        Run(2000, 0); Checks.Shoot(game.cam, dir + "/cam_late.png", 1200, 1100); Run(1, 0, true); Say($"with the menu open: letters hidden {!it.marks.gameObject.activeSelf}, strength {it.Shown:F2}; two disturbances within a second {close}, strongest {most:F2}; clock {Camcorder.Clock(3725)}");
+        now = 0; Clear();
     }
 
     static void Friend(Game game)

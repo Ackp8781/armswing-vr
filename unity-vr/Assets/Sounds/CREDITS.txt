@@ -2,7 +2,7 @@ Every sound in the game is a recording from opengameart.org that its author gave
 They were cut and levelled by model-src/sounds/prepare.py.
 
 rubberduck - https://opengameart.org/content/100-cc0-sfx
-    bell_01.ogg, slam_02.ogg
+    bell_01.ogg, noise_01.ogg, noise_02.ogg, other_01.ogg, slam_02.ogg
 mikeask - https://opengameart.org/content/some-animal-noise
     some_animal_noise.wav
 rubberduck - https://opengameart.org/content/100-cc0-sfx-2
@@ -29,6 +29,8 @@ StarNinjas - https://opengameart.org/content/16-monster-growls
     monster.11.ogg, monster.5.ogg, monster.8.ogg, monster.9.ogg
 bart - https://opengameart.org/content/heartbeat-sounds
     heartbeat_slow_0.wav
+rubberduck - https://opengameart.org/content/30-cc0-sfx-loops
+    machine_06.ogg, noise_02.ogg
 qubodup - https://opengameart.org/content/ghost-monster-voice-moaning-growling
     qubodup-GhostMoan02.wav, qubodup-GhostMoan04.wav
 rubberduck - https://opengameart.org/content/100-cc0-metal-and-wood-sfx

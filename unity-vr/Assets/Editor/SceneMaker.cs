@@ -132,6 +132,7 @@ public static class SceneMaker
         cam.allowHDR = false;
         game.cam = cam;
         game.updateLabel = Label("Update notice", cam.transform, new Vector3(0, -0.35f, 0.8f), 36, new Color(1, 0.85f, 0.2f));
+        game.camcorder = OldCamera(cam.transform);
         game.menu = new GameObject("Menu").AddComponent<Menu>();
         game.menu.quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
         game.menu.paint = Paint("Game/Menu", "menu", null);
@@ -203,6 +204,23 @@ public static class SceneMaker
         it.glass.transform.localPosition = new Vector3(0, 1.6f, Loading.Pane);
         foreach (var g in it.GetComponentsInChildren<Transform>(true)) g.gameObject.layer = Loading.Layer;
         EditorSceneManager.SaveScene(scene, LoadingPath);
+    }
+
+    // The old video camera that you see everything through. Drawn on top of all else; the game switches it on.
+    static Camcorder OldCamera(Transform cam)
+    {
+        var it = new GameObject("Old camera").AddComponent<Camcorder>();
+        it.transform.SetParent(cam, false);
+        it.transform.localPosition = new Vector3(0, 0, Camcorder.Distance); it.transform.localScale = Vector3.one * Camcorder.Distance;
+        var tape = Show("Tape", Resources.GetBuiltinResource<Mesh>("Quad.fbx"), Paint("Game/Camcorder", "camcorder_tape", null), it.transform, Vector3.zero);
+        const float Wide = 2.4f; // further than any headset shows
+        tape.GetComponent<MeshFilter>().sharedMesh = Save(new Mesh { vertices = new[] { new Vector3(-Wide, -Wide), new Vector3(Wide, -Wide), new Vector3(Wide, Wide), new Vector3(-Wide, Wide) }, uv = new Vector2[4], triangles = new[] { 0, 2, 1, 0, 3, 2 } }, "camcorder_tape");
+        tape.GetComponent<Renderer>().sortingOrder = 200;
+        var look = Paint("Game/Camcorder", "camcorder_marks", "osd"); look.SetFloat("_Marks", 1);
+        var marks = Show("Marks", null, look, it.transform, Vector3.zero); marks.GetComponent<Renderer>().sortingOrder = 201;
+        it.marks = marks.GetComponent<MeshFilter>();
+        it.gameObject.SetActive(false);
+        return it;
     }
 
     // The sounds of a scene: all of them, or only the ones with these names. grass_1, grass_2 and so on are one sound.
@@ -315,7 +333,7 @@ public static class SceneMaker
             var path = AssetDatabase.GUIDToAssetPath(id);
             var t = (TextureImporter)AssetImporter.GetAtPath(path);
             string name = System.IO.Path.GetFileNameWithoutExtension(path);
-            bool sign = name is "word" or "bar", map = name is "moonmap" or "groundmap", one = sign || map || name is "glow" or "moon" or "stain" or "glass" or "splash" or "body" or "icon" || name.Contains("face") || name.Contains("monster") || name.StartsWith("menu_");
+            bool sign = name is "word" or "bar", map = name is "moonmap" or "groundmap", one = sign || map || name is "glow" or "moon" or "stain" or "glass" or "splash" or "body" or "icon" or "osd" || name.Contains("face") || name.Contains("monster") || name.StartsWith("menu_");
             t.alphaIsTransparency = name.StartsWith("menu_");
             // the splash picture is copied into the app as it is; Unity itself never shows it
             bool relief = path.EndsWith("relief.png") || map || name is "clouds" or "skyline" or "veins" or "stain"; // directions, not colours

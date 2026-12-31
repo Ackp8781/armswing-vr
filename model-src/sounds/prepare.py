@@ -9,7 +9,7 @@ P = {'steps': 'fantozzis-footsteps-grasssand-stone', 'mw': '100-cc0-metal-and-wo
      'c2': '80-cc0-creture-sfx-2', 'rpg': '50-rpg-sound-effects', 'ui': 'interface-sounds', 'deep': 'deep-bone-crackbreak-sfx', 'wet': 'fleshy-bone-breaksnap-sfx', 'splat': '8-wet-squish-slurp-impacts',
      'rip': '2-wooden-squish-splatter-sequences', 'wind': 'wind1', 'crickets': 'crickets-ambient-noise-loopable', 'ghost': '4-atmospheric-ghostly-loops', 'moan': 'ghost-monster-voice-moaning-growling',
      'switch': 'sfx-circuit-breaker', 'buzz': 'electric-buzz', 'tree': 'tree-creaking', 'breath': 'horror-breathing', 'growl': '16-monster-growls', 'heart': 'heartbeat-sounds', 'ape': 'some-animal-noise',
-     'glass': 'glass-break', 'scream': 'horror-scream1'}
+     'glass': 'glass-break', 'loops': '30-cc0-sfx-loops', 'scream': 'horror-scream1'}
 AUTHOR = {'steps': 'qubodup', 'rpg': 'Kenney', 'ui': 'Kenney', 'deep': 'Zane Little Music', 'wet': 'Zane Little Music', 'splat': 'qubodup', 'rip': 'qubodup', 'wind': 'Luke.RUSTLTD', 'crickets': 'Wolfgang_', 'ghost': 'qubodup',
           'moan': 'qubodup', 'switch': 'CleytonKauffman', 'buzz': 'themightyglider', 'tree': 'AntumDeluge', 'breath': 'primbal', 'growl': 'StarNinjas', 'heart': 'bart', 'ape': 'mikeask', 'glass': 'TinyWorlds', 'scream': 'Vinrax'}
 # name in the game: files. A file may have a cut (from, to) in seconds after it.
@@ -28,9 +28,10 @@ ONE = {
     'crack': [('bfh', 'bfh1_glass_breaking_02.ogg')], 'smash': [('glass', 'glass_breaking.wav')], 'shards': [('bfh', 'bfh1_glass_falling_02.ogg')], 'bang': [('a', 'slam_02.ogg')], 'roar': [('c2', 'roar_06.ogg')],
     'snap': [('deep', f'Deep_Break_{i}.wav') for i in (1, 7, 2)], 'wet': [('wet', f'Wet_Break_{i}.wav') for i in (1, 3, 4, 7)], 'rip': [('rip', 'crack11.mp3.flac', 0, 3), ('rip', 'crack12.mp3.flac', 0, 3)],
     'splat': [('splat', f'impactsplat0{i}.mp3.flac') for i in (1, 2, 3, 4)], 'slime': [('c2', f'slime_0{i}.ogg') for i in (1, 2, 4, 8)], 'scream': [('scream', 'scream_horror1_0.mp3', 0.8, 4.6)],
+    'camera': [('a', 'other_01.ogg')], 'glitch': [('a', 'noise_01.ogg'), ('a', 'noise_02.ogg')],
 }
 # these go round and round: name: file, seconds, and how long the end is laid over the beginning
-LOOP = {'wind': ('wind', 'wind1.wav', 40, 3), 'rush': ('wind', 'wind2.wav', 15, 2), 'crickets': ('crickets', 'crickets_1.mp3', 99, 0.3), 'ghost': ('ghost', 'atmoseerie03.mp3.flac', 30, 2), 'hum': ('buzz', 'buzz_0.ogg', 99, 0.2), 'breath': ('breath', 'horrorbreathing.wav', 99, 0.4)}
+LOOP = {'tape': ('loops', 'machine_06.ogg', 99, 0.3), 'static': ('loops', 'noise_02.ogg', 99, 0.4), 'wind': ('wind', 'wind1.wav', 40, 3), 'rush': ('wind', 'wind2.wav', 15, 2), 'crickets': ('crickets', 'crickets_1.mp3', 99, 0.3), 'ghost': ('ghost', 'atmoseerie03.mp3.flac', 30, 2), 'hum': ('buzz', 'buzz_0.ogg', 99, 0.2), 'breath': ('breath', 'horrorbreathing.wav', 99, 0.4)}
 
 def load(root, page, file, low=30):
     found = glob.glob(os.path.join(glob.escape(os.path.join(root, P[page])), '**', glob.escape(file)), recursive=True)

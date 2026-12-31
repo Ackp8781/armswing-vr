@@ -22,6 +22,7 @@ public class Game : MonoBehaviour
     public Menu menu;
     public Ape playerApe, buddyApe;
     public Burst burst;
+    public Camcorder camcorder;
     public TextMesh updateLabel;
     public TextAsset versionCode;
     [System.NonSerialized] public bool waiting; // the loading screen still covers everything, so you cannot move or press anything yet
@@ -81,6 +82,13 @@ public class Game : MonoBehaviour
         monster.Step(dt, t, loco.Head, playground.LampOn ? Mood.LampPower(t) : 0);
         mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
         feel.Step(dt, t, loco.Head, online);
+        if (!waiting)
+        {
+            // the tape does not like the monsters
+            float far = Vector3.Distance(loco.Head, G.U(monster.transform.position));
+            if (burst.Busy && burst.Now > Burst.Tears && burst.Now < Burst.Gone) far = Mathf.Min(far, Vector3.Distance(loco.Head, G.U(burst.transform.position)));
+            camcorder.Step(dt, menu.Open, Sounds.Every(t, dt, 38, 33.1f), G.Smooth(9, 3, far));
+        }
         Sounds.quiet = false; // the loading screen is not part of this
     }
 
