@@ -139,7 +139,15 @@ public static class NetCheck
         menu.Toggle(loco, Quaternion.identity);
         for (int i = 0; i < 6; i++) { menu.Step(loco, hands, turns, new[] { false, false }, i == 0 ? 0.25f : 0.35f); Checks.Shoot(cam, dir + "/menu_open" + i + ".png"); }
         Shot("off");
-        online.signedIn = online.friendsReady = true; online.notice = ""; online.myName = "HonorableCasualFlamingo#4821"; Shot("empty");
+        online.signedIn = online.friendsReady = online.needsName = true; online.notice = "";
+        // the first start: a name, then a username
+        void Keys(string keys) { foreach (char c in keys) if (!menu.Press(c == ' ' ? "SPACE" : c.ToString())) Debug.LogError("[check] error: no key " + c); }
+        menu.Redraw(); Say($"first start: name page {menu.Tab == "me"}, no way on without a name {!menu.Press("NEXT")}, no other pages {!menu.Press("SERVERS") && !menu.Press("CLOSE")}"); Shot("me_empty");
+        Keys("Big Monkey"); Shot("me"); Say($"next: {menu.Press("NEXT")}, username page {menu.Tab == "user"}"); Keys("bi");
+        Say($"too short a username is refused {!menu.Press("DONE")}"); Keys("g_monkey7"); online.notice = "@big_monkey7 is taken. Try another one."; Shot("user");
+        menu.Press("BACK"); Say($"back to the name {menu.Tab == "me" && menu.Press("NEXT")}");
+        online.needsName = false; online.notice = ""; menu.Redraw(); Say($"afterwards the servers {menu.Tab == "servers"}");
+        online.myName = "Big Monkey"; online.myUser = "big_monkey7"; Shot("empty");
         for (int i = 0; i < 12; i++) online.servers.Add(new Online.Server { id = "s" + i, name = i == 1 ? "HonorableCasualFlamingoOfTheNight's playground" : "SleepyMonkey's playground", code = "K7QX2" + (char)('A' + i), players = i % 7 + 1, max = 8 });
         online.notice = "Friend request sent to SleepyMonkey."; Shot("servers");
         // aim at the first JOIN button and pull the trigger
@@ -151,14 +159,14 @@ public static class NetCheck
         Say($"code page opens: {menu.Press("TYPE A CODE")}"); foreach (char c in "K7QX2B") if (!menu.Press(c.ToString())) Debug.LogError("[check] error: no key " + c);
         Shot("code");
         menu.Press("BACK");
-        online.friends = new List<Online.Friend> { new() { id = "a", name = "SneakyBanana#1022", bond = Online.Bond.AsksYou }, new() { id = "b", name = "HonorableCasualFlamingoOfTheNight#7777", online = true, code = "K7QX2B" }, new() { id = "c", name = "GrumpyPotato#0310", online = true, code = "" },
+        online.friends = new List<Online.Friend> { new() { id = "a", name = "Sneaky Banana", user = "banana22", bond = Online.Bond.AsksYou }, new() { id = "b", name = "WWWWWWWWWWWWWWWW", user = "wwwwwwwwwwwwwwww", online = true, code = "K7QX2B" }, new() { id = "c", name = "Big Monkey", user = "grumpy.potato", online = true, code = "" },
             new() { id = "d", name = "QuietLemur#5150", code = "" }, new() { id = "e", name = "TinyGorilla#9001", bond = Online.Bond.YouAsked } };
         menu.Press("FRIENDS (1)"); Shot("friends");
         menu.Press("UNFRIEND"); Shot("sure");
-        menu.Press("ADD BY NAME"); foreach (string k in new[] { "S", "n", "e", "a", "k", "y", "#", "1" }) if (!menu.Press(k)) Debug.LogError("[check] error: no key " + k);
+        menu.Press("ADD BY USERNAME"); foreach (string k in new[] { "s", "n", "e", "a", "k", "y", "_", "1" }) if (!menu.Press(k)) Debug.LogError("[check] error: no key " + k);
         Shot("name");
         menu.Press("SERVERS"); online.code = "K7QX2B"; online.isPublic = true;
-        for (int i = 0; i < 8; i++) online.players.Add(new Online.Player { id = "p" + i, name = i == 0 ? online.myName : "SleepyMonkey" + i + "#123" + i, me = i == 0, host = i == 1, friend = i == 2 });
+        for (int i = 0; i < 8; i++) online.players.Add(new Online.Player { id = "p" + i, name = i == 0 ? online.myName : "Sleepy Monkey", user = "sleepy" + i, me = i == 0, host = i == 1, friend = i == 2 });
         Shot("inside");
         // three other players, seen from inside the server
         menu.Press("CLOSE"); 

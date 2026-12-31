@@ -13,22 +13,23 @@ using UnityEngine;
 using UnityEngine.Scripting;
 
 // Servers, join codes and friends, through Unity's online services. The menu reads the lists and calls the actions.
-// Players sign in without an account; Unity gives them a random name such as BraveMonkey#1234.
+// Players sign in without an account. The first time they choose a name and a username, see Usernames.cs.
 public class Online
 {
     const string Protocol = "1"; // raise this when Net.cs changes what it sends, so old and new games do not meet
 
     public class Server { public string id, name, code; public int players, max; }
     public enum Bond { Friend, AsksYou, YouAsked }
-    public class Friend { public string id, name, code; public bool online; public Bond bond; }
-    public class Player { public string id, name; public bool me, host, friend; }
+    public class Friend { public string id, name, user = "", code; public bool online; public Bond bond; }
+    public class Player { public string id, name, user = ""; public bool me, host, friend; }
 
     // What friends can see about you. Newtonsoft fills it in, so the compiler must keep it.
     [Preserve] public class Activity { [Preserve] public Activity() { } [Preserve] public string code { get; set; } }
 
     public readonly Net net = new Net();
-    public string myName = "", notice = "";
+    public string myName = "", myUser = "", notice = "";
     public bool signedIn, friendsReady, busy;
+    public bool needsName;              // signed in, but no name and username chosen yet
     public List<Server> servers = new List<Server>();
     public List<Friend> friends = new List<Friend>();
     public List<Player> players = new List<Player>();
@@ -45,12 +46,16 @@ public class Online
     IMultiplayerService Sessions => services == null ? MultiplayerService.Instance : services.GetMultiplayerService();
     IFriendsService Circle => services == null ? FriendsService.Instance : services.GetFriendsService();
 
+    readonly Usernames names;
+    readonly Dictionary<string, Usernames.Person> people = new Dictionary<string, Usernames.Person>(); // names of others, by player id
+    readonly HashSet<string> asking = new HashSet<string>();
+
     ISession session;
     bool leaving;
 
     public Online(IUnityServices services = null, string profile = "")
     {
-        this.services = services; this.profile = profile;
+        this.services = services; this.profile = profile; names = new Usernames(() => Auth.AccessToken);
         net.Lost += () => { if (session != null && !leaving) _ = Leave("The server closed, or the connection broke."); };
     }
 
@@ -80,6 +85,7 @@ public class Online
             };
         if (e is FriendsServiceException f)
             return f.StatusCode == System.Net.HttpStatusCode.NotFound ? "No player with that name." : f.StatusCode == (System.Net.HttpStatusCode)429 ? "Too fast. Wait a moment and try again." : "The friends service did not accept that.";
+        if (e is Usernames.Refused r) return r.status == 429 ? "Too fast. Wait a moment and try again." : r.status == 0 ? "No connection. Check the internet and try again." : "That did not work. Try again in a moment.";
         if (e is TimeoutException) return "The server did not answer.";
         return "No connection. Check the internet and try again.";
     }
@@ -94,13 +100,47 @@ public class Online
             else if (services.State != ServicesInitializationState.Initialized) await services.InitializeAsync(new InitializationOptions().SetProfile(profile));
             var me = Auth;
             if (!me.IsSignedIn) await me.SignInAnonymouslyAsync();
-            myName = await me.GetPlayerNameAsync();
+            var chosen = await names.Read(me.PlayerId);
+            needsName = chosen.name == "" || chosen.user == "";
+            myName = needsName ? Short(await me.GetPlayerNameAsync()) : chosen.name; myUser = needsName ? "" : chosen.user;
             net.myName = myName; net.myPlayerId = me.PlayerId;
             signedIn = true;
         });
         if (signedIn && !friendsReady) await StartFriends();
         if (signedIn) await Refresh();
     }
+
+    // Many players can have the same name, but only one can have a username.
+    public Task Choose(string name, string user) => Do("Asking for @" + Usernames.Plain(user) + "...", async () =>
+    {
+        name = Usernames.Tidy(name); user = Usernames.Plain(user);
+        notice = name == "" ? "Choose a name first." : Usernames.Wrong(user);
+        if (notice != "") return;
+        if (!await names.Claim(net.myPlayerId, name, user)) { notice = "@" + user + " is taken. Try another one."; return; }
+        myName = net.myName = name; myUser = user; needsName = false;
+        notice = "Welcome, " + name + "! Your username is @" + user + ".";
+        // Unity's own name is only seen by games that cannot read the chosen one
+        try { await Auth.UpdatePlayerNameAsync(name.Replace(' ', '_')); } catch (Exception e) { Debug.LogWarning("[online] name: " + e.Message); }
+    });
+
+    // Gives the username back. For test players, before they are deleted.
+    public Task FreeName() => names.Free(net.myPlayerId);
+
+    // Fetches the chosen name of a player once; the lists are read again when it is there.
+    Usernames.Person Who(string id)
+    {
+        if (people.TryGetValue(id, out var p)) return p;
+        if (asking.Add(id)) _ = Learn(id);
+        return null;
+    }
+
+    async Task Learn(string id)
+    {
+        try { people[id] = await names.Read(id); ReadFriends(); ReadPlayers(); }
+        catch (Exception e) { asking.Remove(id); Debug.LogWarning("[online] name of a player: " + e.Message); }
+    }
+
+    static string Best(Usernames.Person p, string unity) => p != null && p.name != "" ? p.name : Short(Net.Clean(unity));
 
     // ---------------------------------------------------------------- servers
 
@@ -109,7 +149,7 @@ public class Online
         await LeaveNow();
         var options = new SessionOptions
         {
-            Name = Short(myName) + "'s playground", MaxPlayers = Net.MaxPlayers, IsPrivate = !open,
+            Name = myName + "'s playground", MaxPlayers = Net.MaxPlayers, IsPrivate = !open,
             SessionProperties = { ["v"] = new SessionProperty(Protocol, VisibilityPropertyOptions.Public, PropertyIndex.String1) }
         }.WithRelayNetwork().WithNetworkHandler(net).WithPlayerName();
         var made = await Sessions.CreateSessionAsync(options);
@@ -163,7 +203,7 @@ public class Online
     {
         if (session == null) return;
         string me = net.myPlayerId;
-        players = session.Players.Select(p => new Player { id = p.Id, name = Net.Clean(p.GetPlayerName()), me = p.Id == me, host = p.Id == session.Host, friend = friends.Any(f => f.id == p.Id) }).ToList();
+        players = session.Players.Select(p => new Player { id = p.Id, name = p.Id == me ? myName : Best(Who(p.Id), p.GetPlayerName()), user = p.Id == me ? myUser : Who(p.Id)?.user ?? "", me = p.Id == me, host = p.Id == session.Host, friend = friends.Any(f => f.id == p.Id) }).ToList();
         Changed?.Invoke();
     }
 
@@ -224,7 +264,8 @@ public class Online
             bool on = bond == Bond.Friend && p != null && p.Availability is Availability.Online or Availability.Busy or Availability.Away;
             string where = "";
             if (on && p != null) try { where = Net.Clean(p.GetActivity<Activity>()?.code); } catch { } // a friend with an older game
-            return new Friend { id = r.Member.Id, name = Net.Clean(r.Member.Profile?.Name), bond = bond, online = on, code = where };
+            var who = Who(r.Member.Id);
+            return new Friend { id = r.Member.Id, name = Best(who, r.Member.Profile?.Name), user = who?.user ?? "", bond = bond, online = on, code = where };
         }
         friends = f.IncomingFriendRequests.Select(r => Row(r, Bond.AsksYou)).Concat(f.Friends.Select(r => Row(r, Bond.Friend)).OrderByDescending(r => r.online).ThenBy(r => r.name))
             .Concat(f.OutgoingFriendRequests.Select(r => Row(r, Bond.YouAsked))).ToList();
@@ -248,7 +289,21 @@ public class Online
         if (done != "") notice = done;
     });
 
-    public Task AddFriend(string fullName) => fullName == myName ? Said("That is your own name.") : Friendly("Asking...", "Friend request sent to " + fullName + ".", f => f.AddFriendByNameAsync(fullName));
+    public Task AddFriend(string typed)
+    {
+        string user = Usernames.Plain(typed);
+        if (user == myUser) return Said("That is your own username.");
+        if (Usernames.Wrong(user) != "") return Said(Usernames.Wrong(user));
+        return Do("Asking...", async () =>
+        {
+            if (!friendsReady) { notice = "Friends are not loaded yet."; return; }
+            var who = await names.Find(user);
+            if (who == null) { notice = "No player is called @" + user + "."; return; }
+            await Circle.AddFriendAsync(who.id);
+            ReadFriends();
+            notice = "Friend request sent to @" + user + ".";
+        });
+    }
     public Task AddPlayer(Player p) => Friendly("Asking...", "Friend request sent to " + Short(p.name) + ".", f => f.AddFriendAsync(p.id));
     public Task Accept(Friend p) => Friendly("Accepting...", Short(p.name) + " is your friend now.", f => f.AddFriendAsync(p.id));
     public Task Remove(Friend p) => Friendly("Removing...", "", f => p.bond switch

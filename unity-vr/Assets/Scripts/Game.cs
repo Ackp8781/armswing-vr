@@ -32,6 +32,7 @@ public class Game : MonoBehaviour
     public Feel feel;
     readonly bool[] triggers = new bool[2];
     bool menuWasDown;
+    float settled;                      // seconds in the playground, so the name screen does not come up at once
     readonly Vector3?[] hands = new Vector3?[2];
     readonly Quaternion[] handTurns = { Quaternion.identity, Quaternion.identity };
     Quaternion headTurn = Quaternion.identity;
@@ -70,6 +71,8 @@ public class Game : MonoBehaviour
         PlaceCamera();
         online.net.Step(dt, playerApe.Read(loco.turn * headTurn));
         others.Step(online.net, loco.Head);
+        if (!waiting) settled += dt;
+        if (settled > 2 && online.needsName && !menu.Open && !menu.later) menu.Toggle(loco, headTurn); // first time: choose a name
         menu.Step(loco, hands, handTurns, triggers, dt);
         playground.Step(dt, t, loco.Head);
         mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
@@ -153,7 +156,7 @@ public class Game : MonoBehaviour
         aWasDown = down;
         for (int i = 0; i < 2; i++) triggers[i] = Trigger(i, triggers[i]);
         bool menuDown = Read(XRController.leftHand, "menu", out float m) && m > 0.5f;
-        if (menuDown && !menuWasDown) menu.Toggle(loco, headTurn);
+        if (menuDown && !menuWasDown && !(menu.Open && menu.Choosing)) menu.Toggle(loco, headTurn);
         menuWasDown = menuDown;
     }
 

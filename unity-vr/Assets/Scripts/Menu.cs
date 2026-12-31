@@ -41,6 +41,9 @@ public class Menu : MonoBehaviour
 
     public bool Open { get; private set; }
     public string Tab => tab;
+    public bool later;                  // the name could not be saved, and the player went on without one
+    string wanted = "";                 // the name, while the username is being typed
+    public bool Choosing => online.signedIn && online.needsName;
 
     public void Begin(Online o) { online = o; o.Changed += () => stale = true; gameObject.SetActive(false); }
 
@@ -54,7 +57,8 @@ public class Menu : MonoBehaviour
         place = loco.headLocal + G.Turn(G.Up, yaw) * new Vector3(0, -0.12f, -1.15f);
         tab = "servers"; page = 0; typed = ""; unfriend = ""; stale = true; age = 0;
         held[0] = held[1] = true;       // a trigger that is already down does not count
-        _ = online.signedIn ? online.Refresh() : online.SignIn();
+        if (Choosing) { tab = "me"; capital = true; online.notice = ""; }
+        else _ = online.signedIn ? online.Refresh() : online.SignIn();
     }
 
     // hands: where each hand points from, in the player's own space; null when it is not tracked.
@@ -230,6 +234,8 @@ public class Menu : MonoBehaviour
             for (int i = 0; i < 2; i++) { eyes[i] = Put("Eye", "ring", head, 99); grip[i] = Put("Hand", "hand", transform, 125); }
         }
         Box("Board", Board, Look("board", Color.white), 100);
+        if (Choosing) { if (tab != "user") tab = "me"; Keyboard(); Say(online.notice, W / 2, H - 4, 3.6f, Good, 0, W - 6); return; }
+        if (tab is "me" or "user") { tab = "servers"; typed = ""; }
         Box("Title", new Rect(66.5f, 0, 27, 9.9f), Look("title", Color.white), 101);
         Press("SERVERS", 2, 1.5f, 30, 8, () => Go("servers"), tab is "servers" or "code");
         int asks = online.friends.Count(f => f.bond == Online.Bond.AsksYou);
@@ -289,7 +295,7 @@ public class Menu : MonoBehaviour
         foreach (var p in online.players.Take(Net.MaxPlayers))
         {
             Box("Row", new Rect(3, y, W - 6, 5.6f), Look("row", Color.white), 101);
-            Say(p.name + (p.me ? "  (you)" : "") + (p.host ? "  - host" : ""), 5, y + 2.8f, 3.2f, Cream, -1, 78);
+            Say(p.name + (p.user == "" ? "" : "  @" + p.user) + (p.me ? "  (you)" : "") + (p.host ? "  - host" : ""), 5, y + 2.8f, 3.2f, Cream, -1, 78);
             if (!p.me && !p.friend) Press("ADD FRIEND", W - 31, y + 0.4f, 27, 4.8f, () => _ = online.AddPlayer(p), false, 3);
             else if (p.friend) Say("friend", W - 17, y + 2.8f, 3, Good, 0);
             y += 6.1f;
@@ -298,16 +304,18 @@ public class Menu : MonoBehaviour
 
     void Friends()
     {
-        Say("Your name: " + online.myName, 3, 19, 4, Cream, -1, 74);
-        Press("ADD BY NAME", W - 37, 14, 34, 10, () => Go("name"), false, 3.6f);
+        Say(online.myName, 3, 16, 4, Cream, -1, 74);
+        Say("@" + online.myUser, 3, 21.5f, 4, Good, -1, 74);
+        Press("ADD BY USERNAME", W - 39, 14, 36, 10, () => Go("name"), false, 3.6f);
         const int Per = 6;
         Pages(online.friends.Count, Per);
-        if (online.friends.Count == 0) Say(online.friendsReady ? "No friends yet. Give them your name, with the # and numbers." : "Friends could not load. Close the menu and open it again.", W / 2, 50, 4, Dim, 0, W - 8);
+        if (online.friends.Count == 0) Say(online.friendsReady ? "No friends yet. Give them your username: @" + online.myUser + "." : "Friends could not load. Close the menu and open it again.", W / 2, 50, 4, Dim, 0, W - 8);
         float y = 27;
         foreach (var f in online.friends.Skip(page * Per).Take(Per))
         {
             Box("Row", new Rect(3, y, W - 6, 7.6f), Look("row", Color.white), 101);
-            Say(f.name, 5, y + 3.8f, 3.5f, Cream, -1, 44);
+            Say(f.name, 5, y + (f.user == "" ? 3.8f : 2.5f), 3.3f, Cream, -1, 44);
+            if (f.user != "") Say("@" + f.user, 5, y + 5.7f, 2.4f, Dim, -1, 44);
             float by = y + 0.6f;
             if (f.bond == Online.Bond.AsksYou)
             {
@@ -334,27 +342,39 @@ public class Menu : MonoBehaviour
 
     void Keyboard()
     {
-        bool forCode = tab == "code";
-        Say(forCode ? "Type the server code" : "Type your friend's full name, with the # and numbers", 3, 16, 3.8f, Dim, -1, W - 6);
+        bool forCode = tab == "code", me = tab == "me", user = tab == "user"; // otherwise the username of a friend
+        if (me || user)
+        {
+            Say(me ? "CHOOSE YOUR NAME" : "CHOOSE YOUR USERNAME", 3, 5, 6, Cream, -1, 84, true);
+            if (failed) Press("LATER", W - 24, 1.5f, 22, 8, () => { later = true; Open = false; Sounds.Play("close", G.U(transform.position), 0.6f, 0.7f, 3); gameObject.SetActive(false); });
+            else Box("Title", new Rect(W - 28, 0, 27, 9.9f), Look("title", Color.white), 101);
+            Say(me ? "Everybody sees it above your head. Others can have the same name." : "Only you will have it. Friends use it to find you. You cannot change it later.", 3, 12.4f, 3.2f, Dim, -1, W - 6);
+            Say(me ? "Do not use your real name." : "Letters, numbers, _ and . - at least " + Usernames.MinUser + " of them.", 3, 16.8f, 3.2f, Dim, -1, W - 6);
+        }
+        else Say(forCode ? "Type the server code" : "Type your friend's username", 3, 16, 3.8f, Dim, -1, W - 6);
         Box("Field", new Rect(3, 20, W - 6, 11), Look("row", Color.white), 101);
-        Say(typed == "" ? "_" : typed + "_", 6, 25.5f, 6.5f, Cream, -1, W - 12);
-        string[] lines = forCode ? new[] { "1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" } : new[] { "1234567890", "QWERTYUIOP", "ASDFGHJKL#", "ZXCVBNM_-." };
+        Say((forCode || me ? "" : "@") + typed + "_", 6, 25.5f, 6.5f, Cream, -1, W - 12);
+        string[] lines = forCode ? new[] { "1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" } : new[] { "1234567890", "QWERTYUIOP", "ASDFGHJKL", me ? "ZXCVBNM_-." : "ZXCVBNM_." };
+        int most = forCode ? 12 : me ? Usernames.MaxName : Usernames.MaxUser;
         float y = 34;
         foreach (string line in lines)
         {
             float x = (W - line.Length * 11.4f) / 2 + 0.4f;
             foreach (char c in line)
             {
-                string key = !forCode && !capital ? char.ToLowerInvariant(c).ToString() : c.ToString();
+                string key = !forCode && !(me && capital) ? char.ToLowerInvariant(c).ToString() : c.ToString();
                 // a new name starts with a capital, and small letters follow
-                Press(key, x, y, 10.6f, 9.4f, () => { if (typed.Length < (forCode ? 12 : 56)) typed += key; if (char.IsLetter(key[0])) capital = false; stale = true; }, false, 5);
+                Press(key, x, y, 10.6f, 9.4f, () => { if (typed.Length < most) typed += key; if (char.IsLetter(key[0])) capital = false; stale = true; }, false, 5);
                 x += 11.4f;
             }
             y += 10.2f;
         }
-        Press("BACK", 3, 76, 22, 9.4f, () => Go(forCode ? "servers" : "friends"));
-        if (!forCode) Press(capital ? "abc" : "ABC", 27, 76, 20, 9.4f, () => { capital = !capital; stale = true; });
+        if (me) Press("SPACE", 3, 76, 22, 9.4f, typed == "" || typed.EndsWith(" ") || typed.Length >= most ? null : () => { typed += " "; capital = true; stale = true; });
+        else Press("BACK", 3, 76, 22, 9.4f, () => { Go(user ? "me" : forCode ? "servers" : "friends"); if (user) { typed = wanted; capital = false; } });
+        if (me) Press(capital ? "abc" : "ABC", 27, 76, 20, 9.4f, () => { capital = !capital; stale = true; });
         Press("DELETE", 49, 76, 26, 9.4f, () => { if (typed != "") typed = typed.Substring(0, typed.Length - 1); if (typed == "") capital = true; stale = true; });
+        if (me) { Press("NEXT", 77, 76, 40, 9.4f, Usernames.Tidy(typed) == "" ? null : () => { string t = Usernames.Tidy(typed); Go("user"); wanted = t; }, true); return; }
+        if (user) { Press("DONE", 77, 76, 40, 9.4f, Usernames.Wrong(typed) != "" ? null : () => _ = Finish(typed), true); return; }
         Press(forCode ? "JOIN SERVER" : "SEND REQUEST", 77, 76, 40, 9.4f, typed == "" ? null : () =>
         {
             string t = typed;
@@ -362,4 +382,16 @@ public class Menu : MonoBehaviour
             _ = forCode ? online.JoinCode(t) : online.AddFriend(t);
         }, true);
     }
+
+    // On success the menu goes on to the servers; a username that is taken can be changed and sent again.
+    async System.Threading.Tasks.Task Finish(string user)
+    {
+        failed = false;
+        await online.Choose(wanted, user);
+        if (!online.needsName) { told = online.notice; Sounds.Play("join", G.U(transform.position), 0.5f, 0.8f, 3); Buzz.Both(0.5f, 0.2f); }
+        else failed = !online.notice.EndsWith("Try another one.");
+        stale = true;
+    }
+
+    bool failed;                        // the name could not be saved: offers a way past this screen
 }

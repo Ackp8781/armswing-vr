@@ -1,9 +1,13 @@
 {
-  "code": 39,
-  "name": "1.20.0",
+  "code": 40,
+  "name": "1.21.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "Flat hands: the bump on the palm is gone, and the palm and fingers are now one flat surface",
+  "notes": "Choose your name and username the first time you play. Names can be shared, usernames are yours alone. Friends now add you by username",
   "history": [
+    {
+      "name": "1.21.0",
+      "notes": "Choose your name and username the first time you play. Names can be shared, usernames are yours alone. Friends now add you by username"
+    },
     {
       "name": "1.20.0",
       "notes": "Flat hands: the bump on the palm is gone, and the palm and fingers are now one flat surface"
@@ -79,10 +83,6 @@
     {
       "name": "1.5.3",
       "notes": "Hands follow the rotation of your controllers again, also when they touch something; fingers a little thicker"
-    },
-    {
-      "name": "1.5.2",
-      "notes": "Horror lighting with failing lamps, coloured glows, ground mist and a head torch; slimmer fingers; head, neck and hands are one skin with the body; body and fingers no longer go through the ground"
     }
   ]
 }

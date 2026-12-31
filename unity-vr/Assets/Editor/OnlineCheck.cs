@@ -41,8 +41,22 @@ public static class OnlineCheck
             a = new Online(UnityServices.CreateServices("a" + run), "a" + run); b = new Online(UnityServices.CreateServices("b" + run), "b" + run);
             EditorApplication.update += step;
             await a.SignIn(); await b.SignIn();
-            Say($"signed in {a.signedIn} {b.signedIn}, friends ready {a.friendsReady} {b.friendsReady}, different players {a.net.myPlayerId != b.net.myPlayerId}, names given {a.myName.Contains('#')} {b.myName.Contains('#')} {a.notice} {b.notice}");
+            Say($"signed in {a.signedIn} {b.signedIn}, friends ready {a.friendsReady} {b.friendsReady}, different players {a.net.myPlayerId != b.net.myPlayerId}, asked for a name {a.needsName} {b.needsName} {a.notice} {b.notice}");
             if (!a.signedIn || !b.signedIn) return;
+
+            // both want the same username in the same moment, with the same name
+            string want = "chk_" + run;
+            await Task.WhenAll(a.Choose("Same Name", want), b.Choose("Same Name", want.ToUpperInvariant()));
+            Say($"same username at once: exactly one gets it {a.needsName != b.needsName} | {a.notice} | {b.notice}");
+            var last = a.needsName ? a : b.needsName ? b : null;
+            if (last != null)
+            {
+                await Task.Delay(1000); await last.Choose("Same Name", want); Say($"asked again later: refused {last.needsName} {last.notice}");
+                await Task.Delay(1000); await last.Choose("Same Name", want + "_2"); Say($"another username with the same name: accepted {!last.needsName} {last.notice}");
+            }
+            var again = new Online(UnityServices.CreateServices("c" + run), "a" + run); await again.SignIn();
+            Say($"next start remembers: {again.net.myPlayerId == a.net.myPlayerId && !again.needsName && again.myName == a.myName && again.myUser == a.myUser}");
+            if (a.needsName || b.needsName) return;
 
             await a.Create(true);
             Say($"public server: code of {a.code.Length} characters, public {a.isPublic} {a.notice}");
@@ -66,12 +80,14 @@ public static class OnlineCheck
             await Task.Delay(1500); await b.JoinCode(a.code);
             Say($"joined by code {b.code == a.code && b.InServer}, connected {await Until(() => b.net.peers.Count == 1, 10)} {b.notice}");
 
-            await b.AddFriend(a.myName); Say("friend request: " + b.notice);
+            await b.AddFriend("nobody_" + run); Say("unknown username says: " + b.notice); await Task.Delay(1000);
+            await b.AddFriend("@" + a.myUser); Say("friend request: " + b.notice);
             bool asked = await Until(() => a.friends.Any(f => f.bond == Online.Bond.AsksYou), 10);
             if (asked) await a.Accept(a.friends.First(f => f.bond == Online.Bond.AsksYou));
             bool friends = await Until(() => a.friends.Any(f => f.bond == Online.Bond.Friend) && b.friends.Any(f => f.bond == Online.Bond.Friend), 10);
             bool where = await Until(() => b.friends.Any(f => f.online && f.code == a.code), 15);
             Say($"request arrives {asked}, both friends {friends}, friend online with server code {where} {a.notice}");
+            Say($"names shown: {b.friends.Any(f => f.name == a.myName && f.user == a.myUser)}, in the server {b.players.Any(p => !p.me && p.user == a.myUser)}, above the head {b.net.peers.Values.Any(p => p.name == a.myName)}");
             if (friends) await b.Remove(b.friends.First(f => f.bond == Online.Bond.Friend));
             Say($"unfriend: gone for both {await Until(() => a.friends.Count == 0 && b.friends.Count == 0, 10)} {b.notice}");
 
@@ -84,7 +100,7 @@ public static class OnlineCheck
         {
             // leaves no test players or servers behind
             foreach (var o in new[] { a, b })
-                try { if (o != null && o.signedIn) { await o.Leave(); await o.Auth.DeleteAccountAsync(); Say("test player deleted"); } } catch (Exception e) { Say("could not delete a test player: " + e.Message); }
+                try { if (o != null && o.signedIn) { await o.Leave(); try { await o.FreeName(); } catch { } await o.Auth.DeleteAccountAsync(); Say("test player deleted"); } } catch (Exception e) { Say("could not delete a test player: " + e.Message); }
             EditorApplication.update -= step;
             Say("online done"); EditorApplication.Exit(code);
         }

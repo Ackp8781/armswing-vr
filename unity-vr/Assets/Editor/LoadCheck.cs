@@ -211,6 +211,9 @@ public static class LoadCheck
                 most = Mathf.Max(most, playing); AudioListener.GetOutputData(wave, 0); foreach (float x in wave) { loudest = Mathf.Max(loudest, Mathf.Abs(x)); if (Mathf.Abs(x) > 1) cut++; }
             }
             Say($"sounds in the playground: {string.Join(", ", heard)}; most at once {most}, loudest {loudest:F2}, too loud in {cut} samples, listeners {Object.FindObjectsByType<AudioListener>().Count(x => x.enabled)}");
+            // the player of this computer never chose a name, so by now the game has to ask for it by itself
+            bool asks = !game.online.signedIn || game.menu.Open == game.online.needsName && (!game.menu.Open || game.menu.Tab == "me"); right &= asks;
+            Say($"name screen: signed in {game.online.signedIn}, no name yet {game.online.needsName}, board open {game.menu.Open} on page {game.menu.Tab}: {asks}"); Wide(Dir + "/l_name.png");
             // the show itself breaks: the playground has to open and be shown anyway
             Say("now a broken loading screen; the errors that follow are meant to happen");
             SceneManager.LoadScene("Loading");
