@@ -30,6 +30,11 @@ public class Locomotion
     public readonly float[] skins = new float[2];   // how far a planted hand's centre is from the surface
     public readonly Vector3?[] stopped = new Vector3?[2]; // where a hand that holds nothing is kept out of a surface
     public float bodyYaw;
+    // What there is to hear and feel, see Feel.cs. Speeds are in m/s.
+    public event System.Action<int, Vector3, Vector3, float> Planted; // hand, place, which way the surface faces, how fast the hand hit it
+    public event System.Action<float> TookOff, Landed;
+    public event System.Action Turned;
+    public bool Sliding { get; private set; }
 
     readonly float[] deepest = new float[2];
     readonly Vector3?[] lastArm = new Vector3?[2];
@@ -62,6 +67,7 @@ public class Locomotion
         turn = r * turn;
         Forget(); // the turn moves the hands too; do not read that as an arm push
         bodyYaw += angle;
+        Turned?.Invoke();
     }
 
     // What a hand meets on its way from the last clear spot: a surface of the playground or the ground.
@@ -114,6 +120,7 @@ public class Locomotion
                 anchors[i] = hit.at; normals[i] = hit.n; skins[i] = hit.skin;
                 deepest[i] = Vector3.Dot(arm, hit.n);
                 freeSpots[i] = hit.at + hit.n * 0.01f;
+                Planted?.Invoke(i, hit.at, hit.n, -Vector3.Dot(armSpeed + velocity, hit.n));
             }
             if (anchors[i] == null) continue;
             float depth = Vector3.Dot(arm, normals[i]);
@@ -161,6 +168,7 @@ public class Locomotion
     {
         velocity = Vector3.ClampMagnitude(push * FlingBoost, MaxFling);
         history.Clear();
+        TookOff?.Invoke(velocity.magnitude);
     }
 
     // The body is only a head, like a ball with arms. Gravity pulls it down until a
@@ -170,7 +178,7 @@ public class Locomotion
         Vector3 start = Head, head = start;
         // never pass through a wall, however fast
         if (lastHead != null && Vector3.Distance(lastHead.Value, head) < 3 && World.Sweep(lastHead.Value, head, HeadRadius * 0.6f, out var hit)) head = hit.at;
-        float up = 0;
+        float up = 0, blow = 0;
         bool touched = false;
         for (int k = 0; k < 4; k++)
         {
@@ -183,6 +191,7 @@ public class Locomotion
             touched = true;
             up = Mathf.Max(up, n.y);
             float into = Vector3.Dot(velocity, n);
+            blow = Mathf.Max(blow, -into);
             if (gentle) velocity.y = Mathf.Max(0, velocity.y); else if (into < 0) velocity -= n * into;
         }
         // The barrier goes on above the fence: it stops you and takes away your outward speed.
@@ -194,6 +203,8 @@ public class Locomotion
             }
         origin += head - start;
         lastHead = head;
+        Sliding = touched && up > 0.3f && up < 0.97f && velocity.magnitude > 0.8f;
+        if (blow > 1.2f) Landed?.Invoke(blow);
         if (!touched) return;
         // slopes are slides; flat floors stop you
         float grip = up > 0.3f && up < 0.97f ? SlideFriction : GroundFriction;

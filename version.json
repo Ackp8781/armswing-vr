@@ -1,9 +1,13 @@
 {
-  "code": 34,
-  "name": "1.15.0",
+  "code": 35,
+  "name": "1.16.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "All sound effects are gone: the glass on the loading screen and the shapeshifter are silent now",
+  "notes": "Sound and vibration everywhere: hands on grass, wood, metal and stone, jumps, falls and slides, the menu, the loading screen, the night, the lamps, the monster, the other monkeys and the shapeshifter. All sounds are free recordings",
   "history": [
+    {
+      "name": "1.16.0",
+      "notes": "Sound and vibration everywhere: hands on grass, wood, metal and stone, jumps, falls and slides, the menu, the loading screen, the night, the lamps, the monster, the other monkeys and the shapeshifter. All sounds are free recordings"
+    },
     {
       "name": "1.15.0",
       "notes": "All sound effects are gone: the glass on the loading screen and the shapeshifter are silent now"
@@ -79,10 +83,6 @@
     {
       "name": "1.4.9",
       "notes": "Bigger map (120 x 120 m), real ground and safety mats, faces on the clown and all animals, new elephant slide, caterpillar tunnel, carousel, net and playhouses, and a fence you cannot get past"
-    },
-    {
-      "name": "1.4.8",
-      "notes": "New map: a huge abandoned playground at night. Climb everything, ride the slides and find the ten orbs"
     }
   ]
 }

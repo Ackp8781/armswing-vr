@@ -35,6 +35,7 @@ public class Menu : MonoBehaviour
     Online online;
     bool stale, capital = true;
     int page;
+    readonly Button[] over = new Button[2]; string told = "";
     string tab = "servers", typed = "", unfriend = "";
     Vector3 place; float yaw;           // in the player's own space, so the panel moves along with you
 
@@ -47,6 +48,7 @@ public class Menu : MonoBehaviour
     {
         Open = !Open;
         gameObject.SetActive(Open);
+        Sounds.Play(Open ? "open" : "close", null, 0.5f, 0.7f); Buzz.Both(0.3f, 0.06f);
         if (!Open) return;
         yaw = G.Heading(headTurn);
         place = loco.headLocal + G.Turn(G.Up, yaw) * new Vector3(0, -0.12f, -1.15f);
@@ -59,8 +61,14 @@ public class Menu : MonoBehaviour
     public void Step(Locomotion loco, Vector3?[] hands, Quaternion[] turns, bool[] trigger, float dt = 5)
     {
         if (!Open) return;
+        float before = age;
         age += dt;
         if (stale) Draw();
+        Vector3 board = G.U(transform.position);
+        // the hands of the monster grab the board, one after the other, and then it looks over the top
+        for (int i = 0; i < 2; i++) if (before < 0.3f + i * 0.35f && age >= 0.3f + i * 0.35f) { Sounds.Play("wood", board, 0.4f, 0.8f, 2); Buzz.Hand(i, 0.25f, 0.04f); }
+        if (before < 1.1f && age >= 1.1f) Sounds.Play("neck", board, 0.4f, 0.8f, 2);
+        if (online.notice != told) { told = online.notice; if (told != "" && !online.busy) { Sounds.Play("notice", board, 0.35f, 0.8f, 3); Buzz.Both(0.2f, 0.08f); } }
         Vector2? aim = null;
         G.Place(transform, loco.ToWorld(place), loco.turn * G.Turn(G.Up, yaw));
         Button lit = null;
@@ -69,7 +77,7 @@ public class Menu : MonoBehaviour
         {
             bool pressed = trigger[i] && !held[i];
             held[i] = trigger[i];
-            bool on = false;
+            bool on = false; Button at_ = null;
             if (hands[i] != null)
             {
                 Vector3 from = G.U(loco.ToWorld(hands[i].Value)), way = G.U(loco.turn * turns[i] * G.Forward);
@@ -84,9 +92,12 @@ public class Menu : MonoBehaviour
                     rays[i].SetPositionAndRotation((from + end) / 2, Quaternion.LookRotation(way) * Quaternion.Euler(90, 0, 0));
                     rays[i].localScale = new Vector3(0.004f, t, 1);
                     var b = buttons.Find(x => x.act != null && x.at.Contains(at));
-                    if (b != null) { lit = b; if (pressed) act = b.act; }
+                    if (b != null) { lit = at_ = b; if (pressed) { act = b.act; Sounds.Play("press", G.U(end), 0.6f, 0.9f, 3); Buzz.Hand(i, 0.6f, 0.04f); } }
                 }
             }
+            // drawn again, it is another button but in the same place, and that is not worth a sound
+            if (at_ != null && (over[i] == null || over[i].at != at_.at)) { Sounds.Play("point", dots[i] == null ? board : G.U(dots[i].position), 0.12f, 0.8f, 3); Buzz.Hand(i, 0.15f, 0.015f); }
+            over[i] = at_;
             if (rays[i] != null) { rays[i].gameObject.SetActive(on); dots[i].gameObject.SetActive(on); }
             foreach (var b in buttons) if (i == 1) b.face.sharedMaterial = b == lit ? b.lit : b.plain;
         }
@@ -223,7 +234,7 @@ public class Menu : MonoBehaviour
         Press("SERVERS", 2, 1.5f, 30, 8, () => Go("servers"), tab is "servers" or "code");
         int asks = online.friends.Count(f => f.bond == Online.Bond.AsksYou);
         Press(asks > 0 ? "FRIENDS (" + asks + ")" : "FRIENDS", 34, 1.5f, 30, 8, () => Go("friends"), tab is "friends" or "name");
-        Press("CLOSE", W - 24, 1.5f, 22, 8, () => { Open = false; gameObject.SetActive(false); });
+        Press("CLOSE", W - 24, 1.5f, 22, 8, () => { Open = false; Sounds.Play("close", G.U(transform.position), 0.6f, 0.7f, 3); gameObject.SetActive(false); });
         Say(online.notice, W / 2, H - 4, 3.6f, Good, 0, W - 6);
         if (!online.signedIn)
         {

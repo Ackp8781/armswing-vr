@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem.XR;
 
 // The shapeshifter: a monkey breaks open, and the monster climbs out of what is left of it.
 // All of it was worked out beforehand (model-src/burst). This starts it, plays it where the monkey stands, and cleans up afterwards.
@@ -26,6 +25,15 @@ public class Burst : MonoBehaviour
 
     static readonly int NowId = Shader.PropertyToID("_Now"), StageId = Shader.PropertyToID("_Stage"), VeinId = Shader.PropertyToID("_Vein"), PressId = Shader.PropertyToID("_Press"), ColorId = Shader.PropertyToID("_Color"),
         BloodId = Shader.PropertyToID("_Blood"), OverId = Shader.PropertyToID("_Over"), GlowId = Shader.PropertyToID("_Glow"), DryId = Shader.PropertyToID("_Dry"), FadeId = Shader.PropertyToID("_Fade"), AcrossId = Shader.PropertyToID("_Across"), AlongId = Shader.PropertyToID("_Along");
+    // What is heard, and when, in seconds; how loud and how high. The moments are those of the movement.
+    static readonly (float when, string name, float loud, float pitch)[] Noise =
+    {
+        (0.28f, "neck", 0.7f, 1), (0.62f, "neck", 0.7f, 0.9f), (1.12f, "snap", 0.9f, 1), (1.38f, "snap", 0.9f, 1.1f), (1.60f, "snap", 0.9f, 0.95f), (2.05f, "land", 0.9f, 1.1f), (2.45f, "wet", 0.6f, 0.8f),
+        (3.02f, "rip", 1, 0.9f), (3.06f, "splat", 1, 1), (3.20f, "splat", 1, 0.9f), (3.55f, "wet", 1, 0.8f), (4.32f, "snap", 1, 0.8f), (4.50f, "wet", 1, 0.9f), (4.85f, "splat", 0.9f, 0.85f),
+        (5.90f, "splat", 1, 0.8f), (5.90f, "land", 1, 1), (6.14f, "rip", 0.8f, 1.1f), (6.32f, "land", 1, 0.95f), (6.62f, "wet", 1, 1), (7.52f, "splat", 0.9f, 0.9f), (7.52f, "land", 0.9f, 1), (8.05f, "land", 0.9f, 0.9f),
+        (8.38f, "slime", 0.9f, 0.9f), (8.74f, "splat", 0.8f, 1), (9.36f, "snap", 1, 0.75f), (9.7f, "growl", 0.8f, 0.7f), (10.50f, "splat", 0.9f, 1.1f), (11.18f, "scream", 1, 0.8f), (15.2f, "growl", 0.8f, 0.7f),
+        (19.1f, "slime", 1, 0.7f), (19.9f, "slime", 1, 0.65f), (20.7f, "slime", 0.9f, 0.6f), (21.5f, "slime", 0.8f, 0.6f), (22.2f, "slime", 0.7f, 0.55f), (62.2f, "slime", 0.4f, 0.6f), (64.5f, "slime", 0.3f, 0.6f),
+    };
     Pack.Table at, turn, size, beastAt, beastTurn, beastSize, track, pivot;
     MaterialPropertyBlock block;
     readonly Vector4[] press = new Vector4[3];
@@ -128,19 +136,23 @@ public class Burst : MonoBehaviour
 
     public void Stop()
     {
-        Now = -1; mood.guestPower = 0;
+        Now = -1; mood.guestPower = 0; Sounds.Cut("burst");
         gameObject.SetActive(false);
     }
 
     void Play(float dt, float t, Vector3 eye)
     {
+        float before = Now;
         Now += dt;
+        Vector3 here = G.U(transform.position) + new Vector3(0, 0.8f, 0);
+        foreach (var n in Noise) if (n.when > before && n.when <= Now) Sounds.Play(n.name, here, n.loud, n.pitch, 2.2f, "burst");
+        if (Now > 12.4f && Now < Gone - 1) Sounds.Hold("burst", "breath", here + new Vector3(0, 1, 0), 0.9f, 0.8f, 2);
         if (Now >= Over) { Stop(); return; }
         Show(Now, dt, t, eye);
         // it shakes your hands when you are near
         float shake = Now < Stands ? Track(16) * Mathf.Clamp01(1.3f - Vector3.Distance(eye, G.U(transform.position)) / 5) : 0;
         if (shake < 0.05f || (buzz += dt) < 0.05f) return;
-        buzz = 0; (XRController.leftHand as XRControllerWithRumble)?.SendImpulse(shake * 0.7f, 0.06f); (XRController.rightHand as XRControllerWithRumble)?.SendImpulse(shake * 0.7f, 0.06f);
+        buzz = 0; Buzz.Both(shake * 0.7f, 0.06f);
     }
 
     int frame; float part;                         // between which two of the stored moments we are

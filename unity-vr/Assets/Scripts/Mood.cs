@@ -38,7 +38,7 @@ public class Mood : MonoBehaviour
         Torch(head, look, new Vector3(1f, 0.90f, 0.72f) * (power * torch));
     }
 
-    // Silent lightning far away, behind the clouds: two soft pulses every 47 seconds.
+    // Lightning far away, behind the clouds: two soft pulses every 47 seconds.
     public static float Lightning(float t)
     {
         t = Mathf.Repeat(t, 47) - 21;

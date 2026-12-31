@@ -202,6 +202,16 @@ public static class LoadCheck
             Say($"playground open after {openedAt:F1} s, shown after {over:F1} s and {frames} frames, {shot} of {shots.Length} moments seen, two cameras at once {both}, no camera {none}, too early to move {pushed} or to see {seen}");
             Say($"left over: {left.Length} loading screens, {monsters.Length} monster, {cams.Length} camera, it is the game's {cams[0] == game.cam} and sees everything {game.cam.cullingMask == -1}, you can move {!game.waiting}, you stand at {game.loco.Head}, scene {SceneManager.GetActiveScene().name}, priority {Application.backgroundLoadingPriority}, one listener {Object.FindObjectsByType<AudioListener>().Length == 1}, sounds played: {string.Join(", ", heard)}, still to be heard {Object.FindObjectsByType<AudioSource>().Length}");
             bool right = shot == shots.Length && left.Length == 0 && monsters.Length == 1 && cams.Length == 1 && cams[0] == game.cam && game.cam.cullingMask == -1 && !game.waiting && both == 0 && none == 0 && pushed == 0 && seen == 0;
+            // the playground with its real sounds: ten seconds at the start, with a fright in the middle
+            heard.Clear(); var wave = new float[1024]; float loudest = 0; int cut = 0, most = 0; start = Time.realtimeSinceStartup; bool scared = false;
+            while (Age() < 12)
+            {
+                await System.Threading.Tasks.Task.Yield();
+                if (!scared && Age() > 2) { scared = true; game.burst.Frighten(); }
+                int playing = 0; foreach (var s in Object.FindObjectsByType<AudioSource>()) if (s.isPlaying) { playing++; heard.Add(s.clip.name); }
+                most = Mathf.Max(most, playing); AudioListener.GetOutputData(wave, 0); foreach (float x in wave) { loudest = Mathf.Max(loudest, Mathf.Abs(x)); if (Mathf.Abs(x) > 1) cut++; }
+            }
+            Say($"sounds in the playground: {string.Join(", ", heard)}; most at once {most}, loudest {loudest:F2}, too loud in {cut} samples, listeners {Object.FindObjectsByType<AudioListener>().Count(x => x.enabled)}");
             // the show itself breaks: the playground has to open and be shown anyway
             Say("now a broken loading screen; the errors that follow are meant to happen");
             SceneManager.LoadScene("Loading");

@@ -119,7 +119,7 @@ public class Loading : MonoBehaviour
         game = FindAnyObjectByType<Game>();
         if (game == null) return;
         game.waiting = true;
-        cam.enabled = false;
+        cam.enabled = false; cam.GetComponent<AudioListener>().enabled = false;
         Application.backgroundLoadingPriority = ThreadPriority.BelowNormal;
         frames = 0; waited = 0;
     }
@@ -162,11 +162,12 @@ public class Loading : MonoBehaviour
         if (t > BarAt + 0.4f) Shown = Mathf.Max(Shown, Mathf.Min(real, Shown + dt / Shortest));
 
         // the lamp fails every five seconds, and once more as soon as everything is loaded
+        float was = End;
         if (dark < 0) lit += dt;
         if (End > 0) End += dt;
         else if (dark < 0)
         {
-            if (t > next || Shown >= 1 && lit > 0.7f) { dark = 0; last = Shown >= 1; next = t + Every + 0.3f * Mathf.Sin(Place * 2.4f + 1); }
+            if (t > next || Shown >= 1 && lit > 0.7f) { dark = 0; Sounds.Play("lampoff", Lamp, 0.6f, 0.9f, 0.8f); Buzz.Both(0.25f, 0.05f); last = Shown >= 1; next = t + Every + 0.3f * Mathf.Sin(Place * 2.4f + 1); }
         }
         else
         {
@@ -174,7 +175,7 @@ public class Loading : MonoBehaviour
             dark += dt;
             if (before < Stare && dark >= Stare) { Place++; Open |= last; }
             if (last && !there) dark = Mathf.Min(dark, Back - 0.1f); // opening the playground takes a moment
-            if (dark >= Back) { dark = -1; lit = 0; if (last) End = 0.0001f; }
+            if (dark >= Back) { Sounds.Play("lampon", Lamp, 0.6f, 0.9f, 0.8f); Buzz.Both(0.15f + 0.05f * Mathf.Min(Place, 5), 0.06f); dark = -1; lit = 0; if (last) End = 0.0001f; }
         }
         Light = dark >= 0 ? Failing(dark) : Mathf.Min(1, lit < 0.05f ? lit * 12 : 0.6f + (lit - 0.05f) * 1.5f);
         Light *= G.Smooth(0, 0.4f, t) * (1 - G.Smooth(Black - 0.12f, Black - 0.02f, End)) * (0.97f + 0.03f * Mathf.Sin(t * 9) * Mathf.Sin(t * 5.3f));
@@ -222,10 +223,21 @@ public class Loading : MonoBehaviour
         block.SetFloat(BrokenId, Mathf.Max(0, End - Hit2));
         glass.SetPropertyBlock(block);
 
+        // the lamp hums, it breathes louder the closer it is, and then it breaks the glass
+        Vector3 pane = here.Apply(new Vector3(0, high, -Pane));
+        Sounds.Hold("loading lamp", "hum", bulb, 0.12f * Light, 0.9f, 0.6f);
+        if (End < Map) Sounds.Hold("loading breath", "breath", pane, 0.75f * G.Smooth(2.4f, 0.9f, Away), 0.85f, 0.8f);
+        bool At(float when) => was < when && End >= when;
+        if (At(Hit1) && End < Hit2 - 0.1f) { Sounds.Play("crack", pane, 0.8f, 0.9f); Sounds.Play("bang", pane, 0.9f, 0.9f); Buzz.Both(0.8f, 0.15f); }
+        if (At(Hit2)) { Sounds.Play("smash", pane, 0.9f); Sounds.Play("bang", pane, 1, 0.8f); Sounds.Play("roar", pane, 0.9f, 0.75f); Buzz.Both(1, 0.4f); }
+        if (At(Hit2 + 0.45f)) { Sounds.Play("shards", here.Apply(new Vector3(0, -1.4f, -Pane)), 0.6f); Buzz.Both(0.3f, 0.2f); }
+
         cover.transform.position = G.U(rig.Apply(eye));
         block.Clear(); block.SetColor(TintId, new Color(0, 0, 0, 1 - G.Smooth(Map, Full, End)));
         cover.SetPropertyBlock(block);
     }
+
+    Vector3 Lamp => G.U(lamp.TransformPoint(0, -Cable, 0));
 
     // The lamp fails: one short dip, then dark.
     static float Failing(float s) => s < 0.10f ? Mathf.Lerp(1, 0.3f, s / 0.10f) : s < 0.18f ? Mathf.Lerp(0.3f, 0.7f, (s - 0.10f) / 0.08f) : Mathf.Lerp(0.7f, 0, (s - 0.18f) / (Out - 0.18f));

@@ -4,7 +4,7 @@ using UnityEngine;
 // Shows a monkey with a name above it for every other player in the server.
 public class Others
 {
-    class Body { public Ape ape; public TextMesh label; }
+    class Body { public Ape ape; public TextMesh label; public readonly float[] high = new float[2], fall = new float[2]; }
     readonly Ape model;
     readonly Dictionary<Peer, Body> bodies = new Dictionary<Peer, Body>();
     readonly List<Peer> gone = new List<Peer>();
@@ -19,18 +19,34 @@ public class Others
         foreach (var p in bodies.Keys) if (!net.peers.ContainsValue(p)) gone.Add(p);
         foreach (var p in gone)
         {
+            Sounds.Play("leave", G.U(bodies[p].ape.body.position), 0.7f, 0.8f, 6); Buzz.Both(0.15f, 0.05f);
             if (Application.isPlaying) Object.Destroy(bodies[p].ape.gameObject); else Object.DestroyImmediate(bodies[p].ape.gameObject);
             bodies.Remove(p);
         }
         foreach (var p in net.peers.Values)
         {
             if (!p.Read(net.Clock, out var s)) continue;
-            if (!bodies.TryGetValue(p, out var b)) bodies[p] = b = Make(p);
+            if (!bodies.TryGetValue(p, out var b)) { bodies[p] = b = Make(p); Sounds.Play("join", s.neck.p, 0.5f, 0.6f, 6); Buzz.Both(0.25f, 0.1f); }
             b.ape.Show(s);
+            Taps(b, s, eye);
             Vector3 at = G.U(s.neck.p + new Vector3(0, 0.5f, 0)), away = at - G.U(eye);
             b.label.transform.position = at;
             if (away.sqrMagnitude > 0.01f) b.label.transform.rotation = Quaternion.LookRotation(away);
             b.label.gameObject.SetActive(away.magnitude < 15); // further away, the dark hides who it is
+        }
+    }
+
+    // A hand that comes down fast and stops on something makes the same sound as yours does.
+    static void Taps(Body b, Stance s, Vector3 eye)
+    {
+        float dt = Time.deltaTime;
+        if (dt <= 0) return;
+        for (int i = 0; i < 2; i++)
+        {
+            Vector3 p = i == 0 ? s.left.p : s.right.p;
+            float now = Mathf.Lerp(b.fall[i], (b.high[i] - p.y) / dt, 0.5f);
+            if (b.fall[i] > 0.5f && now <= 0.5f && Vector3.Distance(p, eye) < 25 && (p.y < 0.12f || World.Touch(p, 0.1f, out _, out _))) Sounds.Play(World.Surface(p, Vector3.up), p, 0.6f, 1, 1);
+            b.high[i] = p.y; b.fall[i] = now;
         }
     }
 

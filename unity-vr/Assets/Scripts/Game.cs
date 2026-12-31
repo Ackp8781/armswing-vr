@@ -30,6 +30,7 @@ public class Game : MonoBehaviour
     public readonly Online online = new Online();
     Buddy buddy;
     Others others;
+    public Feel feel;
     readonly bool[] triggers = new bool[2];
     bool menuWasDown;
     readonly Vector3?[] hands = new Vector3?[2];
@@ -45,8 +46,9 @@ public class Game : MonoBehaviour
     {
         buddy = new Buddy(buddyApe);
         others = new Others(buddyApe);
+        feel = new Feel(loco, burst.lamps);
         menu.Begin(online);
-        online.Joined += () => loco.Teleport(StartSpot(online.net.MyNumber));
+        online.Joined += () => { loco.Teleport(StartSpot(online.net.MyNumber)); Sounds.Play("notice", null, 0.5f, 0.6f); Buzz.Both(0.4f, 0.2f); };
         _ = online.SignIn();
         playerApe.TuckNeck();
         updateLabel.text = "";
@@ -60,6 +62,7 @@ public class Game : MonoBehaviour
     {
         float dt = Time.deltaTime;
         t += dt;
+        Sounds.quiet = waiting;
         StandOnFloor();
         Headset(ref loco.headLocal, ref headTurn);
         if (!waiting) Buttons();
@@ -77,6 +80,8 @@ public class Game : MonoBehaviour
         playground.Step(dt, t, loco.Head);
         monster.Step(dt, t, loco.Head, playground.LampOn ? Mood.LampPower(t) : 0);
         mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
+        feel.Step(dt, t, loco.Head, online);
+        Sounds.quiet = false; // the loading screen is not part of this
     }
 
     // Players start in a ring, so nobody begins inside somebody else.
@@ -95,6 +100,7 @@ public class Game : MonoBehaviour
         if (info == null || info.code <= int.Parse(versionCode.text)) yield break;
         updateApk = info.apk;
         updateLabel.text = "Update " + info.name + " available - press A to download";
+        Sounds.Play("request", null, 0.4f, 0.8f); Buzz.Both(0.4f, 0.12f);
     }
 
     // Heights are measured from the real floor. The loading screen uses this too.
@@ -149,7 +155,7 @@ public class Game : MonoBehaviour
         if (Mathf.Abs(x) > 0.7f && snapReady) { loco.SnapTurn(-Mathf.Sign(x) * Mathf.PI / 6); snapReady = false; }
         if (Mathf.Abs(x) < 0.3f) snapReady = true;
         bool down = Read(right, "primaryButton", out float a) && a > 0.5f;
-        if (down && !aWasDown && updateApk != "") Application.OpenURL(updateApk);
+        if (down && !aWasDown && updateApk != "") { Sounds.Play("press", null, 0.6f); Buzz.Hand(1, 0.5f, 0.04f); Application.OpenURL(updateApk); }
         aWasDown = down;
         for (int i = 0; i < 2; i++) triggers[i] = Trigger(i, triggers[i]);
         bool menuDown = Read(XRController.leftHand, "menu", out float m) && m > 0.5f;

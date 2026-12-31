@@ -31,6 +31,7 @@ public class Monster : MonoBehaviour
     Vector3 jawRest, chestRest;
     Vector2 aim, look;                             // left-right and down, in radians
     float near, nextLook, tilt, swing, swingSpeed;
+    float crack = 9, beat; bool lamplit = true, roused; // sound: seconds since its neck cracked and since the last heartbeat
     bool begun;
 
     // A slow random value from -1 to 1. Every line has its own rhythm.
@@ -54,10 +55,12 @@ public class Monster : MonoBehaviour
         var want = new Vector2(Mathf.Clamp(G.Wrap(way - yaw), -1.25f, 1.25f), Mathf.Clamp(Mathf.Atan2(-to.y, Mathf.Max(flat, 0.3f)), -0.6f, 0.95f));
         if (t > nextLook || t < nextLook - 5 || Vector2.Distance(want, aim) > 0.14f)
         {
+            if (s == null && Vector2.Distance(want, aim) > 0.1f && crack > 1.1f && away < 14) { crack = 0; Sounds.Play("neck", G.U(head.position), 0.45f, 1.1f, 1.2f); }
             aim = want; nextLook = t + 1.4f + Drift(t, 1);
             tilt = Drift(t * 0.9f, 2) * 0.75f; tilt = Mathf.Abs(tilt) > 0.25f ? tilt : 0;
         }
         if (s != null && s.still) tilt = 0;
+        if (s == null) Voice(dt, away, light);
         float nod = s != null ? s.nod : 0, gape = s != null ? s.gape : 0;
         Vector2 before = look;
         look = Vector2.Lerp(look, aim, 1 - Mathf.Exp(-dt * 14));
@@ -97,6 +100,21 @@ public class Monster : MonoBehaviour
         Vector3 u = G.U(lamp);
         block.SetVector(Over, new Vector4(u.x, u.y, u.z, light));
         skin.SetPropertyBlock(block);
+    }
+
+    // It breathes, growls when its lamp goes out, and close to it you feel your own heart.
+    void Voice(float dt, float away, float light)
+    {
+        Vector3 mouth = G.U(head.position);
+        crack += dt;
+        Sounds.Hold("monster", "breath", mouth, away > 25 ? 0 : 0.55f + 0.45f * near, 0.85f, 1.4f);
+        if (lamplit && light < 0.05f && away < 25) { Sounds.Play("growl", mouth, 0.8f, 0.75f, 2); if (away < 9) Buzz.Both(0.35f, 0.25f); }
+        lamplit = light >= 0.05f;
+        if (!roused && near > 0.45f) { roused = true; Sounds.Play("snarl", mouth, 0.9f, 0.8f, 2); Buzz.Both(0.7f, 0.35f); }
+        if (near < 0.05f) roused = false;
+        float fright = G.Smooth(8, 2.5f, away);
+        if (fright <= 0 || (beat += dt) < Mathf.Lerp(1.25f, 0.72f, fright)) return;
+        beat = 0; Sounds.Play("heart", null, 0.25f + 0.65f * fright); Buzz.Both(0.10f + 0.35f * fright, 0.07f);
     }
 
     // Bends an arm so that the palm lies where it should. The elbow goes out to the side.

@@ -11,6 +11,7 @@ public class Buddy
     readonly Hand[] steps = new Hand[2];
     public Vector3 pos = new Vector3(0, 0, -4);
     float yaw, speed, wave;
+    bool wasScared, greeted;
     public bool scared; public float room; // backs away until you are this far from it, see Burst.cs
 
     // Ground, mat or low step under a spot near the buddy.
@@ -60,6 +61,10 @@ public class Buddy
 
         // standing still, it lifts its right hand to you now and then
         bool greet = speed < 0.05f && t % 9 < 3 && !scared;
+        if (greet && !greeted) Sounds.Play("chirp", pos + new Vector3(0, 0.8f, 0), 0.45f, 0.8f, 1);
+        greeted = greet;
+        if (scared && !wasScared) { Sounds.Play("shriek", pos + new Vector3(0, 0.8f, 0), 0.9f, 1, 1.5f); Buzz.Both(0.5f, 0.2f); }
+        wasScared = scared;
         wave = Mathf.MoveTowards(wave, greet ? 1 : 0, dt * 2);
         float lift = G.Smooth(0, 1, wave), high = 0;
         for (int i = 0; i < 2; i++)
@@ -79,6 +84,7 @@ public class Buddy
                 st.at = Vector3.Lerp(st.from, st.to, G.Smooth(0, 1, st.k));
                 st.to.y = Floor(st.to);
                 st.at.y = Mathf.Lerp(st.from.y, st.to.y, G.Smooth(0, 1, st.k)) + Mathf.Sin(st.k * Mathf.PI) * 0.12f;
+                if (st.k >= 1 && dist < 18) Sounds.Play(World.Surface(st.at, Vector3.up), st.at, 0.25f + 0.1f * speed, 1.05f, 0.8f);
                 high = Mathf.Max(high, Mathf.Sin(st.k * Mathf.PI));
             }
         }

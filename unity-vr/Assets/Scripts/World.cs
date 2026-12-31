@@ -55,6 +55,20 @@ public static class World
         return true;
     }
 
+    static readonly string[] Kinds = { "soft", "wood", "metal", "stone", "grass" };
+    static Playground map;
+
+    // What a place on a surface is made of: the name of the sound it makes. at is on the surface or a hand's width in front of it, n points out of it.
+    public static string Surface(Vector3 at, Vector3 n)
+    {
+        if (map == null) map = Object.FindAnyObjectByType<Playground>();
+        if (!Physics.Raycast(G.U(at + n * 0.05f), G.U(-n), out var h, 0.25f, 1, QueryTriggerInteraction.Ignore)) return "grass";
+        if (map != null && h.collider == map.solid) return h.triangleIndex >= 0 && h.triangleIndex < map.kinds.Length ? Kinds[map.kinds[h.triangleIndex]] : "soft";
+        return h.collider.name == "Fence wall" ? "wood" : h.collider is MeshCollider ? "grass" : "soft";
+    }
+    // Which of the kinds a piece of the map is, by the name of its picture.
+    public static byte Kind(string look) => (byte)(look switch { "wood" or "gate" => 1, "paint" or "glow" => 2, "stone" => 3, "ground" or "hill" or "sand" or "grass" => 4, _ => 0 });
+
     // Is a ball clear of the ground and of everything solid?
     public static bool Clear(Vector3 at, float radius) => at.y >= radius && !Physics.CheckSphere(G.U(at), radius, 1, QueryTriggerInteraction.Ignore);
 

@@ -138,6 +138,7 @@ public static class SceneMaker
         game.menu.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         game.menu.claw = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/claw.ttf");
         game.menu.pictures = Menu.Names.Select(n => Picture("menu_" + n)).ToArray();
+        Voices(game.gameObject, null);
         game.versionCode = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/version_code.txt");
 
         EditorSceneManager.SaveScene(scene, ScenePath);
@@ -167,6 +168,8 @@ public static class SceneMaker
         cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black;
         cam.nearClipPlane = 0.05f; cam.farClipPlane = 60; cam.allowHDR = false;
         cam.transform.position = new Vector3(0, 1.6f, 0);
+        cam.gameObject.AddComponent<AudioListener>();
+        Voices(it.gameObject, Sounds.Early);
 
         // The black cover comes first and hides everything drawn before it, so also the playground. All the rest is drawn on top of it, one layer after the other.
         const int First = 4000;
@@ -200,6 +203,31 @@ public static class SceneMaker
         it.glass.transform.localPosition = new Vector3(0, 1.6f, Loading.Pane);
         foreach (var g in it.GetComponentsInChildren<Transform>(true)) g.gameObject.layer = Loading.Layer;
         EditorSceneManager.SaveScene(scene, LoadingPath);
+    }
+
+    // The sounds of a scene: all of them, or only the ones with these names. grass_1, grass_2 and so on are one sound.
+    static void Voices(GameObject on, string[] only)
+    {
+        var s = on.AddComponent<Sounds>();
+        s.groups = AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Sounds" }).Select(AssetDatabase.GUIDToAssetPath).OrderBy(p => p, System.StringComparer.Ordinal).Select(AssetDatabase.LoadAssetAtPath<AudioClip>)
+            .GroupBy(c => c.name.Split('_')[0]).Where(g => only == null || only.Contains(g.Key)).Select(g => new Sounds.Group { name = g.Key, clips = g.ToArray() }).ToArray();
+        s.Learn();
+    }
+
+    // What every triangle of the solid shapes is made of: looks from just outside it at what is to be seen there.
+    static byte[] Kinds(Mesh solid, List<MeshCollider> seen)
+    {
+        Physics.SyncTransforms();
+        var v = solid.vertices; var t = solid.triangles; var kinds = new byte[t.Length / 3];
+        for (int i = 0; i < kinds.Length; i++)
+        {
+            Vector3 a = v[t[i * 3]], b = v[t[i * 3 + 1]], c = v[t[i * 3 + 2]], mid = (a + b + c) / 3, n = Vector3.Cross(b - a, c - a).normalized;
+            float best = 0.5f; kinds[i] = World.Kind("paint");
+            foreach (float way in new[] { 1f, -1f })
+                foreach (var s in seen)
+                    if (s.Raycast(new Ray(mid + n * (0.2f * way), -n * way), out var h, 0.4f) && Mathf.Abs(h.distance - 0.2f) < best) { best = Mathf.Abs(h.distance - 0.2f); kinds[i] = World.Kind(s.name.Split('_')[1]); }
+        }
+        return kinds;
     }
 
     // A lamp that hangs from above: the cable is fixed at 0 and the bulb is at its other end. The colours are how much light falls on it.
@@ -278,7 +306,7 @@ public static class SceneMaker
         return mesh;
     }
 
-    // Picture settings that suit the headset.
+    // Picture and sound settings that suit the headset.
     static void Import()
     {
         AssetDatabase.Refresh();
@@ -311,6 +339,14 @@ public static class SceneMaker
             if (name == "skyline") { t.maxTextureSize = 4096; t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.ASTC_6x6 }); }
             t.SaveAndReimport();
         }
+        // short sounds have to come at once; the ones that go round stay packed
+        foreach (var id in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Sounds" }))
+        {
+            var s = (AudioImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(id));
+            var how = s.defaultSampleSettings; bool round = s.assetPath.EndsWith("_loop.ogg");
+            how.loadType = round ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad; how.compressionFormat = AudioCompressionFormat.Vorbis; how.quality = 0.7f; how.preloadAudioData = true;
+            s.defaultSampleSettings = how; s.SaveAndReimport();
+        }
     }
 
     static TextMesh Label(string name, Transform parent, Vector3 at, int size, Color c)
@@ -333,7 +369,7 @@ public static class SceneMaker
         var p = root.AddComponent<Playground>();
         var model = new Glb("Assets/Models/playground.glb.bytes");
         var looks = new Dictionary<string, Material>();
-        var moving = new Dictionary<string, Transform>();
+        var moving = new Dictionary<string, Transform>(); var seen = new List<MeshCollider>();
         foreach (var n in model.Nodes)
         {
             if (n.mesh < 0) continue;
@@ -346,7 +382,7 @@ public static class SceneMaker
             {
                 var solid = new GameObject("Solid shapes") { isStatic = true };
                 solid.transform.SetParent(root.transform, false);
-                solid.AddComponent<MeshCollider>().sharedMesh = mesh;
+                p.solid = solid.AddComponent<MeshCollider>(); p.solid.sharedMesh = mesh;
                 continue;
             }
             Unmix(mesh, words[1] == "glow");
@@ -358,7 +394,7 @@ public static class SceneMaker
                 mat.SetFloat("_Ground", look == "grass" ? 2 : look is "ground" or "sand" or "hill" ? 1 : 0);
                 looks[look] = mat;
             }
-            if (words[0] == "Map") { var g = Show(n.name, mesh, mat, root.transform, model.Place(n)); g.isStatic = true; if (kind is "ground" or "hill") g.AddComponent<MeshCollider>().sharedMesh = mesh; continue; }
+            if (words[0] == "Map") { var g = Show(n.name, mesh, mat, root.transform, model.Place(n)); g.isStatic = true; if (kind != "grass") { var c = g.AddComponent<MeshCollider>(); c.sharedMesh = mesh; if (kind is not ("ground" or "hill")) seen.Add(c); } continue; }
             // all meshes of one moving piece share a pivot
             if (!moving.TryGetValue(words[0], out var pivot))
             {
@@ -369,6 +405,8 @@ public static class SceneMaker
             }
             Show(n.name, mesh, mat, pivot, Vector3.zero);
         }
+        p.kinds = Kinds(p.solid.sharedMesh, seen);
+        foreach (var c in seen) Object.DestroyImmediate(c); // they were only there to be looked at
         p.swings = moving.Where(m => m.Key.StartsWith("Swing")).OrderBy(m => m.Key).Select(m => m.Value).ToArray();
         p.spinner = moving["Spinner"];
         p.balloons = moving["Balloons"];
