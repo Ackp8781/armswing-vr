@@ -297,6 +297,12 @@ public static class SceneMaker
             t.mipmapEnabled = true; t.anisoLevel = 4; t.filterMode = FilterMode.Trilinear;
             t.wrapMode = one ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = sign || name == "menu_board" || name.Contains("monster") ? 2048 : name == "splash" ? 32 : 1024, format = relief ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4 });
+            if (name == "tallgrass")
+            {
+                // stalks must not get thin when they are far away; it repeats sideways only
+                t.wrapModeV = TextureWrapMode.Clamp; t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = 0.5f;
+                t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 2048, format = TextureImporterFormat.ASTC_4x4 });
+            }
             if (name == "moonmap")
             {
                 // heights in two halves: nothing may be mixed or squeezed
@@ -393,6 +399,7 @@ public static class SceneMaker
         }
         var sky = Paint("Game/Sky", "sky", null); sky.SetTexture("_Moon", Picture("moon")); sky.SetTexture("_Skyline", Picture("skyline"));
         Show("Sky", Resources.GetBuiltinResource<Mesh>("Cube.fbx"), sky, root.transform, Vector3.zero).transform.localScale = Vector3.one * 300;
+        Show("Tall grass", Save(TallGrassMesh(), "tall_grass"), Paint("Game/TallGrass", "tall_grass", "tallgrass"), root.transform, Vector3.zero);
         Show("Stars", Save(StarMesh(), "stars"), Paint("Game/Star", "stars", null), root.transform, Vector3.zero);
         var cone = Save(ConeMesh(), "lamp_beam"); var beam = Paint("Game/Beam", "lamp_beam", null);
         var lamp = Sprite("lamp_glow", "glow", Lamp, true, true); lamp.SetFloat("_Halo", 1);
@@ -441,6 +448,24 @@ public static class SceneMaker
             tris.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });
         }
         var mesh = new Mesh(); mesh.SetVertices(at); mesh.SetUVs(0, uv); mesh.SetColors(colors); mesh.SetTriangles(tris, 0); mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 300); return mesh;
+    }
+
+    // Four rows behind the fence (which stands at 60 m), each higher than the one before it. The picture is 16 x 4 m.
+    static Mesh TallGrassMesh()
+    {
+        var at = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
+        foreach (var (far, high, shift) in new[] { (61.4f, 4.2f, 0f), (62.8f, 4.8f, 0.37f), (64.8f, 5.4f, 0.71f), (67.5f, 6.0f, 0.13f) })
+            for (int side = 0; side < 4; side++)
+            {
+                const int Parts = 32; var turn = Quaternion.Euler(0, side * 90, 0); int k = at.Count;
+                for (int i = 0; i <= Parts; i++)
+                    for (int y = 0; y <= 2; y++)
+                    {
+                        float x = (i * 2f / Parts - 1) * far; at.Add(turn * new Vector3(x, y * high / 2 - 0.05f, far)); uv.Add(new Vector2(x / 16 + shift + side * 0.29f, y / 2f));
+                        if (i < Parts && y < 2) { int a = k + i * 3 + y; tris.AddRange(new[] { a, a + 1, a + 3, a + 3, a + 1, a + 4 }); }
+                    }
+            }
+        var mesh = new Mesh(); mesh.SetVertices(at); mesh.SetUVs(0, uv); mesh.SetTriangles(tris, 0); mesh.RecalculateBounds(); return mesh;
     }
 
     // From the bulb down to the ground.

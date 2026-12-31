@@ -1,9 +1,13 @@
 {
-  "code": 30,
-  "name": "1.11.0",
+  "code": 31,
+  "name": "1.12.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "New sky and new light: moonlit clouds, stars, a bigger moon, and black shapes on the horizon. Trees, toys and monkeys throw moon shadows, lamps glow in the mist, and far lightning lights up the clouds",
+  "notes": "Tall grass behind the fence, all the way round. It is higher than the boards and sways in the wind",
   "history": [
+    {
+      "name": "1.12.0",
+      "notes": "Tall grass behind the fence, all the way round. It is higher than the boards and sways in the wind"
+    },
     {
       "name": "1.11.0",
       "notes": "New sky and new light: moonlit clouds, stars, a bigger moon, and black shapes on the horizon. Trees, toys and monkeys throw moon shadows, lamps glow in the mist, and far lightning lights up the clouds"
@@ -79,10 +83,6 @@
     {
       "name": "1.4.5",
       "notes": "New painted monkey face: pale fur, big dark eyes and a soft muzzle"
-    },
-    {
-      "name": "1.4.4",
-      "notes": "Low-poly ape with a flat round face and three-fingered hands"
     }
   ]
 }
