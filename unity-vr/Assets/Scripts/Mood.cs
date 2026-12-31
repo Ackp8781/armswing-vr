@@ -23,6 +23,24 @@ public class Mood : MonoBehaviour
         return 1;
     }
 
+    static readonly Vector4[] Nowhere = { new(0, -100, 0, 1), new(0, -100, 0, 1), new(0, -100, 0, 1) }, Nothing = new Vector4[3];
+
+    // For the loading screen: one lamp and your torch, which fail together. No coloured glows.
+    public static void OnlyLamp(float power, Vector3 head, Vector3 look)
+    {
+        Shader.SetGlobalFloat(PowerId, power);
+        Shader.SetGlobalVectorArray(PosId, Nowhere);
+        Shader.SetGlobalVectorArray(ColorId, Nothing);
+        Torch(head, look, power);
+    }
+
+    static void Torch(Vector3 head, Vector3 look, float power)
+    {
+        Shader.SetGlobalVector(TorchPosId, G.U(head));
+        Shader.SetGlobalVector(TorchDirId, G.U((look + new Vector3(0, -0.12f, 0)).normalized));
+        Shader.SetGlobalVector(TorchColorId, new Vector4(1f, 0.90f, 0.72f) * (0.62f * power));
+    }
+
     public void Step(float t, Vector3 head, Vector3 look)
     {
         float power = LampPower(t);
@@ -43,10 +61,6 @@ public class Mood : MonoBehaviour
         }
         Shader.SetGlobalVectorArray(PosId, places);
         Shader.SetGlobalVectorArray(ColorId, colors);
-        Vector3 h = G.U(head), l = G.U((look + new Vector3(0, -0.12f, 0)).normalized);
-        Shader.SetGlobalVector(TorchPosId, h);
-        Shader.SetGlobalVector(TorchDirId, l);
-        float torch = 0.62f * (0.94f + 0.06f * Mathf.Sin(t * 2.3f) * Mathf.Sin(t * 3.7f));
-        Shader.SetGlobalVector(TorchColorId, new Vector4(1f, 0.90f, 0.72f) * torch);
+        Torch(head, look, 0.94f + 0.06f * Mathf.Sin(t * 2.3f) * Mathf.Sin(t * 3.7f));
     }
 }

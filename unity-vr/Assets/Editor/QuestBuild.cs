@@ -31,6 +31,7 @@ public static class QuestBuild
         PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.Vulkan });
         PlayerSettings.SetMobileMTRendering(a, true);
         PlayerSettings.SplashScreen.showUnityLogo = false;
+        PlayerSettings.SplashScreen.show = false; // the headset shows our own picture until the loading screen is there
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
         PlayerSettings.SetIcons(a, new[] { AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/icon.png") }, IconKind.Any);
         var player = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/ProjectSettings.asset")[0]);
@@ -63,6 +64,7 @@ public static class QuestBuild
             string n = f.GetType().Name;
             f.enabled = n is "MetaQuestFeature" or "OculusTouchControllerProfile" or "MetaQuestTouchPlusControllerProfile" or "MetaQuestTouchProControllerProfile";
             if (f.enabled) Debug.Log("[game] OpenXR feature on: " + n);
+            if (f is UnityEngine.XR.OpenXR.Features.MetaQuestSupport.MetaQuestFeature quest) quest.systemSplashScreen = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/splash.png");
             EditorUtility.SetDirty(f);
         }
         EditorUtility.SetDirty(xr); EditorUtility.SetDirty(per);
@@ -87,7 +89,7 @@ public static class QuestBuild
         PlayerSettings.Android.keyaliasPass = pass;
         try
         {
-            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { SceneMaker.ScenePath }, target = BuildTarget.Android, targetGroup = BuildTargetGroup.Android, locationPathName = Env("APP_OUT") });
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { SceneMaker.LoadingPath, SceneMaker.ScenePath }, target = BuildTarget.Android, targetGroup = BuildTargetGroup.Android, locationPathName = Env("APP_OUT") });
             Debug.Log($"[game] build {report.summary.result}, {report.summary.totalErrors} errors, {report.summary.totalSize / 1e6:F1} MB, {report.summary.totalTime.TotalSeconds:F0} s");
             if (report.summary.result != BuildResult.Succeeded) throw new Exception("build failed");
         }

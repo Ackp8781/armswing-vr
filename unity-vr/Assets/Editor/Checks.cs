@@ -343,11 +343,12 @@ public static class Checks
         Say($"buddy walking and waving: deepest corner {deep * 100:F1} cm");
     }
 
-    public static void Shoot(Camera cam, string file)
+    public static void Shoot(Camera cam, string file, int wide = 960, int high = 640)
     {
         // outside play mode Unity bends skins only once, so bend them here for every picture
         var made = new System.Collections.Generic.List<GameObject>();
-        foreach (var s in UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>())
+        var skins = UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>().Where(s => s.enabled).ToArray();
+        foreach (var s in skins)
         {
             var still = new Mesh(); s.BakeMesh(still, true);
             var g = new GameObject("still"); g.transform.SetPositionAndRotation(s.transform.position, s.transform.rotation);
@@ -355,15 +356,15 @@ public static class Checks
             var block = new MaterialPropertyBlock(); s.GetPropertyBlock(block); r.SetPropertyBlock(block);
             made.Add(g); s.enabled = false;
         }
-        var rt = new RenderTexture(960, 640, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
+        var rt = new RenderTexture(wide, high, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
         cam.targetTexture = rt; cam.Render();
         RenderTexture.active = rt;
-        var t = new Texture2D(960, 640, TextureFormat.RGB24, false);
-        t.ReadPixels(new Rect(0, 0, 960, 640), 0, 0);
+        var t = new Texture2D(wide, high, TextureFormat.RGB24, false);
+        t.ReadPixels(new Rect(0, 0, wide, high), 0, 0);
         File.WriteAllBytes(file, t.EncodeToPNG());
         RenderTexture.active = null; cam.targetTexture = null;
         rt.Release();
         foreach (var g in made) UnityEngine.Object.DestroyImmediate(g);
-        foreach (var s in UnityEngine.Object.FindObjectsByType<SkinnedMeshRenderer>()) s.enabled = true;
+        foreach (var s in skins) s.enabled = true;
     }
 }

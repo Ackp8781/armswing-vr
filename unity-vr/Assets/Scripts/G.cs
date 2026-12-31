@@ -12,6 +12,13 @@ public static class G
     public static float LerpAngle(float a, float b, float k) => a + Wrap(b - a) * k;
     public static float Wrap(float a) => Mathf.Repeat(a + Mathf.PI, 2 * Mathf.PI) - Mathf.PI;
     public static float Smooth(float a, float b, float x) { x = Mathf.Clamp01((x - a) / (b - a)); return x * x * (3 - 2 * x); }
+    // Which way somebody faces who looks like this, also when they look straight up or down.
+    public static float Heading(Quaternion view)
+    {
+        Vector3 look = view * Forward;
+        if (new Vector2(look.x, look.z).magnitude < 0.2f) look = view * Up * (look.y < 0 ? 1 : -1);
+        return Mathf.Atan2(-look.x, -look.z);
+    }
     public static void Place(Transform t, Vector3 p, Quaternion q) => t.SetPositionAndRotation(U(p), U(q));
 }
 

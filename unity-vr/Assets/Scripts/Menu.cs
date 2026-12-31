@@ -37,9 +37,7 @@ public class Menu : MonoBehaviour
         Open = !Open;
         gameObject.SetActive(Open);
         if (!Open) return;
-        Vector3 look = headTurn * G.Forward;
-        if (new Vector2(look.x, look.z).magnitude < 0.2f) look = headTurn * G.Up * (look.y < 0 ? 1 : -1);
-        yaw = Mathf.Atan2(-look.x, -look.z);
+        yaw = G.Heading(headTurn);
         place = loco.headLocal + G.Turn(G.Up, yaw) * new Vector3(0, -0.05f, -1.15f);
         tab = "servers"; page = 0; typed = ""; unfriend = ""; stale = true;
         held[0] = held[1] = true;       // a trigger that is already down does not count

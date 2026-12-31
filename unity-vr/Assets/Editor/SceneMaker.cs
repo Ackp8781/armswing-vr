@@ -7,7 +7,7 @@ using UnityEngine;
 // Builds the whole scene from the models and pictures: menu Game > Rebuild scene.
 public static class SceneMaker
 {
-    public const string ScenePath = "Assets/Playground.unity";
+    public const string ScenePath = "Assets/Playground.unity", LoadingPath = "Assets/Loading.unity";
     const string Made = "Assets/Generated";
     static readonly Color Night = new Color(0.030f, 0.042f, 0.060f), Lamp = new Color(1, 0.72f, 0.38f, 0.26f);
     static readonly Vector3 FlickerLamp = new Vector3(-11.82f, 5.75f, -14.21f); // this lamp is not in the baked light
@@ -99,9 +99,7 @@ public static class SceneMaker
         AssetDatabase.CreateFolder("Assets", "Generated");
         Import();
         var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-        RenderSettings.fog = false; // the shaders do their own fog
-        RenderSettings.skybox = null;
-        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+        NoSky();
 
         var game = new GameObject("Game").AddComponent<Game>();
         game.playground = Playground();
@@ -132,9 +130,68 @@ public static class SceneMaker
         game.versionCode = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/version_code.txt");
 
         EditorSceneManager.SaveScene(scene, ScenePath);
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        LoadingScreen(game);
+        EditorSceneManager.OpenScene(ScenePath);
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(LoadingPath, true), new EditorBuildSettingsScene(ScenePath, true) };
         AssetDatabase.SaveAssets();
-        Debug.Log("[game] scene built");
+        Debug.Log("[game] scenes built");
+    }
+
+    static void NoSky()
+    {
+        RenderSettings.fog = false; // the shaders do their own fog
+        RenderSettings.skybox = null;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+    }
+
+    // The app starts here: the signs, a lamp and a copy of the monster in the dark. It has to stay small, because nothing covers its own loading.
+    static void LoadingScreen(Game game)
+    {
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
+        UnityEngine.SceneManagement.SceneManager.SetActiveScene(scene);
+        NoSky();
+        var it = new GameObject("Loading").AddComponent<Loading>();
+        var cam = it.cam = new GameObject("Head camera") { tag = "MainCamera" }.AddComponent<Camera>();
+        cam.transform.SetParent(it.transform, false);
+        cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = Color.black;
+        cam.nearClipPlane = 0.05f; cam.farClipPlane = 60; cam.allowHDR = false;
+        cam.transform.position = new Vector3(0, 1.6f, 0);
+
+        // the signs hang on a ball round your eyes: up is how high you look to see them, in degrees
+        var quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+        it.signs = new GameObject("Signs").transform;
+        it.signs.SetParent(it.transform, false);
+        void Hang(Transform sign, float up) { var q = Quaternion.Euler(-up, 0, 0); sign.localPosition = q * Vector3.forward * 1.5f; sign.localRotation = q; }
+        Renderer Sign(string name, float wide, float up)
+        {
+            var picture = Picture(name);
+            var g = Show("Sign " + name, quad, Paint("Game/Sign", "loading_" + name, name), it.signs, Vector3.zero);
+            Hang(g.transform, up);
+            g.transform.localScale = new Vector3(wide, wide * picture.height / picture.width, 1);
+            return Above(g, 102);
+        }
+        Renderer Above(GameObject g, int layer) { var r = g.GetComponent<Renderer>(); r.sortingOrder = layer; return r; }
+        TextMesh Words(string name, float up, float high) { var w = Label(name, it.signs, Vector3.zero, 72, Color.white); w.characterSize = high * 0.14f; Hang(w.transform, up); Above(w.gameObject, 103); return w; }
+        it.title = Sign("title", 1.3f, 25); it.bar = Sign("bar", 1.0f, -20);
+        it.words = Words("Words", -23.8f, 0.034f); it.tip = Words("Tip", -27.2f, 0.028f);
+        // a soft dark patch behind the bar, so you can read it in front of the lit ground
+        var shade = Show("Shade", quad, Paint("Game/Menu", "loading_shade", "glow"), it.signs, Vector3.zero);
+        Hang(shade.transform, -23); shade.transform.localScale = new Vector3(2.0f, 0.75f, 1);
+        it.shade = Above(shade, 101);
+        var black = Paint("Game/Menu", "loading_cover", null);
+        black.color = Color.black;
+        var cover = Show("Cover", Resources.GetBuiltinResource<Mesh>("Cube.fbx"), black, it.transform, new Vector3(0, 1.6f, 0));
+        it.cover = Above(cover, 100); it.cover.enabled = false;
+
+        it.monster = Object.Instantiate(game.monster.gameObject).GetComponent<Monster>();
+        it.monster.name = "Monster"; it.monster.yaw = 0;
+        G.Place(it.monster.transform, new Vector3(0, 0, -7.5f), Quaternion.identity);
+        it.lamp = new GameObject("Lamp").transform;
+        var bulb = Object.Instantiate(game.playground.flicker[0], it.lamp);
+        bulb.name = "Bulb"; bulb.transform.localPosition = new Vector3(0, Loading.LampHeight, 0);
+        var pool = Show("Light on the ground", quad, Sprite("loading_pool", "pool", new Color(1, 1, 1, 0.20f), true, false, true, true), it.lamp, new Vector3(0, 0.01f, 0)).transform;
+        pool.localScale = new Vector3(9, 9, 1); pool.localRotation = Quaternion.Euler(90, 0, 0);
+        EditorSceneManager.SaveScene(scene, LoadingPath);
     }
 
     // Picture settings that suit the headset.
@@ -145,13 +202,15 @@ public static class SceneMaker
         {
             var path = AssetDatabase.GUIDToAssetPath(id);
             var t = (TextureImporter)AssetImporter.GetAtPath(path);
-            bool sprite = path.EndsWith("glow.png") || path.EndsWith("moon.png"), one = sprite || path.Contains("face") || path.EndsWith("body.png") || path.EndsWith("icon.png") || path.Contains("monster");
+            string name = System.IO.Path.GetFileNameWithoutExtension(path);
+            bool sign = name is "title" or "bar", one = sign || name is "glow" or "moon" or "pool" or "splash" or "body" or "icon" || name.Contains("face") || name.Contains("monster");
+            // the splash picture is copied into the app as it is; Unity itself never shows it
             bool relief = path.EndsWith("relief.png"); // directions, not colours
             t.npotScale = TextureImporterNPOTScale.None;
             t.sRGBTexture = !relief;
             t.mipmapEnabled = true; t.anisoLevel = 4; t.filterMode = FilterMode.Trilinear;
             t.wrapMode = one ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
-            t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = path.Contains("monster") ? 2048 : 1024, format = relief ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4 });
+            t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = sign || name.Contains("monster") ? 2048 : name == "splash" ? 32 : 1024, format = relief ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4 });
             t.SaveAndReimport();
         }
     }

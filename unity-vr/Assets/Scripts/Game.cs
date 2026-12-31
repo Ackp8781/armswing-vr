@@ -58,10 +58,8 @@ public class Game : MonoBehaviour
     {
         float dt = Time.deltaTime;
         t += dt;
-        var systems = new List<XRInputSubsystem>();
-        SubsystemManager.GetSubsystems(systems);
-        foreach (var s in systems) if (s.GetTrackingOriginMode() != TrackingOriginModeFlags.Floor) s.TrySetTrackingOriginMode(TrackingOriginModeFlags.Floor);
-        ReadHead();
+        StandOnFloor();
+        Headset(ref loco.headLocal, ref headTurn);
         Buttons();
         for (int i = 0; i < 2; i++) ReadHand(i);
         loco.Step(Mathf.Min(dt, 0.05f), hands);
@@ -96,16 +94,27 @@ public class Game : MonoBehaviour
         updateLabel.text = "Update " + info.name + " available - press A to download";
     }
 
-    void ReadHead()
+    // Heights are measured from the real floor. The loading screen uses this too.
+    public static void StandOnFloor()
+    {
+        SubsystemManager.GetSubsystems(inputs);
+        foreach (var s in inputs) if (s.GetTrackingOriginMode() != TrackingOriginModeFlags.Floor) s.TrySetTrackingOriginMode(TrackingOriginModeFlags.Floor);
+    }
+    static readonly List<XRInputSubsystem> inputs = new List<XRInputSubsystem>();
+
+    // Where the headset is in the player's own space. False, and nothing changes, when it is not known.
+    public static bool Headset(ref Vector3 at, ref Quaternion turn)
     {
         var d = InputDevices.GetDeviceAtXRNode(XRNode.CenterEye);
-        if (d.TryGetFeatureValue(CommonUsages.centerEyePosition, out var p)) loco.headLocal = G.U(p);
-        if (d.TryGetFeatureValue(CommonUsages.centerEyeRotation, out var q)) headTurn = G.U(q);
+        bool known = d.TryGetFeatureValue(CommonUsages.centerEyePosition, out var p);
+        if (known) at = G.U(p);
+        if (d.TryGetFeatureValue(CommonUsages.centerEyeRotation, out var q)) turn = G.U(q);
+        return known;
     }
 
     void PlaceCamera()
     {
-        ReadHead();
+        Headset(ref loco.headLocal, ref headTurn);
         G.Place(cam.transform, loco.Head, loco.turn * headTurn);
     }
 
@@ -127,6 +136,9 @@ public class Game : MonoBehaviour
         hands[i] = G.U(p); handTurns[i] = G.U(q);
     }
 
+    // A trigger has to be let go a little further than it was pulled, so it never rattles.
+    public static bool Trigger(int i, bool before) => Read(i == 0 ? XRController.leftHand : XRController.rightHand, "trigger", out float pull) && pull > (before ? 0.4f : 0.6f);
+
     void Buttons()
     {
         var right = XRController.rightHand;
@@ -136,7 +148,7 @@ public class Game : MonoBehaviour
         bool down = Read(right, "primaryButton", out float a) && a > 0.5f;
         if (down && !aWasDown && updateApk != "") Application.OpenURL(updateApk);
         aWasDown = down;
-        for (int i = 0; i < 2; i++) triggers[i] = Read(i == 0 ? XRController.leftHand : right, "trigger", out float pull) && pull > (triggers[i] ? 0.4f : 0.6f);
+        for (int i = 0; i < 2; i++) triggers[i] = Trigger(i, triggers[i]);
         bool menuDown = Read(XRController.leftHand, "menu", out float m) && m > 0.5f;
         if (menuDown && !menuWasDown) menu.Toggle(loco, headTurn);
         menuWasDown = menuDown;
