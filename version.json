@@ -1,9 +1,13 @@
 {
-  "code": 44,
-  "name": "1.24.1",
+  "code": 45,
+  "name": "1.25.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "The owner menu can be opened from the big menu too, and the game asks again when it could not find out who the owner is. The menu shows the version of the game",
+  "notes": "A better mimic: it moves the way you move, talks as often as you do and as loud as your real voice, and answers when somebody has spoken. It can scream and fly at a player with its arms stretched out. Do not let it touch you",
   "history": [
+    {
+      "name": "1.25.0",
+      "notes": "A better mimic: it moves the way you move, talks as often as you do and as loud as your real voice, and answers when somebody has spoken. It can scream and fly at a player with its arms stretched out. Do not let it touch you"
+    },
     {
       "name": "1.24.1",
       "notes": "The owner menu can be opened from the big menu too, and the game asks again when it could not find out who the owner is. The menu shows the version of the game"
@@ -79,10 +83,6 @@
     {
       "name": "1.8.0",
       "notes": "A loading screen: the monster comes closer each time its lamp goes out, until the playground opens. Pull a trigger to skip it once everything is loaded"
-    },
-    {
-      "name": "1.7.0",
-      "notes": "A monster stands under the dying lamp: tall, starved, jaw hanging to its chest. Its head follows you, it turns to you each time its lamp goes out, and it bends down to you when you come close"
     }
   ]
 }

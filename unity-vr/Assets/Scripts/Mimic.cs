@@ -9,7 +9,7 @@ using UnityEngine;
 public class Mimic
 {
     // Seconds. The first one comes a little later, so everybody has shown how they move and talk.
-    public float firstWait = 200, shortest = 180, longest = 390, shortestStay = 50, longestStay = 80;
+    public float firstWait = 200, shortest = 180, longest = 390, shortestStay = 70, longestStay = 120;
     public double monster = 0.12;                  // how likely it is that the monster comes out
     const float Back = Burst.Gone + 1;             // when the player gets a new body after that
 
@@ -17,6 +17,7 @@ public class Mimic
     public float untilNextForCheck { set => untilNext = value; }
 
     public enum State { You, Taken, Dead }
+    public bool Screams { get; private set; }      // somebody has found it out, see Attack
     public State Now { get; private set; }
     public float Control { get; private set; }     // how much of the body is yours right now, 0 to 1
     public float Will { get; private set; }        // how far you have shaken it off
@@ -26,6 +27,9 @@ public class Mimic
     Vector3 lastHead;
     public string Goal { get; private set; } = "";
 
+    readonly Vector3?[] held = new Vector3?[2]; readonly Vector3[] slip = new Vector3[2]; // slip: how far a hand still is from where the memory has it, after it let go of the ground
+    bool rests; bool carries, learns; // where a resting hand stays; the body goes the way it went in the memory
+    public bool Carries => Now == State.Taken && carries;
     readonly Net net; readonly Talk talk; readonly Locomotion loco; readonly Ape ape; readonly Others others; readonly Burst burst; readonly Grasp grasp;
     readonly System.Random dice;
     float untilNext = -1, here, left, struggle, untilStruggle, beat, sayIn, restless, retarget, avoid, stuck, detour, detourWay, way, fade; int last = -1;
@@ -35,13 +39,83 @@ public class Mimic
     {
         this.net = net; this.talk = talk; this.loco = loco; this.ape = ape; this.others = others; this.burst = burst; this.grasp = grasp;
         dice = new System.Random(seed); habits = new Habits(seed); parrot = new Parrot(talk);
-        net.TakenOver += Take; net.Turned += Turned;
+        net.TakenOver += Take; net.Turned += Turned; net.Screamed += Screamed; net.Caught += Caught;
     }
 
     float Between(float a, float b) => a + (b - a) * (float)dice.NextDouble();
 
     // A new server: nothing from the last one is kept.
     public void Joined() { Free(false); here = 0; untilNext = firstWait; parrot.Forget(); }
+
+    // ---------------------------------------------------------------- found out
+
+    // It rises with its arms stretched out, screams, and flies at the one who found it out.
+    float flight; byte prey; Vector3 speedNow;
+    const float Longest = 12.4f, Rise = 1.1f, Touching = 0.75f;
+    public void Attack(byte who)
+    {
+        if (Now != State.Taken || Screams || !net.peers.TryGetValue(who, out _)) return;
+        Screams = true; prey = who; flight = 0; speedNow = Vector3.zero; carries = false; struggle = 0; Control = 0; parrot.Stop(); talk.Possessed = true; Goal = "scream";
+        net.SendScream(who); Shriek(ape);
+        grasp.Tell("IT HAS BEEN FOUND OUT", "", 5); Buzz.Both(1, 0.8f);
+    }
+
+    // The nearest one, when nobody in particular has asked.
+    void Attack()
+    {
+        byte who = 255; float best = 1e9f;
+        foreach (var p in net.peers) if (p.Value.Read(net.Clock, out var s) && s.neck.p.y > -20 && Vector3.Distance(s.neck.p, loco.Head) < best) { best = Vector3.Distance(s.neck.p, loco.Head); who = p.Key; }
+        Attack(who);
+    }
+
+    // The scream comes out of the body for as long as it flies.
+    Ape screamer; float screamFor;
+    void Shriek(Ape from) { screamer = from; screamFor = Longest; }
+    void Hear(float dt)
+    {
+        if (screamFor <= 0) return;
+        screamFor -= dt; bool on = screamFor > 0 && screamer != null && screamer.gameObject.activeInHierarchy;
+        if (!on) screamFor = 0;
+        // near it is as loud as a sound can be, and it can be heard all over the playground
+        Sounds.Hold("demon", "demon", on ? G.U(screamer.body.position) : loco.Head, on ? 1 : 0, 1, 9, true);
+        if (on) { float far = Vector3.Distance(G.U(screamer.body.position), loco.Head); if (far < 12 && (shake -= dt) <= 0) { shake = 0.1f; Buzz.Both(0.5f * (1 - far / 12), 0.11f); } }
+    }
+    float shake;
+
+    void Fly(float dt)
+    {
+        flight += dt; Will = 0;
+        bool there = net.peers.TryGetValue(prey, out var p); Stance s = default; if (there) there = p.Read(net.Clock, out s);
+        if (!there || s.neck.p.y < -20 || flight > Longest) { net.SendCaught(255); EndScream(); Free(false); return; }
+        Vector3 to = s.neck.p + new Vector3(0, 0.1f, 0) - loco.Head;
+        way = Mathf.Atan2(-to.x, -to.z);
+        // slowly up at first, then faster and faster than anybody can run
+        Vector3 want = flight < Rise ? new Vector3(0, 0.9f, 0) : to.normalized * Mathf.Min(3 + (flight - Rise) * 3, 11);
+        speedNow = Vector3.Lerp(speedNow, want, 1 - Mathf.Exp(-dt * 5));
+        Flight = speedNow;
+        var undo = Quaternion.Inverse(loco.turn) * G.Turn(G.Up, way); float up = G.Smooth(0, 0.35f, flight);
+        for (int i = 0; i < 2; i++)
+        {
+            float side = i == 0 ? -1 : 1;
+            hands[i] = loco.headLocal + undo * Vector3.Lerp(new Vector3(side * 0.3f, -0.6f, -0.1f), new Vector3(side * 0.72f, -0.27f, 0.04f), up);
+            turns[i] = undo * G.Turn(G.Up, -side * Mathf.PI / 2) * Quaternion.Inverse(Game.Grip(i));
+        }
+        head = undo * G.Turn(G.Forward, 0.25f * Mathf.Sin(flight * 23)); // it shakes its head
+        if (flight > Rise && to.magnitude < Touching) { net.SendCaught(prey); EndScream(); Free(false); grasp.Tell("IT LET YOU GO", "", 3.5f); }
+    }
+    public Vector3 Flight { get; private set; }
+    void EndScream() { Screams = false; screamFor = 0.001f; loco.velocity = Vector3.zero; }
+
+    // Somebody else's mimic screams, or stops. who: whose body; prey: whom it flies at, or 255 when it is over.
+    void Screamed(byte who, byte whom)
+    {
+        if (whom == 255) { if (screamer != ape) screamFor = Mathf.Min(screamFor, 0.001f); return; }
+        if (!net.peers.TryGetValue(who, out var p) || others.Find(p) == null || Screams) return;
+        Shriek(others.Find(p));
+        if (whom == net.MyNumber) Buzz.Both(1, 0.5f);
+    }
+    // It has touched you.
+    void Caught() { screamFor = Mathf.Min(screamFor, 0.001f); grasp.Scare(); Sounds.Play("caught", null, 1); Buzz.Both(1, 1.2f); }
 
     // The host chooses. Everybody has the same chance, but nobody is taken twice in a row while there are others.
     void Fate(float dt)
@@ -58,17 +132,24 @@ public class Mimic
 
     bool able;                                     // nothing stands in the way of being taken
     public void Take() => Take(false);
+    void Take(byte kind)
+    {
+        if (kind == 3 && Now == State.Taken) { Attack(); return; }
+        Take(kind == 2);
+        if (kind == 3 && Now == State.Taken) { turnsMonster = false; screamIn = 2.5f; }
+    }
+    float screamIn = -1;
     // soon: the owner wants the monster, so it comes after a few seconds and wherever the others are
     public void Take(bool soon)
     {
         if (Now != State.You || !able || immune || here < (soon ? 3 : 25) || net.peers.Count == 0) return;
         Now = State.Taken; left = soon ? 6 : Between(shortestStay, longestStay); turnsMonster = soon || dice.NextDouble() < monster; anywhere = soon;
-        Control = Will = 0; struggle = 0; untilStruggle = Between(8, 12); beat = 0; sayIn = Between(2.5f, 5); retarget = detour = avoid = stuck = 0; answered = true; friend = null; stuckAt = loco.Head;
+        Control = Will = 0; struggle = 0; untilStruggle = Between(10, 16); screamIn = -1; carries = false; held[0] = held[1] = null; beat = 0; sayIn = Between(2.5f, 5); retarget = detour = avoid = stuck = 0; answered = true; friend = null; stuckAt = loco.Head;
         way = loco.bodyYaw;
         for (int i = 0; i < 2; i++) lastReal[i] = hands[i] ?? loco.headLocal;
         var q = loco.turn;
         Vector3 Off(int i, float side) => q * ((hands[i] ?? loco.headLocal + new Vector3(side * 0.27f, -0.6f, -0.1f)) - loco.headLocal);
-        habits.Begin(new Habits.Pose { left = Off(0, -1), right = Off(1, 1), leftTurn = q * turns[0], rightTurn = q * turns[1], head = q * head });
+        habits.Begin(new Habits.Pose { left = Off(0, -1), right = Off(1, 1), leftTurn = q * turns[0], rightTurn = q * turns[1], head = q * head }, loco.Head.y - World.FloorUnder(loco.Head));
         talk.Possessed = true;
         grasp.Tell("SOMETHING TOOK YOUR BODY", "Shake your hands to fight back", 6);
         Sounds.Play("neck", null, 0.9f, 0.7f); Sounds.Play("moan", null, 0.5f, 0.7f); Buzz.Both(1, 0.5f);
@@ -77,6 +158,8 @@ public class Mimic
     public void Free(bool won)
     {
         if (Now == State.You) return;
+        if (Screams) { net.SendCaught(255); EndScream(); }
+        carries = false;
         if (Now == State.Dead) ape.gameObject.SetActive(true);
         Now = State.You; Control = Will = 0; parrot.Stop(); talk.Possessed = false; Goal = "";
         grasp.Tell(won ? "YOU SHOOK IT OFF" : "IT LET YOU GO", "", 3.5f);
@@ -92,7 +175,9 @@ public class Mimic
         if (Now != State.You && net.peers.Count == 0) Free(false);
         for (int i = 0; i < 2; i++) { hands[i] = real[i]; turns[i] = realTurns[i]; }
         head = headTurn;
-        if (Now == State.You) { if (can && !menu) habits.Learn(dt, loco, headTurn, real, realTurns); else habits.Tear(); }
+        learns = Now == State.You && can && !menu; if (Now == State.You && !learns) habits.Tear();
+        Hear(dt);
+        if (Now == State.You) { }
 
         else if (Now == State.Taken) Taken(dt, t, menu);
         else Dead();
@@ -102,6 +187,8 @@ public class Mimic
 
     void Taken(float dt, float t, bool menu)
     {
+        if (Screams) { Fly(dt); return; }
+        if (screamIn > 0 && (screamIn -= dt) <= 0) { Attack(); if (Screams) return; }
         // your own strength: fast hands count
         float effort = 0;
         for (int i = 0; i < 2; i++) if (hands[i] != null) { if (dt > 0) effort = Mathf.Max(effort, (hands[i].Value - lastReal[i]).magnitude / dt); lastReal[i] = hands[i].Value; }
@@ -112,7 +199,7 @@ public class Mimic
         if (struggle > 0)
         {
             struggle -= dt; Control = Mathf.MoveTowards(Control, 0.75f + 0.2f * Mathf.Sin(t * 5), dt * 3);
-            if (struggle <= 0) { untilStruggle = Between(8, 14); Sounds.Play("neck", null, 0.6f, 0.8f); Buzz.Both(0.8f, 0.15f); }
+            if (struggle <= 0) { untilStruggle = Between(12, 20); Sounds.Play("neck", null, 0.6f, 0.8f); Buzz.Both(0.8f, 0.15f); }
         }
         else
         {
@@ -129,9 +216,15 @@ public class Mimic
             Free(false); return;
         }
         float speed = menu ? 0 : Think(dt, out way);
-        var pose = habits.Play(dt, way, speed);
+        habits.talking = parrot.Speaking;
+        var pose = habits.Play(dt, way, speed); carries = Control < 0.3f;
         Vector3 to = friend != null && friend.Read(net.Clock, out var s) ? s.neck.p + new Vector3(0, 0.12f, 0) - loco.Head : Vector3.zero;
-        if (to.sqrMagnitude > 0.01f && to.magnitude < 7) pose.head = Quaternion.Slerp(pose.head, Quaternion.LookRotation(-to.normalized, Vector3.up), 0.65f); // people look at whom they are with
+        // people look at whom they talk with, and a glance now and then otherwise
+        bool look = to.sqrMagnitude > 0.01f && to.magnitude < 9 && (parrot.Speaking || talk.Speaks(friend.playerId) || Mathf.PerlinNoise(t * 0.35f, 3.7f) > 0.55f);
+        eyes = Mathf.MoveTowards(eyes, look ? speed > 0 ? 0.45f : 0.8f : 0, dt * 2.2f);
+        if (to.sqrMagnitude > 0.01f) lookAt = Quaternion.Slerp(lookAt, Quaternion.LookRotation(-to.normalized, Vector3.up), 1 - Mathf.Exp(-dt * 7));
+        // no further round than a neck goes
+        pose.head = Quaternion.Slerp(pose.head, Quaternion.RotateTowards(G.Turn(G.Up, loco.bodyYaw), lookAt, 75), G.Smooth(0, 1, eyes));
         Speech(dt, to.magnitude);
 
         var undo = Quaternion.Inverse(loco.turn);
@@ -144,10 +237,29 @@ public class Mimic
         head = Quaternion.Slerp(undo * pose.head, head, Control);
     }
 
+    readonly Vector3[] down = new Vector3[2]; static float Flat(Vector3 v) => new Vector2(v.x, v.z).magnitude;
+    float eyes; Quaternion lookAt = Quaternion.identity;
+
     // After the body has moved. Hands that let go can jerk it further in one moment than anybody wants to see who does not do it himself.
     public void Moved(float dt)
     {
         Vector3 step = loco.Head - lastHead; lastHead = loco.Head;
+        if (learns) habits.Learn(dt, loco, head, hands, turns, parrot.Voice);
+        for (int i = 0; i < 2; i++)
+        {
+            // a hand that rests on the ground stays where it is while the body goes on
+            if (!Carries || hands[i] == null) { held[i] = null; slip[i] = Vector3.zero; continue; }
+            Vector3 free = loco.ToWorld(hands[i].Value); slip[i] *= Mathf.Exp(-dt * 14); bool rests = habits.Holds(i);
+            if (!rests || held[i] != null && Flat(free - held[i].Value) > 0.3f)
+            {
+                if (held[i] != null) slip[i] = held[i].Value - free;
+                held[i] = null; hands[i] = Quaternion.Inverse(loco.turn) * (free + slip[i] - loco.origin); continue;
+            }
+            Vector3 at = free + slip[i]; float ground = World.FloorUnder(new Vector3(at.x, loco.Head.y, at.z));
+            if (held[i] == null) { down[i] = at; at.y = Mathf.Abs(at.y - ground) < 0.2f ? ground + Ape.PalmHeight : at.y; held[i] = at; loco.Tap(i, at, 1.5f); }
+            down[i] = Vector3.Lerp(held[i].Value, down[i], Mathf.Exp(-dt * 25)); // it comes down, it does not jump there
+            hands[i] = Quaternion.Inverse(loco.turn) * (down[i] - loco.origin);
+        }
         if (Now != State.Taken || step.magnitude > 1.5f) { Lag = Now == State.Taken ? Lag : Vector3.MoveTowards(Lag, Vector3.zero, dt * 3); return; }
         float most = 6 * dt;
         if (step.magnitude > most) Lag -= step - step.normalized * most;
@@ -167,7 +279,15 @@ public class Mimic
             restless = 0;
         }
         // it does not stand still for long: another place next to the friend
-        if ((restless -= dt) <= 0) { restless = Between(6, 14); beside = G.Turn(G.Up, Between(0, 6.28f)) * G.Forward * Between(1.3f, 2.3f); }
+        bool listens = friend != null && talk.Speaks(friend.playerId) || parrot.Speaking;
+        if ((restless -= listens ? dt * 0.3f : dt) <= 0)
+        {
+            // mostly close by, and now and then a run around
+            bool plays = dice.NextDouble() < 0.3; restless = plays ? Between(2, 4) : Between(2, 6);
+            beside = G.Turn(G.Up, Between(0, 6.28f)) * G.Forward * (plays ? Between(3.5f, 7) : Between(1.2f, 2.4f)); if (Goal == "stay") Goal = "";
+            // a place that is too near to where it stands already is no change
+            if (friend != null && friend.Read(net.Clock, out var f)) for (int k = 0; k < 6 && Flat(f.neck.p + beside - me) < 1.4f; k++) beside = G.Turn(G.Up, 1) * beside;
+        }
         if (friend == null || !friend.Read(net.Clock, out var s)) { Goal = "wait"; return 0; }
         Vector3 look = s.neck.p - me, line = look + beside; line.y = 0; float dist = line.magnitude; to = Mathf.Atan2(-look.x, -look.z);
         if (dist < 0.6f || Goal != "go" && dist < 1.2f || stuck < 0) { if (stuck < 0) stuck += dt; Goal = "stay"; stuck = Mathf.Min(stuck, 0); stuckAt = me; return 0; }
@@ -187,20 +307,26 @@ public class Mimic
             to = detourWay;
         }
         else to = detourWay;
-        return Mathf.Clamp(0.8f + (dist - 0.5f) * 0.7f, 1, 4.5f);
+        return habits.Usual * Mathf.Lerp(0.7f, 1.25f, Mathf.InverseLerp(1, 8, dist)); // as fast as you go yourself
     }
 
+    bool spoke;
     // It answers when a friend has finished, and otherwise says something after a while.
+    float heard;
     void Speech(float dt, float far)
     {
-        if (struggle > 0 || parrot.Speaking) return;
+        if (struggle > 0) return;
+        if (parrot.Speaking) { spoke = true; return; }
+        if (spoke) { spoke = false; sayIn = parrot.Pause_; } // the same pauses that you make
         bool talking = false; foreach (var p in net.peers.Values) talking |= talk.Speaks(p.playerId);
-        if (talking) { answered = false; sayIn = Mathf.Max(sayIn, 0.6f); } // it does not interrupt
-        else if (wasTalking && !answered) { answered = true; if (dice.NextDouble() < 0.75) sayIn = Between(0.5f, 1.3f); }
+        // it does not interrupt, unless somebody goes on and on
+        heard = talking ? heard + dt : 0;
+        if (talking && heard < 9) { answered = false; sayIn = Mathf.Max(sayIn, 0.3f); }
+        else if (wasTalking && !answered) { answered = true; if (dice.NextDouble() < 0.95) sayIn = Between(0.25f, 0.9f); }
         wasTalking = talking;
-        if (talking || (sayIn -= dt) > 0) return;
-        if (far < 14) parrot.Speak();
-        sayIn = Between(5, 12);
+        if (talking && heard < 9 || (sayIn -= dt) > 0) return;
+        heard = 0;
+        if (far > 28 || parrot.Speak() == 0) sayIn = 1;
     }
 
     // The monster comes out of the body, if there is a friend to see it and room for it.

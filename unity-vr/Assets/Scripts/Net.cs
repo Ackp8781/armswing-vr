@@ -57,15 +57,17 @@ public class Net : INetworkHandler
 {
     public const int MaxPlayers = 8;
     const float SendEvery = 0.05f, Fine = 500; // positions travel in steps of 2 mm
-    const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5, Taken = 6, Changed = 7, Claim = 8, Challenge = 9, Proof = 10, Obeys = 11, Order = 12, Ordering = 13;
-    public const byte Bring = 1, Freeze = 2, Mimic = 3, Monster = 4, Kick = 5, Hour = 6, All = 255; // what the owner can order, see Owner.cs
+    const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5, Taken = 6, Changed = 7, Claim = 8, Challenge = 9, Proof = 10, Obeys = 11, Order = 12, Ordering = 13, Scream = 14, Touched = 15;
+    public const byte Bring = 1, Freeze = 2, Mimic = 3, Monster = 4, Kick = 5, Hour = 6, Yell = 7, All = 255; // what the owner can order, see Owner.cs
 
     public readonly Dictionary<byte, Peer> peers = new Dictionary<byte, Peer>();
     public bool Running { get; private set; }
     public bool Ready { get; private set; }     // the host is listening, or this client has its number
     public byte MyNumber { get; private set; }
     public string myName = "", myPlayerId = "";
-    public event Action<bool> TakenOver;        // the host says: a mimic has your body now. true: and the monster comes out of it soon
+    public event Action<byte> TakenOver;        // the host says: a mimic has your body now. 2: and the monster comes out of it soon, 3: and it screams soon
+    public event Action<byte, byte> Screamed;   // whose mimic flies at whom; 255: it is over
+    public event Action Caught;                 // it has touched you
     public bool Obeyed { get; private set; }    // the host knows that you are the owner
     public event Action<byte> Claimed, Proven;  // host: this player says to be the owner; says that the proof is there
     public event Action<string> Challenged;     // the word to prove it with
@@ -135,7 +137,7 @@ public class Net : INetworkHandler
             driver.Dispose();
         }
         Running = Ready = host = false; MyNumber = 0; toHost = default;
-        links.Clear(); peers.Clear(); marked.Clear();
+        links.Clear(); peers.Clear(); marked.Clear(); yelling.Clear();
         owner = -1; hour = -1; Obeyed = false; asked.Clear(); banned.Clear(); going.Clear();
     }
 
@@ -172,12 +174,36 @@ public class Net : INetworkHandler
     public float Clock => clock;
 
     // Host only: gives a mimic the body of this player. Nobody else hears about it.
-    public void Take(byte number, bool monster = false)
+    public void Take(byte number, byte how = 0)
     {
         int i = links.FindIndex(l => l.number == number);
         if (!Hosting || number == 0 || i < 0 || driver.BeginSend(sure, links[i].link, out var w) != 0) return;
-        w.WriteByte(Taken); w.WriteByte(number); w.WriteByte((byte)(monster ? 2 : 0)); driver.EndSend(w);
+        w.WriteByte(Taken); w.WriteByte(number); w.WriteByte(how); driver.EndSend(w);
         marked.Add(number);
+    }
+
+    readonly HashSet<byte> yelling = new HashSet<byte>(); // host only: whose mimic screams now
+    // Your mimic flies at this player.
+    public void SendScream(byte prey) { if (Hosting) PassScream(0, prey); else if (Ready) Send(toHost, Scream, prey); }
+    // It has touched this player, or 255: it gave up.
+    public void SendCaught(byte prey) { if (Hosting) PassCaught(0, prey); else if (Ready) Send(toHost, Touched, prey); }
+
+    void PassScream(byte who, byte prey)
+    {
+        yelling.Add(who);
+        foreach (var l in links) if (l.number != 0 && l.number != who) Send(l.link, Scream, who, prey);
+        if (who != 0) Screamed?.Invoke(who, prey);
+    }
+    void PassCaught(byte who, byte prey)
+    {
+        if (!yelling.Remove(who)) return;
+        foreach (var l in links) if (l.number != 0 && l.number != who) { Send(l.link, Scream, who, All); if (l.number == prey) Send(l.link, Touched, prey); }
+        if (who != 0) { Screamed?.Invoke(who, All); if (prey == 0) Caught?.Invoke(); }
+    }
+    void Send(NetworkConnection to, byte kind, byte number, byte more)
+    {
+        if (driver.BeginSend(sure, to, out var w) != 0) return;
+        w.WriteByte(kind); w.WriteByte(number); w.WriteByte(more); driver.EndSend(w);
     }
 
     // Tells everybody that the monster comes out of your body.
@@ -251,7 +277,7 @@ public class Net : INetworkHandler
         int i = links.FindIndex(l => l.number == who);
         if (who != 0 && i < 0) return;
         if (what is Bring or Freeze) { if (who == 0) Ordered?.Invoke(what, v); else SendOrder(links[i].link, Ordering, what, who, v); }
-        else if (what is Mimic or Monster) { if (who == 0) TakenOver?.Invoke(what == Monster); else Take(who, what == Monster); }
+        else if (what is Mimic or Monster or Yell) { byte how = (byte)(what == Monster ? 2 : what == Yell ? 3 : 0); if (who == 0) TakenOver?.Invoke(how); else Take(who, how); }
         else if (what == Kick && who != 0 && peers.TryGetValue(who, out var p))
         {
             banned.Add(p.playerId); SendOrder(links[i].link, Ordering, Kick, who, v);
@@ -302,6 +328,12 @@ public class Net : INetworkHandler
                 foreach (var l in links) if (l.number != 0 && l.number != number) SendTurned(l.link, number, at, yaw);
                 Turned?.Invoke(number, at, yaw);
             }
+            else if (kind == Scream && number != 0 && marked.Contains(number) && !yelling.Contains(number))
+            {
+                byte prey = r.ReadByte(); // only somebody whose body the host gave away, and only once each time
+                if (!r.HasFailedReads && prey != number && (prey == 0 || peers.ContainsKey(prey))) { marked.Remove(number); PassScream(number, prey); }
+            }
+            else if (kind == Touched && number != 0) { byte prey = r.ReadByte(); if (!r.HasFailedReads && prey != number) PassCaught(number, prey); }
             else if (kind == Claim && number != 0)
             {
                 asked.TryGetValue(number, out int times); asked[number] = times + 1;
@@ -318,6 +350,8 @@ public class Net : INetworkHandler
         byte who = r.ReadByte();
         if (r.HasFailedReads || who >= MaxPlayers) return;
         if (kind == Challenge && who == MyNumber) { string word = Text(ref r); if (!r.HasFailedReads) Challenged?.Invoke(word); }
+        else if (kind == Scream && who != MyNumber) { byte prey = r.ReadByte(); if (!r.HasFailedReads) Screamed?.Invoke(who, prey); }
+        else if (kind == Touched && who == MyNumber) Caught?.Invoke();
         else if (kind == Obeys && who == MyNumber) Obeyed = true;
         else if (kind == Ordering && who == MyNumber) { if (ReadOrder(ref r, out byte what, out var v)) Ordered?.Invoke(what, v); }
         else if (kind == Welcome) { MyNumber = who; Ready = true; }
@@ -327,7 +361,7 @@ public class Net : INetworkHandler
             if (!r.HasFailedReads) peers[who] = new Peer { name = name, playerId = id };
         }
         else if (kind == Left) peers.Remove(who);
-        else if (kind == Taken && who == MyNumber) TakenOver?.Invoke(r.ReadByte() == 2); // an older host does not say, and that reads as 0
+        else if (kind == Taken && who == MyNumber) TakenOver?.Invoke(r.ReadByte()); // an older host does not say, and that reads as 0
         else if (kind == Changed && who != MyNumber) { if (ReadTurned(ref r, out var at, out float yaw)) Turned?.Invoke(who, at, yaw); }
         else if (kind == Moved && peers.TryGetValue(who, out var peer) && ReadMoved(ref r, out float sent, out var s)) peer.Add(clock, sent, s);
     }
@@ -339,7 +373,7 @@ public class Net : INetworkHandler
         byte number = links[i].number;
         links.RemoveAt(i);
         if (number == 0) return;
-        peers.Remove(number); marked.Remove(number); asked.Remove(number);
+        PassCaught(number, All); peers.Remove(number); marked.Remove(number); asked.Remove(number);
         if (number == owner)
         {
             // nobody stays frozen when the one who can end it is gone

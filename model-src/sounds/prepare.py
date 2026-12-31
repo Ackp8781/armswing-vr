@@ -56,8 +56,9 @@ def main(root, out):
         x = load(root, page, file, 60); x = x[:int(min(long + over, len(x) / R) * R)]; n = int(over * R); k = np.linspace(0, 1, n)
         y = x[:-n].copy(); y[:n] = y[:n] * np.sqrt(k) + x[-n:] * np.sqrt(1 - k)
         save(y, f'{out}/{name}_loop.ogg', 0.7); used.setdefault(page, set()).add(file)
+    # demon and caught are not from there, see given.py
     with open(f'{out}/CREDITS.txt', 'w', newline='\n') as f:
-        f.write('Every sound in the game is a recording from opengameart.org that its author gave away under CC0 1.0 (public domain).\nThey were cut and levelled by model-src/sounds/prepare.py.\n\n')
+        f.write('Every sound in the game but two is a recording from opengameart.org that its author gave away under CC0 1.0 (public domain).\nThey were cut and levelled by model-src/sounds/prepare.py.\nThe two others, demon_1.ogg and caught_1.ogg, were supplied by the owner of the game, see model-src/sounds/given.py. They are not CC0.\n\n')
         for page in sorted(used): f.write(f"{AUTHOR.get(page, 'rubberduck')} - https://opengameart.org/content/{P[page]}\n    {', '.join(sorted(used[page]))}\n")
 
 if __name__ == '__main__': main(sys.argv[1], sys.argv[2])

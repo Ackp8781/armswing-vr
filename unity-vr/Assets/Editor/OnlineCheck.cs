@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Unity.Services.Core;
@@ -142,6 +143,55 @@ public static class OnlineCheck
                 try { if (o != null && o.signedIn) { await o.Leave(); try { await o.FreeName(); } catch { } await o.Auth.DeleteAccountAsync(); Say("test player deleted"); } } catch (Exception e) { Say("could not delete a test player: " + e.Message); }
             EditorApplication.update -= step;
             Say("online done"); EditorApplication.Exit(code);
+        }
+    }
+
+    // Takes the sound of one player as it arrives, before distance makes it quieter.
+    class Tapped : MonoBehaviour
+    {
+        public readonly List<float> loud = new List<float>(); double sum; int n;
+        void OnAudioFilterRead(float[] data, int channels)
+        {
+            for (int i = 0; i < data.Length; i += channels) { sum += data[i] * data[i]; if (++n == 960) { lock (loud) loud.Add((float)Math.Sqrt(sum / n)); sum = 0; n = 0; } }
+            Array.Clear(data, 0, data.Length);
+        }
+    }
+
+    // How loud the mimic arrives at another player, next to the same recording sent as it is.
+    public static void RunLoud() => Begin(PlayLoud);
+    static async void PlayLoud()
+    {
+        int code = 1;
+        EditorApplication.CallbackFunction step = () => { float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f); a?.net.Step(dt, Stand(0)); b?.net.Step(dt, Stand(2)); a?.talk.Step(dt, new Vector3(0, 1, 0), Quaternion.identity); b?.talk.Step(dt, new Vector3(2, 1, 0), Quaternion.identity); };
+        Tapped tapped = null;
+        async Task Mean(string what, float seconds)
+        {
+            lock (tapped.loud) tapped.loud.Clear();
+            await Until(() => false, seconds); List<float> all; lock (tapped.loud) all = tapped.loud.Where(v => v > 0.01f).ToList();
+            all.Sort(); Say($"{what}: middle {(all.Count == 0 ? 0 : all[all.Count / 2]):F2}, loud parts {(all.Count == 0 ? 0 : all[all.Count * 9 / 10]):F2}, {all.Count} readings");
+        }
+        try
+        {
+            string run = Guid.NewGuid().ToString("N").Substring(0, 8), wav = Environment.GetEnvironmentVariable("VOICE_WAV");
+            a = new Online(UnityServices.CreateServices("a" + run), "a" + run); b = new Online(UnityServices.CreateServices("b" + run), "b" + run); a.talk.silentTest = b.talk.silentTest = true;
+            EditorApplication.update += step; await Task.WhenAll(a.SignIn(), b.SignIn()); await a.Create(false); await Until(() => a.talk.Ready, 25); await b.JoinCode(a.code);
+            if (!await Until(() => b.talk.Ready && b.talk.Hears(a.net.myPlayerId), 25)) return;
+            typeof(Unity.Services.Vivox.VivoxService).GetProperty("Instance").SetValue(null, b.talk.Service);
+            new GameObject("Listener").AddComponent<AudioListener>();
+            var g = new GameObject("Tap"); g.SetActive(false); var src = g.AddComponent<AudioSource>(); src.spatialBlend = 0; src.playOnAwake = false;
+            var tap = g.AddComponent<Unity.Services.Vivox.AudioTaps.VivoxParticipantTap>(); tapped = g.AddComponent<Tapped>(); g.SetActive(true); tap.ParticipantName = a.net.myPlayerId; tap.ChannelName = (string)typeof(Talk).GetField("want", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(b.talk);
+            var parrot = new Parrot(a.talk); var bytes = System.IO.File.ReadAllBytes(wav);
+            for (int i = 44; i + 1 < bytes.Length; i += 2) parrot.Hear(BitConverter.ToInt16(bytes, i) / 32768f * 0.06f, 48000); // a quiet microphone
+            a.talk.Say(wav); await Task.Delay(1500); await Mean("the recording as it is", 14);
+            a.talk.Possessed = true; await Mean("the same with the microphone closed", 10); a.talk.Say(null); await Task.Delay(1500);
+            for (int k = 0; k < 4; k++) { float takes = parrot.Speak(); await Task.Delay(400); await Mean($"the mimic, phrase {k + 1}", takes - 0.6f); await Until(() => { parrot.Step(Time.unscaledDeltaTime, false); return !parrot.Speaking; }, 0.5f); parrot.Stop(); await Task.Delay(300); }
+            code = 0;
+        }
+        catch (Exception e) { Debug.LogException(e); }
+        finally
+        {
+            foreach (var o in new[] { a, b }) try { if (o != null && o.signedIn) { await o.Leave(); await o.Auth.DeleteAccountAsync(); Say("test player deleted"); } } catch (Exception e) { Say("could not delete a test player: " + e.Message); }
+            EditorApplication.update -= step; EditorApplication.Exit(code);
         }
     }
 

@@ -1,5 +1,5 @@
 // What you see while something else has your body. _Kind 0: darkness with veins that closes in from the edges. 1: letters and bars.
-// It hangs two metres in front of the head like the picture of the old camera, the same for both eyes. Nothing in it flashes; it only swells slowly.
+// 2: a picture with its own colours, soft at its edges. It hangs two metres in front of the head like the picture of the old camera, the same for both eyes. Nothing in it flashes; it only swells slowly.
 Shader "Game/Grasp"
 {
     Properties { _MainTex ("Veins or letters", 2D) = "white" {} _Kind ("1: letters, 0: darkness", Float) = 0 _Color ("Colour", Color) = (1,1,1,1) }
@@ -27,6 +27,7 @@ Shader "Game/Grasp"
             float4 frag(Mid i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
+                if (_Kind > 1.5) { half2 e = smoothstep(0, 0.12, i.uv) * smoothstep(0, 0.12, 1 - i.uv); half a = e.x * e.y * _Color.a; return half4(tex2D(_MainTex, i.uv).rgb * half3(1, 0.93, 0.90) * a, a); }
                 if (_Kind > 0.5) { half a = tex2D(_MainTex, i.uv).a * _Color.a; return half4(_Color.rgb * a, a); }
                 float r = length(i.p * float2(1, 1.12));
                 half4 v = tex2D(_MainTex, i.p * 0.75 + 0.37);

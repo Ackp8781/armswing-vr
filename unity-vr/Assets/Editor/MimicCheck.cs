@@ -27,7 +27,13 @@ public static class MimicCheck
         public void Step(float t, bool still = false)
         {
             mimic.Step(Dt, t, head, hands, turns, false, true);
-            if (!still && mimic.Now != Mimic.State.Dead) loco.Step(Dt, mimic.hands);
+            // the same order as in Game.cs
+            if (!still && mimic.Now != Mimic.State.Dead)
+            {
+                if (mimic.Screams) loco.Glide(Dt, mimic.Flight, true);
+                else if (mimic.Carries) loco.Carry(Dt, mimic.habits.Went, mimic.habits.High);
+                else loco.Step(Dt, mimic.hands);
+            }
             mimic.Moved(Dt);
             Game.PoseAvatar(ape, loco, mimic.head, mimic.hands, mimic.turns, Dt);
             net.Step(Dt, ape.Read(loco.turn * mimic.head)); others.Step(net, loco.Head); burst.Step(Dt, t, loco.Head, G.Forward);
@@ -54,34 +60,37 @@ public static class MimicCheck
         friend.net.Open(new NetworkSettings(), true, NetworkEndpoint.LoopbackIpv4, default); it.net.Open(new NetworkSettings(), false, NetworkEndpoint.LoopbackIpv4, NetworkEndpoint.LoopbackIpv4.WithPort(friend.net.Port));
         friend.mimic.Joined(); it.mimic.Joined(); friend.mimic.firstWait = 1e9f; friend.mimic.untilNextForCheck = 1e9f;
         float t = 0; Vector3 stand = V(9, 0, -9); friend.loco.Teleport(stand); friend.hands[0] = V(-0.25, 0.85, -0.25); friend.hands[1] = V(0.25, 0.85, -0.25); it.loco.Teleport(V(0, 0, 2));
-        void Play(float seconds, Action each = null) { for (float end = t + seconds; t < end; t += Dt) { friend.Step(t); it.Step(t); each?.Invoke(); System.Threading.Thread.Sleep(1); } }
+        void Play(float seconds, Action each = null) { for (float end = t + seconds; t < end; t += Dt) { friend.Step(t); it.Step(t); each?.Invoke(); if (++frame % 3 == 0) System.Threading.Thread.Sleep(1); } }
 
         // 40 s of this player's own way of moving, up and down the lawn
-        Play(40, () => { bool run = t % 8 < 4; Own(it, t, run); it.loco.turn = G.Turn(G.Up, (int)(t / 8) * 2.2f); });
+        Play(Environment.GetEnvironmentVariable("SCREAM") != null ? 24 : 40, () => { bool run = t % 8 < 4; Own(it, t, run); it.loco.turn = G.Turn(G.Up, (int)(t / 8) * 2.2f); });
         Say($"learned {it.mimic.habits.Kept} moments; they see each other {it.net.peers.Count} {friend.net.peers.Count}; taken {it.mimic.Now}");
 
+        { int demons = 0; Action<string, Vector3, float> ear = (name, at, loud) => { if (name == "demon") demons++; }; Sounds.Heard += ear; it.net.SendScream(0); Play(0.5f); Sounds.Heard -= ear; Say($"a scream of somebody who is not a mimic is ignored: {demons == 0}"); }
         // the host gives the body away; the player keeps the real hands still
         it.loco.Teleport(V(-3, 0, 4)); it.loco.turn = Quaternion.identity; it.hands[0] = V(-0.25, 0.9, -0.2); it.hands[1] = V(0.25, 0.9, -0.2);
         it.mimic.monster = 0; it.mimic.shortestStay = it.mimic.longestStay = 60; friend.net.Take(it.net.MyNumber);
         float near = 0, all = 0, own = 0, jump = 0, step = 0, control = 0, far = 0, top = 0, arrive = -1, begun = -1, deepest = 0; int fights = 0, jerks = 0; bool was = false; Vector3 a = Vector3.zero, h = Vector3.zero; string line = "";
-        bool pictured = false, foughtPicture = false;
+        float quick = 0; bool pictured = false, foughtPicture = false;
         void Watch()
         {
             if (it.mimic.Now != Mimic.State.Taken) { h = it.loco.Head; return; }
             if (begun < 0) { begun = t; a = it.mimic.hands[0].Value; h = it.loco.Head; }
             float d = Vector3.Distance(new Vector3(it.loco.Head.x, 0, it.loco.Head.z), new Vector3(friend.loco.Head.x, 0, friend.loco.Head.z));
             all += Dt; if (d < 4) near += Dt; if (arrive < 0 && d < 3.3f) arrive = t - begun; if (it.mimic.habits.Yours) own += Dt; far = Mathf.Max(far, d);
-            jump = Mathf.Max(jump, Vector3.Distance(it.mimic.hands[0].Value, a) / Dt); a = it.mimic.hands[0].Value; float v = Vector3.Distance(it.loco.Head + it.mimic.Lag, h) / Dt; if (v > 9) { jerks++; if (jerks < 6) Say($"jerk {jerks}: {v:F0} m/s at {t - begun:F2} s, control {it.mimic.Control:F2}, planted {it.loco.anchors[0] != null} {it.loco.anchors[1] != null}, place {it.loco.Head}"); } step = Mathf.Max(step, v); top += v * Dt; h = it.loco.Head + it.mimic.Lag;
+            jump = Mathf.Max(jump, Vector3.Distance(it.mimic.hands[0].Value, a) / Dt); if (Vector3.Distance(it.mimic.hands[0].Value, a) / Dt > 12) quick += Dt; a = it.mimic.hands[0].Value; float v = Vector3.Distance(it.loco.Head + it.mimic.Lag, h) / Dt; if (v > 9) { jerks++; if (jerks < 6) Say($"jerk {jerks}: {v:F0} m/s at {t - begun:F2} s, control {it.mimic.Control:F2}, planted {it.loco.anchors[0] != null} {it.loco.anchors[1] != null}, place {it.loco.Head}"); } step = Mathf.Max(step, v); top += v * Dt; h = it.loco.Head + it.mimic.Lag;
             bool now = it.mimic.Control > 0.3f; if (now && !was) fights++; was = now; if (now) control += Dt; deepest = Mathf.Min(deepest, it.loco.Head.y);
             if ((int)(t * 1) != (int)((t - Dt) * 1) && line.Length < 900) line += $" {d:F1}{it.mimic.Goal.PadRight(1)[0]}{(it.mimic.Control > 0.3f ? "*" : "")}({it.loco.Head.x:F0},{it.loco.Head.z:F0})";
             if (!pictured && t - begun > 6 && t - begun < 6.1f) { pictured = true; Shoot(game, it, dir + "/taken.png"); Shoot(game, friend, dir + "/friend_sees.png", it.loco.Head); }
             if (!foughtPicture && it.mimic.Control > 0.7f) { foughtPicture = true; Shoot(game, it, dir + "/fight.png"); }
         }
+        bool scream = Environment.GetEnvironmentVariable("SCREAM") != null; if (scream) { it.mimic.shortestStay = it.mimic.longestStay = 2; Play(4); Found(game, it, friend, Play, dir); Say("scream check done"); return; }
         Play(30, Watch); friend.loco.Teleport(V(-10, 0, 8)); Play(34, Watch);
         Say($"taken for {all:F0} s, now {it.mimic.Now}; reached the friend after {arrive:F1} s; within 4 m of the friend {near / all:P0} of the time (the friend went 20 m away half way); own movements {own / all:P0}");
         Say($"distance each second:{line}");
-        Say($"way {top:F0} m, fastest {step:F1} m/s, hand at most {jump:F1} m/s, head never lower than {deepest:F2} m; {fights} moments of own control, {control:F0} s in all");
+        Say($"way {top:F0} m, fastest {step:F1} m/s, hand at most {jump:F1} m/s ({quick / all:P1} of the time over 12), head never lower than {deepest:F2} m; {fights} moments of own control, {control:F0} s in all");
 
+        Say($"your usual speed {it.mimic.habits.Usual:F1} m/s");
         if (Short) return;
 
         // fighting back: both hands shaken hard
@@ -98,22 +107,49 @@ public static class MimicCheck
         // somebody who was not taken may not claim to be the monster
         Play(48); it.net.SendTurned(it.loco.Head, 0); Play(0.5f); Say($"a false monster is ignored: {!friend.burst.Busy}; blood gone {!it.burst.Busy}");
         // the owner orders the monster, with the friend far away; and somebody who is immune
-        it.mimic.monster = 0; it.loco.Teleport(V(-7.5, 0, 6)); friend.loco.Teleport(V(9, 0, -9)); it.mimic.immune = true; friend.net.Take(it.net.MyNumber, true); Play(1); bool spared = it.mimic.Now == Mimic.State.You; it.mimic.immune = false;
-        friend.net.Take(it.net.MyNumber, true); Play(8); Say($"ordered: immune player spared {spared}, monster {it.mimic.Now}, the friend sees it {friend.burst.Busy}"); Play(68);
+        it.mimic.monster = 0; it.loco.Teleport(V(-7.5, 0, 6)); friend.loco.Teleport(V(9, 0, -9)); it.mimic.immune = true; friend.net.Take(it.net.MyNumber, 2); Play(1); bool spared = it.mimic.Now == Mimic.State.You; it.mimic.immune = false;
+        friend.net.Take(it.net.MyNumber, 2); Play(8); Say($"ordered: immune player spared {spared}, monster {it.mimic.Now}, the friend sees it {friend.burst.Busy}"); Play(68);
         // the friend leaves in the middle of it
         it.mimic.shortestStay = it.mimic.longestStay = 60; friend.net.Take(it.net.MyNumber); Play(1); took = it.mimic.Now == Mimic.State.Taken; friend.net.Close(); Play(1); Say($"the server closes while taken ({took}): {it.mimic.Now}");
 
         Say("mimic check done");
     }
-    static float freed;
+    static float freed; static int frame;
+
+    public static void RunScream() { Environment.SetEnvironmentVariable("SCREAM", "1"); Run(); }
+
+    // Found out: it rises, screams, flies at the friend and touches; then the face. And what must not happen.
+    static void Found(Game game, Player it, Player friend, Action<float, Action> play, string dir)
+    {
+        int demons = 0, faces = 0; Action<string, Vector3, float> ear = (name, at, loud) => { if (name == "demon") demons++; if (name == "caught") faces++; }; Sounds.Heard += ear;
+        it.hands[0] = V(-0.25, 0.85, -0.25); it.hands[1] = V(0.25, 0.85, -0.25); it.loco.Teleport(V(-3, 0, 6)); friend.loco.Teleport(V(9, 0, -9)); play(1, null);
+        it.mimic.monster = 0; it.mimic.shortestStay = it.mimic.longestStay = 60; friend.net.Take(it.net.MyNumber); play(3, null);
+        it.mimic.Attack(friend.net.MyNumber); float t = 0, high = 0, fast = 0, touch = -1; Vector3 h = it.loco.Head; bool a = false, b = false;
+        play(9, () =>
+        {
+            t += Dt; if (it.mimic.Screams) { high = Mathf.Max(high, it.loco.Head.y); fast = Mathf.Max(fast, Vector3.Distance(it.loco.Head, h) / Dt); } h = it.loco.Head;
+            if (!a && t > 1.3f) { a = true; Shoot(game, friend, dir + "/flying.png", it.loco.Head); Vector3 d = (it.loco.Head - friend.loco.Head).normalized; var p = friend.loco.origin; friend.loco.origin += (it.loco.Head - friend.loco.Head) - d * 2.2f; Shoot(game, friend, dir + "/flying_near.png", it.loco.Head); friend.loco.origin = p; }
+            friend.grasp.Step(Dt, 0, -1, false, 0);
+            if (friend.grasp.Scares && touch < 0) touch = t;
+            if (!b && touch > 0 && t > touch + 0.6f) { b = true; friend.grasp.gameObject.SetActive(true); it.grasp.gameObject.SetActive(false); Shoot(game, friend, dir + "/face.png", friend.loco.Head + V(0, 0, -5)); friend.grasp.gameObject.SetActive(false); it.grasp.gameObject.SetActive(true); }
+        });
+        Say($"found out: touches after {touch:F1} s, up to {fast:F0} m/s, {high:F1} m high; screams heard {demons > 0}, second scream {faces} (want 1); the face is gone again {!friend.grasp.Scares}; the mimic afterwards {it.mimic.Now}");
+        // the friend leaves its reach: it gives up when the scream ends
+        play(2, null); friend.net.Take(it.net.MyNumber); play(1, null); faces = 0; it.mimic.Attack(friend.net.MyNumber);
+        play(14, () => friend.loco.Teleport(it.loco.Head + V(it.loco.Head.x > 0 ? -20 : 20, 0, 0) - friend.loco.headLocal)); Say($"never reached: {it.mimic.Now}, screaming {it.mimic.Screams}, faces {faces}"); faces = 0;
+        // the owner orders it
+        friend.loco.Teleport(V(9, 0, -9)); it.loco.Teleport(V(-3, 0, 6)); play(26, null); friend.net.Take(it.net.MyNumber, 3); bool did = false; play(10, () => did |= it.mimic.Screams); Say($"ordered to scream: {did}, faces {faces} (want 1)");
+        play(26, null); Sounds.Heard -= ear;
+    }
 
     static void Shoot(Game game, Player p, string file, Vector3? at = null)
     {
         Vector3 eye = p.loco.Head; var look = at == null ? p.loco.turn * p.head * G.Turn(G.Right, -0.25f) : Quaternion.LookRotation(-(at.Value - eye).normalized, Vector3.up);
         G.Place(game.cam.transform, eye, look); game.cam.fieldOfView = 90; game.mood.Step(5, eye, look * G.Forward); bool shown = p.grasp.gameObject.activeSelf; if (!shown) game.grasp.gameObject.SetActive(false);
+        var before = UnityEngine.Object.FindObjectsByType<Ape>(FindObjectsInactive.Include, FindObjectsSortMode.None).Select(x => (x, x.gameObject.activeSelf)).ToArray();
         bool own = p.ape.gameObject.activeSelf; foreach (var x in UnityEngine.Object.FindObjectsByType<Ape>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (x.name.StartsWith("Player monkey")) x.gameObject.SetActive(x == p.ape && own);
         // everybody sees only their own others
         foreach (var x in UnityEngine.Object.FindObjectsByType<Ape>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (x.remote) x.gameObject.SetActive(p.net.peers.Values.Any(q => p.others.Find(q) == x && !p.others.Hidden(q)));
-        Checks.Shoot(game.cam, file, 1100, 1000); game.grasp.gameObject.SetActive(true);
+        Checks.Shoot(game.cam, file, 1100, 1000); game.grasp.gameObject.SetActive(true); foreach (var (x, on) in before) x.gameObject.SetActive(on);
     }
 }

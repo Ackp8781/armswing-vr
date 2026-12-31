@@ -248,6 +248,8 @@ public static class SceneMaker
         it.bar = new GameObject("Bar").transform; it.bar.SetParent(frame, false); it.bar.localPosition = new Vector3(-W / 2, 0, 0);
         Bar("Fill", it.bar, new Vector3(W / 2, 0, 0), new Vector2(W, H), Flat("grasp_fill", new Color(0.86f, 0.80f, 0.66f, 0.95f)), 2);
         frame.gameObject.SetActive(false);
+        var face = Paint("Game/Grasp", "grasp_face", "scare"); face.SetFloat("_Kind", 2);
+        it.face = Show("Face", quad, face, it.transform, Vector3.zero).GetComponent<Renderer>(); it.face.sortingOrder = 5; it.face.enabled = false;
         return it;
     }
 
@@ -377,7 +379,7 @@ public static class SceneMaker
             var path = AssetDatabase.GUIDToAssetPath(id);
             var t = (TextureImporter)AssetImporter.GetAtPath(path);
             string name = System.IO.Path.GetFileNameWithoutExtension(path);
-            bool sign = name is "word" or "bar", high = name == "moonmap" || name.StartsWith("sunmap"), map = high || name == "groundmap", one = sign || map || name is "glow" or "moon" or "stain" or "glass" or "splash" or "body" or "icon" or "osd" || name.Contains("face") || name.Contains("monster") || name.StartsWith("menu_");
+            bool sign = name is "word" or "bar", high = name == "moonmap" || name.StartsWith("sunmap"), map = high || name == "groundmap", one = sign || map || name is "glow" or "moon" or "stain" or "glass" or "splash" or "body" or "icon" or "osd" or "scare" || name.Contains("face") || name.Contains("monster") || name.StartsWith("menu_");
             t.alphaIsTransparency = name.StartsWith("menu_");
             // the splash picture is copied into the app as it is; Unity itself never shows it
             bool relief = path.EndsWith("relief.png") || map || name is "clouds" or "skyline" or "veins" or "stain"; // directions, not colours

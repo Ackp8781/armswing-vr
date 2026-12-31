@@ -5,6 +5,7 @@ public class Grasp : MonoBehaviour
 {
     public Renderer dark;
     public TextMesh big, small;
+    public Renderer face;                          // what you see when a screaming mimic touches you
     public Transform bar;                          // grows to the right from its left end
     public Material letters;                       // for the words; each font brings its own picture
     static readonly int GraspId = Shader.PropertyToID("_Grasp"), ColorId = Shader.PropertyToID("_Color");
@@ -13,6 +14,22 @@ public class Grasp : MonoBehaviour
     MaterialPropertyBlock block;
 
     public string Text => big.text + (small.text == "" ? "" : " / " + small.text); // for the checks
+
+    // The face jumps at you, stays, and goes away into the dark. It comes once and does not flash.
+    const float Stays = 1.7f, Fades = 0.9f; float scare = -1;
+    public bool Scares => scare >= 0;
+    public void Scare() => scare = 0;
+    void Jump(float dt, ref float black)
+    {
+        if (scare >= 0 && (scare += dt) > Stays + Fades) scare = -1;
+        if (face.enabled != scare >= 0) face.enabled = scare >= 0;
+        if (scare < 0) return;
+        float near = G.Smooth(0, 0.14f, scare), gone = G.Smooth(Stays, Stays + Fades * 0.6f, scare);
+        face.transform.localScale = Vector3.one * (0.5f + 1.35f * near + 0.35f * scare);
+        face.transform.localPosition = new Vector3(Mathf.Sin(scare * 61) * 0.02f, Mathf.Sin(scare * 47) * 0.02f, 0) * (1 - gone);
+        block.Clear(); block.SetColor(ColorId, new Color(1, 1, 1, 1 - gone)); face.SetPropertyBlock(block);
+        black = Mathf.Max(black, near * (1 - G.Smooth(Stays + Fades * 0.6f, Stays + Fades, scare)));
+    }
 
     public void Tell(string what, string more, float seconds) { big.text = what; small.text = more; left = seconds; }
 
@@ -27,7 +44,7 @@ public class Grasp : MonoBehaviour
     // hold: how much it has you, 0 to 1. will: how far you have shaken it off, or -1. black: everything dark, 0 to 1.
     public void Step(float dt, float hold, float will, bool fight, float black)
     {
-        block ??= new MaterialPropertyBlock(); age += dt; left -= dt;
+        block ??= new MaterialPropertyBlock(); age += dt; left -= dt; Jump(dt, ref black);
         strong = Mathf.MoveTowards(strong, hold, dt * 1.6f);
         // the words stay for as long as it has you
         if (will >= 0 && left <= 0) { big.text = "SOMETHING HAS YOUR BODY"; small.text = "Shake your hands to fight back"; }

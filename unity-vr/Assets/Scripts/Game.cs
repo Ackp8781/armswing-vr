@@ -78,7 +78,9 @@ public class Game : MonoBehaviour
         for (int i = 0; i < 2; i++) if (waiting) hands[i] = null; else ReadHand(i);
         owner.Step(dt, hands, handTurns, yDown, grips); others.allNames = owner.names;
         mimic.Step(dt, t, headTurn, hands, handTurns, menu.Open, !waiting); // the body may listen to somebody else
-        if (frozen) loco.velocity = Vector3.zero;
+        if (mimic.Screams) loco.Glide(Mathf.Min(dt, 0.05f), mimic.Flight, true);
+        else if (frozen) loco.velocity = Vector3.zero;
+        else if (mimic.Carries) loco.Carry(Mathf.Min(dt, 0.05f), mimic.habits.Went, mimic.habits.High);
         else if (owner.Flies && mimic.Now == Mimic.State.You) loco.Glide(Mathf.Min(dt, 0.05f), owner.Push(loco.turn * headTurn, leftStick), owner.ghost);
         else if (mimic.Now != Mimic.State.Dead) loco.Step(Mathf.Min(dt, 0.05f), mimic.hands);
         mimic.Moved(dt);

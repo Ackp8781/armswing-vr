@@ -254,7 +254,8 @@ public class Owner : MonoBehaviour
         // the host carries the server, so it cannot be thrown out of it. Asks once more, so a slip of the hand throws nobody out
         if (sure == "kick" + who) Key("SURE?", 51, 75, 47, 17, () => { sure = ""; Order(Net.Kick, who, Vector3.zero, name + " is thrown out"); page = "players"; }, true, 5);
         else Key("KICK", 51, 75, 47, 17, !Rules || host ? null : () => { sure = "kick" + who; said = host ? "" : "Press again to throw out " + name; }, false, 5);
-        Key("BACK", 30, 94, 40, 11, () => { page = "players"; said = ""; }, false, 4.4f);
+        Key("SCREAM", 2, 94, 47, 11, !Rules ? null : () => Order(Net.Yell, who, Vector3.zero, name + " will scream at somebody"), false, 5);
+        Key("BACK", 51, 94, 47, 11, () => { page = "players"; said = ""; }, false, 4.4f);
     }
 
     void Whole()

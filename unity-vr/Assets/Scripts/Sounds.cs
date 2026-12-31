@@ -5,7 +5,7 @@ using UnityEngine.InputSystem.XR;
 
 // Plays every sound of the game. Each scene brings the sounds it needs (SceneMaker puts them in); once loaded they can be used everywhere.
 // A sound with several recordings never plays the same one twice in a row. Places are in map coordinates.
-// All of them are free recordings: Assets/Sounds/CREDITS.txt says whose. New ones come in through model-src/sounds/prepare.py.
+// All of them are recordings: Assets/Sounds/CREDITS.txt says whose. New ones come in through model-src/sounds/prepare.py.
 public class Sounds : MonoBehaviour
 {
     [Serializable] public class Group { public string name; public AudioClip[] clips; }
@@ -79,8 +79,9 @@ public class Sounds : MonoBehaviour
         Begin(v, clip, at, volume * (0.9f + 0.1f * (float)dice.NextDouble()), pitch * (0.95f + 0.1f * (float)dice.NextDouble()), near, false);
     }
 
+    // once: it comes at full strength from its beginning, instead of growing from somewhere in the middle.
     // A sound that goes on for as long as this is called every frame. key tells apart things that use the same sound.
-    public static void Hold(string key, string name, Vector3? at, float volume, float pitch = 1, float near = 1.5f)
+    public static void Hold(string key, string name, Vector3? at, float volume, float pitch = 1, float near = 1.5f, bool once = false)
     {
         if (quiet) return;
         Voice v = Application.isPlaying && root != null ? voices.Find(x => x.held && x.tag == key) : null;
@@ -91,7 +92,7 @@ public class Sounds : MonoBehaviour
             var clip = Pick(name);
             if (clip == null || !Application.isPlaying) return;
             v = Free(); v.tag = key; v.held = true;
-            Begin(v, clip, at, 0, pitch, near, true);
+            Begin(v, clip, at, once ? volume : 0, pitch, near, true); if (once) v.source.time = 0;
         }
         v.want = Mathf.Clamp01(volume); v.seen = Time.frameCount; v.source.pitch = pitch;
         if (at != null) v.source.transform.position = G.U(at.Value);

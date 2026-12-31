@@ -96,6 +96,7 @@ public class Locomotion
     public void Step(float dt, Vector3?[] hands)
     {
         if (dt <= 0) return;
+        carried = false;
         Vector3 shift = Vector3.zero, armPush = Vector3.zero;
         int planted = 0;
         bool launch = false;
@@ -153,10 +154,31 @@ public class Locomotion
         BodyCollide(dt);
     }
 
+    // The mimic moves the body: step is how far it goes, high how far the head is above the ground. The hands hold nothing here, see Mimic.Moved.
+    bool carried; float floor, drop;
+    public void Carry(float dt, Vector3 step, float high)
+    {
+        if (dt <= 0) return;
+        Vector3 was = Head, head = was + step;
+        if (!carried) { carried = true; floor = was.y - high; drop = 0; }
+        Forget(); stopped[0] = stopped[1] = null;
+        // up a hill or a step at once, down like something that falls
+        float ground = World.FloorUnder(head + new Vector3(0, 0.1f, 0));
+        if (ground >= floor) { floor = Mathf.MoveTowards(floor, ground, dt * 3); drop = 0; }
+        else { drop += Gravity * dt; floor = Mathf.Max(ground, floor - drop * dt); }
+        head.y = floor + high; origin += head - was;
+        Vector3 before = velocity; velocity = Vector3.zero;
+        BodyCollide(dt);
+        velocity = Vector3.Lerp(before, Vector3.ClampMagnitude((Head - was) / dt, MaxFling), 1 - Mathf.Exp(-dt * 12));
+    }
+    // A hand of the mimic comes down on something.
+    public void Tap(int hand, Vector3 at, float speed) => Planted?.Invoke(hand, at, Vector3.up, speed);
+
     // Flying, for the owner: nothing pulls you down and the hands hold nothing. ghost: straight through everything, but never through the ground or out of the fence.
     public void Glide(float dt, Vector3 want, bool ghost)
     {
         if (dt <= 0) return;
+        carried = false;
         Forget(); stopped[0] = stopped[1] = null;
         velocity = Vector3.Lerp(velocity, want, 1 - Mathf.Exp(-dt * 6));
         origin += velocity * dt;
