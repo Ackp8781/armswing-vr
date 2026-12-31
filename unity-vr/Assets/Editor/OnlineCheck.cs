@@ -12,10 +12,15 @@ public static class OnlineCheck
 {
     static void Say(string s) => Debug.Log("[check] " + s);
 
-    public static void Run()
+    public static void Run() => Begin(Play);
+
+    // Voice chat: one test player speaks the sound file VOICE_WAV, the other one listens. This computer's own microphone and speakers stay closed.
+    public static void RunVoice() => Begin(PlayVoice);
+
+    static void Begin(Action play)
     {
         // this project enters play mode without reloading the code, so the event survives
-        EditorApplication.playModeStateChanged += s => { if (s == PlayModeStateChange.EnteredPlayMode) Play(); };
+        EditorApplication.playModeStateChanged += s => { if (s == PlayModeStateChange.EnteredPlayMode) play(); };
         double end = EditorApplication.timeSinceStartup + 150;
         EditorApplication.update += () => { if (EditorApplication.timeSinceStartup > end) { Say("error: took too long"); EditorApplication.Exit(2); } };
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
@@ -38,7 +43,7 @@ public static class OnlineCheck
         try
         {
             string run = Guid.NewGuid().ToString("N").Substring(0, 8);
-            a = new Online(UnityServices.CreateServices("a" + run), "a" + run); b = new Online(UnityServices.CreateServices("b" + run), "b" + run);
+            a = new Online(UnityServices.CreateServices("a" + run), "a" + run); b = new Online(UnityServices.CreateServices("b" + run), "b" + run); a.talk.silentTest = b.talk.silentTest = true;
             EditorApplication.update += step;
             await a.SignIn(); await b.SignIn();
             Say($"signed in {a.signedIn} {b.signedIn}, friends ready {a.friendsReady} {b.friendsReady}, different players {a.net.myPlayerId != b.net.myPlayerId}, asked for a name {a.needsName} {b.needsName} {a.notice} {b.notice}");
@@ -103,6 +108,55 @@ public static class OnlineCheck
                 try { if (o != null && o.signedIn) { await o.Leave(); try { await o.FreeName(); } catch { } await o.Auth.DeleteAccountAsync(); Say("test player deleted"); } } catch (Exception e) { Say("could not delete a test player: " + e.Message); }
             EditorApplication.update -= step;
             Say("online done"); EditorApplication.Exit(code);
+        }
+    }
+
+    static async void PlayVoice()
+    {
+        int code = 1; float far = 4;
+        EditorApplication.CallbackFunction step = () =>
+        {
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f);
+            a?.net.Step(dt, Stand(0)); b?.net.Step(dt, Stand(far));
+            a?.talk.Step(dt, new Vector3(0, 1, 0), Quaternion.identity); b?.talk.Step(dt, new Vector3(far, 1, 0), Quaternion.identity);
+        };
+        // the loudest that b hears of a in some seconds
+        async Task<string> Hear(string what, bool want, float seconds = 5)
+        {
+            double top = 0; bool speaks = false;
+            await Until(() => { top = Math.Max(top, b.talk.Loudness(a.net.myPlayerId)); speaks |= b.talk.Speaks(a.net.myPlayerId); return false; }, seconds);
+            bool right = speaks == want; if (!right) code = 2;
+            Say($"{what}: heard {speaks}, loudness {top:F2}, right {right}"); return "";
+        }
+        try
+        {
+            string run = Guid.NewGuid().ToString("N").Substring(0, 8), wav = Environment.GetEnvironmentVariable("VOICE_WAV");
+            a = new Online(UnityServices.CreateServices("a" + run), "a" + run); b = new Online(UnityServices.CreateServices("b" + run), "b" + run); a.talk.silentTest = b.talk.silentTest = true;
+            EditorApplication.update += step;
+            await a.SignIn(); await b.SignIn();
+            code = 0;
+            await a.Create(false);
+            bool one = await Until(() => a.talk.Ready, 25); Say($"private server: voice ready {one}, microphone on {!a.talk.Muted}"); if (!one || a.talk.Muted) code = 2;
+            await b.JoinCode(a.code);
+            bool two = await Until(() => b.talk.Ready && b.talk.Hears(a.net.myPlayerId), 25); Say($"second player: voice ready {b.talk.Ready}, knows the first {two}"); if (!two) { code = 2; return; }
+            a.talk.Say(wav); await Task.Delay(1500);
+            await Hear("4 m away", true);
+            b.talk.Silence(a.net.myPlayerId, true); await Task.Delay(2500); await Hear("silenced by the listener", false, 4);
+            b.talk.Silence(a.net.myPlayerId, false); await Task.Delay(1500); await Hear("allowed again", true);
+            far = 60; await Task.Delay(4000); await Hear("60 m away", false, 4);
+            far = 4; await Task.Delay(3000); await Hear("back at 4 m", true);
+            a.talk.Mute(true); await Task.Delay(3000); await Hear("microphone muted", false, 4);
+            a.talk.Mute(false); a.talk.Say(null); a.talk.Say(wav); await Task.Delay(2000); await Hear("unmuted", true);
+            await b.Leave(); bool gone = await Until(() => !a.talk.Hears(b.net.myPlayerId), 10); Say($"left: voice gone {gone}"); if (!gone) code = 2;
+            await a.Leave(); await Task.Delay(1500); await a.Create(true); await Until(() => a.talk.Ready, 20); Say($"public server: voice ready {a.talk.Ready}, microphone starts muted {a.talk.Muted}"); if (!a.talk.Ready || !a.talk.Muted) code = 2;
+        }
+        catch (Exception e) { Debug.LogException(e); code = 1; }
+        finally
+        {
+            foreach (var o in new[] { a, b })
+                try { if (o != null && o.signedIn) { await o.Leave(); await o.Auth.DeleteAccountAsync(); Say("test player deleted"); } } catch (Exception e) { Say("could not delete a test player: " + e.Message); }
+            EditorApplication.update -= step;
+            Say("voice " + (code == 0 ? "works" : "FAILED")); EditorApplication.Exit(code);
         }
     }
 }

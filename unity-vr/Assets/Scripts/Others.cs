@@ -13,7 +13,10 @@ public class Others
     public int Count => bodies.Count;
     public Ape Find(Peer p) => bodies.TryGetValue(p, out var b) ? b.ape : null;
 
-    public void Step(Net net, Vector3 eye)
+    static readonly Color Quiet = new Color(0.95f, 0.88f, 0.75f), Speaking = new Color(0.74f, 0.95f, 0.36f);
+
+    // talk: the name of a player lights up while they speak
+    public void Step(Net net, Vector3 eye, Talk talk = null)
     {
         gone.Clear();
         foreach (var p in bodies.Keys) if (!net.peers.ContainsValue(p)) gone.Add(p);
@@ -32,6 +35,7 @@ public class Others
             Vector3 at = G.U(s.neck.p + new Vector3(0, 0.5f, 0)), away = at - G.U(eye);
             b.label.transform.position = at;
             if (away.sqrMagnitude > 0.01f) b.label.transform.rotation = Quaternion.LookRotation(away);
+            b.label.color = talk != null && talk.Speaks(p.playerId) ? Speaking : Quiet;
             b.label.gameObject.SetActive(away.magnitude < 15); // further away, the dark hides who it is
         }
     }
@@ -59,7 +63,7 @@ public class Others
         label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         label.GetComponent<MeshRenderer>().sharedMaterial = label.font.material;
         label.richText = false; label.anchor = TextAnchor.MiddleCenter; label.fontSize = 48; label.characterSize = 0.018f;
-        label.color = new Color(0.95f, 0.88f, 0.75f); label.text = Online.Short(p.name);
+        label.color = Quiet; label.text = Online.Short(p.name);
         return new Body { ape = ape, label = label };
     }
 }

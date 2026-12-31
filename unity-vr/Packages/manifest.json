@@ -12,6 +12,7 @@
     "com.unity.modules.audio": "1.0.0",
     "com.unity.services.multiplayer": "2.6.0",
     "com.unity.services.friends": "1.4.2",
-    "com.unity.services.authentication": "3.9.1"
+    "com.unity.services.authentication": "3.9.1",
+    "com.unity.services.vivox": "16.14.0"
   }
 }

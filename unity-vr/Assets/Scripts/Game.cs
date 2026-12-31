@@ -70,7 +70,8 @@ public class Game : MonoBehaviour
         PoseAvatar(playerApe, loco, headTurn, hands, handTurns, dt);
         PlaceCamera();
         online.net.Step(dt, playerApe.Read(loco.turn * headTurn));
-        others.Step(online.net, loco.Head);
+        others.Step(online.net, loco.Head, online.talk);
+        online.talk.Step(dt, loco.Head, loco.turn * headTurn);
         if (!waiting) settled += dt;
         if (settled > 2 && online.needsName && !menu.Open && !menu.later) menu.Toggle(loco, headTurn); // first time: choose a name
         menu.Step(loco, hands, handTurns, triggers, dt);
@@ -84,7 +85,8 @@ public class Game : MonoBehaviour
     // Players start in a ring, so nobody begins inside somebody else.
     public static Vector3 StartSpot(int number) => G.Turn(G.Up, number * Mathf.PI * 2 / Net.MaxPlayers) * new Vector3(0, 0, 1.6f);
 
-    void OnDestroy() => online.net.Close();
+    void OnDestroy() { online.talk.Leave(); online.net.Close(); }
+    void OnApplicationPause(bool away) => online.talk.Hush(away);
 
     // Asks the website for the newest version. If newer, shows a notice;
     // pressing A opens the APK download, which installs over this app and keeps it.

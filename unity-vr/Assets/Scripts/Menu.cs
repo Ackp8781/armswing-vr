@@ -289,13 +289,19 @@ public class Menu : MonoBehaviour
     {
         Say("SERVER CODE", 5, 18, 3.8f, Dim, -1, 0, true);
         Say(online.code, 5, 25.5f, 9, Good, -1, 62);
-        Say(online.isPublic ? "Public: anyone can join from the list" : "Private: only with the code, or as a friend", 5, 33, 3.2f, Dim, -1, 72);
-        Press("LEAVE SERVER", W - 40, 17, 37, 11, () => _ = online.Leave());
+        Say(online.isPublic ? "Public: anyone can join from the list" : "Private: only with the code, or as a friend", 5, 33, 3.2f, Dim, -1, 70);
+        Press("LEAVE SERVER", W - 40, 13.5f, 37, 10, () => _ = online.Leave());
+        var talk = online.talk;
+        void Click(bool off) { Sounds.Play(off ? "lampoff" : "lampon", G.U(transform.position), 0.5f, 1, 3); Buzz.Both(0.3f, 0.05f); }
+        if (talk.Refused) Say("No microphone permission", W - 3, 30, 3, Dim, 1, 42);
+        else if (talk.Failed) Say("Voice chat not working", W - 3, 30, 3, Dim, 1, 42);
+        else Press(!talk.Ready ? "MIC..." : talk.Muted ? "UNMUTE MIC" : "MUTE MIC", W - 40, 25, 37, 10, !talk.Ready ? null : () => { talk.Mute(!talk.Muted); Click(talk.Muted); }, talk.Ready && talk.Muted);
         float y = 37;
         foreach (var p in online.players.Take(Net.MaxPlayers))
         {
             Box("Row", new Rect(3, y, W - 6, 5.6f), Look("row", Color.white), 101);
-            Say(p.name + (p.user == "" ? "" : "  @" + p.user) + (p.me ? "  (you)" : "") + (p.host ? "  - host" : ""), 5, y + 2.8f, 3.2f, Cream, -1, 78);
+            Say(p.name + (p.user == "" ? "" : "  @" + p.user) + (p.me ? "  (you)" : "") + (p.host ? "  - host" : ""), 5, y + 2.8f, 3.2f, Cream, -1, 60);
+            if (!p.me) { bool off = talk.Silenced(p.id); Press(off ? "UNMUTE" : "MUTE", W - 52, y + 0.4f, 19, 4.8f, () => { talk.Silence(p.id, !off); Click(!off); }, off, 3); }
             if (!p.me && !p.friend) Press("ADD FRIEND", W - 31, y + 0.4f, 27, 4.8f, () => _ = online.AddPlayer(p), false, 3);
             else if (p.friend) Say("friend", W - 17, y + 2.8f, 3, Good, 0);
             y += 6.1f;

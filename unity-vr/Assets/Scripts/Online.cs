@@ -9,6 +9,7 @@ using Unity.Services.Friends.Exceptions;
 using Unity.Services.Friends.Models;
 using Unity.Services.Friends.Options;
 using Unity.Services.Multiplayer;
+using Unity.Services.Vivox;
 using UnityEngine;
 using UnityEngine.Scripting;
 
@@ -47,6 +48,7 @@ public class Online
     IFriendsService Circle => services == null ? FriendsService.Instance : services.GetFriendsService();
 
     readonly Usernames names;
+    public readonly Talk talk;
     readonly Dictionary<string, Usernames.Person> people = new Dictionary<string, Usernames.Person>(); // names of others, by player id
     readonly HashSet<string> asking = new HashSet<string>();
 
@@ -56,6 +58,7 @@ public class Online
     public Online(IUnityServices services = null, string profile = "")
     {
         this.services = services; this.profile = profile; names = new Usernames(() => Auth.AccessToken);
+        talk = new Talk(() => services == null ? VivoxService.Instance : services.GetVivoxService()); talk.Changed += () => Changed?.Invoke();
         net.Lost += () => { if (session != null && !leaving) _ = Leave("The server closed, or the connection broke."); };
     }
 
@@ -96,8 +99,8 @@ public class Online
         if (string.IsNullOrEmpty(Application.cloudProjectId)) { Tell("Online play is not switched on in this version yet."); return; }
         await Do("Connecting...", async () =>
         {
-            if (services == null) await UnityServices.InitializeAsync();
-            else if (services.State != ServicesInitializationState.Initialized) await services.InitializeAsync(new InitializationOptions().SetProfile(profile));
+            if (services == null) await UnityServices.InitializeAsync(Talk.Address(new InitializationOptions()));
+            else if (services.State != ServicesInitializationState.Initialized) await services.InitializeAsync(Talk.Address(new InitializationOptions().SetProfile(profile)));
             var me = Auth;
             if (!me.IsSignedIn) await me.SignInAnonymouslyAsync();
             var chosen = await names.Read(me.PlayerId);
@@ -194,6 +197,7 @@ public class Online
         s.RemovedFromSession += Removed; s.Deleted += Removed;
         ReadPlayers();
         Joined?.Invoke();
+        talk.Join(s.Id, isPublic);
         _ = ShareWhere();
     }
 
@@ -217,7 +221,7 @@ public class Online
     {
         var s = session;
         if (s == null) return;
-        leaving = true; session = null; code = ""; players.Clear();
+        leaving = true; session = null; code = ""; players.Clear(); talk.Leave();
         s.Changed -= ReadPlayers; s.RemovedFromSession -= Removed; s.Deleted -= Removed;
         try
         {
