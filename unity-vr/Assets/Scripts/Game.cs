@@ -19,8 +19,7 @@ public class Game : MonoBehaviour
     public Playground playground;
     public Mood mood;
     public Ape playerApe, buddyApe;
-    public Transform[] orbs;
-    public TextMesh scoreLabel, updateLabel;
+    public TextMesh updateLabel;
     public TextAsset versionCode;
 
     public readonly Locomotion loco = new Locomotion();
@@ -28,9 +27,7 @@ public class Game : MonoBehaviour
     readonly Vector3?[] hands = new Vector3?[2];
     readonly Quaternion[] handTurns = { Quaternion.identity, Quaternion.identity };
     Quaternion headTurn = Quaternion.identity;
-    float[] orbHeights;
     float t;
-    int score;
     bool snapReady = true, aWasDown;
     string updateApk = "";
 
@@ -40,9 +37,6 @@ public class Game : MonoBehaviour
     {
         buddy = new Buddy(buddyApe);
         playerApe.TuckNeck();
-        orbHeights = new float[orbs.Length];
-        for (int i = 0; i < orbs.Length; i++) orbHeights[i] = orbs[i].position.y;
-        scoreLabel.text = "Orbs: 0/" + orbs.Length;
         updateLabel.text = "";
         StartCoroutine(CheckForUpdate());
     }
@@ -64,7 +58,6 @@ public class Game : MonoBehaviour
         PoseAvatar(playerApe, loco, headTurn, hands, handTurns, dt);
         PlaceCamera();
         buddy.Step(dt, t, loco.Head);
-        Orbs();
         playground.Step(dt, t, loco.Head);
         mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
     }
@@ -176,23 +169,5 @@ public class Game : MonoBehaviour
         for (int i = 0; i < 5; i++) { float mid = (bad + good) / 2; if (Buried(neck, facing, mid) < 0.002f) good = mid; else bad = mid; }
         lean = good;
         neck.y += Mathf.Min(Buried(neck, facing, lean), 0.08f);
-    }
-
-    void Orbs()
-    {
-        for (int i = 0; i < orbs.Length; i++)
-        {
-            if (!orbs[i].gameObject.activeSelf) continue;
-            Vector3 p = orbs[i].position;
-            p.y = orbHeights[i] + Mathf.Sin(t * 2 + p.x) * 0.15f;
-            orbs[i].position = p;
-            Vector3 at = G.U(p);
-            bool near = Vector3.Distance(at, loco.Head) < 0.7f;
-            foreach (var h in hands) near |= h != null && Vector3.Distance(loco.ToWorld(h.Value), at) < 0.35f;
-            if (!near) continue;
-            orbs[i].gameObject.SetActive(false);
-            score++;
-            scoreLabel.text = "Orbs: " + score + "/" + orbs.Length;
-        }
     }
 }

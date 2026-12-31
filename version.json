@@ -1,9 +1,13 @@
 {
-  "code": 21,
-  "name": "1.5.3",
+  "code": 22,
+  "name": "1.5.4",
   "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
-  "notes": "Hands follow the rotation of your controllers again, also when they touch something; fingers a little thicker",
+  "notes": "Removed the orb quest",
   "history": [
+    {
+      "name": "1.5.4",
+      "notes": "Removed the orb quest"
+    },
     {
       "name": "1.5.3",
       "notes": "Hands follow the rotation of your controllers again, also when they touch something; fingers a little thicker"

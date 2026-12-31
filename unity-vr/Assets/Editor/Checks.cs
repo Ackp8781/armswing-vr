@@ -183,7 +183,7 @@ public static class Checks
         var game = UnityEngine.Object.FindAnyObjectByType<Game>();
         string dir = Environment.GetEnvironmentVariable("SHOT_DIR") ?? "Build";
         Directory.CreateDirectory(dir);
-        game.scoreLabel.text = "Orbs: 0/17"; game.updateLabel.text = "";
+        game.updateLabel.text = "";
         game.playground.Step(0, 4, V(0, 1.6, 0));
         var buddy = new Buddy(game.buddyApe);
         for (int i = 0; i < 90; i++) buddy.Step(Dt, 4, V(0, 1.6, 0));
@@ -196,7 +196,6 @@ public static class Checks
             ("eleph", new[] { 42, 2.2, -38, 45, 3.4, -43 }), ("worm", new[] { 43.5, 1.4, 15, 47, 1.9, 7 }), ("house", new[] { -38, 1.4, -40, -44, 1.6, -48 }), ("net", new[] { 9, 1.4, -34, 6, 3.5, -46 }),
             ("carou", new[] { -36, 1.4, 6, -46, 2.4, 2 }), ("hills", new[] { 30, 1.4, 34, 45, 1.6, 44 }), ("fence", new[] { -52, 1.4, 48, -60, 2.2, 53 }), ("high", new[] { 52, 34, 70, 0, 0, 2.0 }) };
         var cam = game.cam; cam.fieldOfView = 75;
-        game.scoreLabel.gameObject.SetActive(false);
         foreach (var (name, v) in views)
         {
             Vector3 at = G.U(V(v[0], v[1], v[2])), to = G.U(V(v[3], v[4], v[5]));
@@ -214,7 +213,7 @@ public static class Checks
             Light(game, 4, p, aim - p); Shoot(cam, dir + "/ape_" + name + ".png");
         }
         // the player looks down while standing on both hands
-        game.playerApe.gameObject.SetActive(true); game.scoreLabel.gameObject.SetActive(true);
+        game.playerApe.gameObject.SetActive(true);
         game.playerApe.TuckNeck();
         var loco = new Locomotion(); loco.Teleport(Vector3.zero);
         var hands = new Vector3?[] { V(-0.28, 0.85, -0.38), V(0.28, 0.95, -0.42) };
@@ -226,7 +225,6 @@ public static class Checks
         Light(game, 4, cam.transform.position, cam.transform.forward);
         Shoot(cam, dir + "/u_self.png");
         // and the same monkey from the side
-        game.scoreLabel.gameObject.SetActive(false);
         cam.transform.SetPositionAndRotation(new Vector3(1.4f, 0.9f, 1.4f), Quaternion.LookRotation(new Vector3(-1.4f, -0.4f, -1.2f)));
         Shoot(cam, dir + "/u_side.png");
         // lying on the ground after a fall

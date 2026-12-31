@@ -18,9 +18,6 @@ public static class SceneMaker
         { 42.2f, 5.8f, 14 }, { -40.04f, 5.8f, -4.4f }, { -38.04f, 5.8f, 32.6f }, { 34.04f, 5.8f, 37.4f }, { 42.04f, 5.8f, -13.4f } };
     // Both fort towers, the HELP blocks, dome, monkey bars, doll, pipe, teddy, spinner and gate,
     // then the net top, elephant, caterpillar, carousel roof, a playhouse, the highest stump and a hill
-    static readonly float[,] Orbs = { { -4.5f, 3.9f, -22 }, { 4.5f, 6.3f, -22 }, { -17.55f, 8.7f, -20 }, { 17, 5.2f, -5 }, { -10.5f, 3.6f, 10 },
-        { -23.5f, 4.0f, 16.2f }, { 22.4f, 1.5f, -20 }, { -5, 4.8f, 21 }, { 10, 1.2f, 8 }, { 0, 1.2f, 55.9f },
-        { 0, 9.6f, -46 }, { 46, 3.8f, -44 }, { 47.75f, 0.9f, -0.1f }, { -46, 7.1f, 2 }, { -46, 1.2f, -47 }, { 33.6f, 2.8f, 44.2f }, { 47, 2.0f, 42 } };
     // Pairs of eyes between the trees outside the fence; they close when you come near
     static readonly float[,] Eyes = { { -65, 2.3f, -12 }, { -16, 2.5f, -66 }, { 18, 2.1f, -65 }, { 66, 2.6f, 5 }, { -66, 2.2f, 30 }, { 22, 2.4f, 65 }, { 65, 2.3f, -40 }, { -30, 2.2f, 66 } };
 
@@ -110,11 +107,6 @@ public static class SceneMaker
         game.playground = Playground();
         game.mood = game.gameObject.AddComponent<Mood>();
         game.mood.glows = Glows();
-        var orbMesh = Resources.GetBuiltinResource<Mesh>("New-Sphere.fbx");
-        var gold = Paint("Game/Monkey", "orb", null);
-        gold.color = new Color(1, 0.8f, 0.1f); gold.SetFloat("_Glow", 2);
-        game.orbs = Spots(Orbs).Select((p, i) => { var o = Show("Orb" + i, orbMesh, gold, null, p); o.transform.localScale = Vector3.one * 0.5f; return o.transform; }).ToArray();
-
         var fur = Paint("Game/Monkey", "monkey_body", "body");
         var face = Paint("Game/Monkey", "monkey_face", "face");
         var model = new Glb("Assets/Models/ape.glb.bytes");
@@ -131,7 +123,6 @@ public static class SceneMaker
         cam.transform.position = new Vector3(0, 1.6f, 0);
         cam.allowHDR = false;
         game.cam = cam;
-        game.scoreLabel = Label("Score", cam.transform, new Vector3(0, -0.25f, 0.8f), 48, Color.white);
         game.updateLabel = Label("Update notice", cam.transform, new Vector3(0, -0.35f, 0.8f), 36, new Color(1, 0.85f, 0.2f));
         game.versionCode = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/version_code.txt");
 
