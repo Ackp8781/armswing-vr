@@ -77,41 +77,30 @@ public class Ape : MonoBehaviour
     // Outermost corners of each hand, in hand space. SceneMaker takes them from the model.
     public Vector3[] cornersL, cornersR;
 
-    static float Lowest(Vector3[] corners, Quaternion q, Vector3 n)
-    {
-        float low = 9;
-        foreach (var p in corners) low = Mathf.Min(low, Vector3.Dot(q * p, n));
-        return low;
-    }
-
-    // Keeps a hand out of the ground and the equipment: it is lifted onto the surface, then
-    // laid flat only as far as needed for every finger to clear it.
+    // Keeps a hand out of the ground and the equipment by moving it, never by turning it:
+    // the hand must always point the way the controller points.
     static Pose3 Settle(Pose3 h, Vector3[] corners)
     {
-        const float Reach = 0.17f;
-        for (int pass = 0; pass < 2; pass++)
+        const float Reach = 0.17f, Gap = 0.004f;
+        if (World.Touch(h.p, PalmHeight, out var up, out float depth)) h.p += up * depth;
+        for (int pass = 0; pass < 3 && World.Touch(h.p, Reach, out _, out _); pass++)
         {
-            if (World.Touch(h.p, Reach, out var n, out float depth)) h = Lay(corners, h, n, Reach - depth);
-            if (h.p.y < Reach) h = Lay(corners, h, G.Up, h.p.y);
+            // which corner went furthest through a surface, seen from the palm
+            float worst = 0; Vector3 push = Vector3.zero, from = G.U(h.p);
+            foreach (var c in corners)
+            {
+                Vector3 to = G.U(h.Apply(c)), way = to - from;
+                float length = way.magnitude;
+                if (!Physics.Raycast(from, way / length, out var hit, length + Gap, 1, QueryTriggerInteraction.Ignore)) continue;
+                float deep = Vector3.Dot(hit.point - to, hit.normal) + Gap;
+                if (deep > worst) { worst = deep; push = G.U(hit.normal) * deep; }
+            }
+            if (worst == 0) break;
+            h.p += push;
         }
-        return h;
-    }
-
-    static Pose3 Lay(Vector3[] corners, Pose3 h, Vector3 n, float height)
-    {
-        const float Gap = 0.004f;
-        if (height < PalmHeight) { h.p += n * (PalmHeight - height); height = PalmHeight; }
-        if (Lowest(corners, h.q, n) + height >= Gap) return h;
-        Vector3 fingers = h.q * G.Forward, back = h.q * G.Up;
-        Vector3 along = fingers - back * Vector3.Dot(fingers, n);
-        along -= n * Vector3.Dot(along, n);
-        if (along.magnitude < 0.05f) along = Vector3.Cross(h.q * G.Right, n);
-        // a hand that lies on its back stays on its back
-        var flat = Quaternion.LookRotation(-along.normalized, Vector3.Dot(back, n) > -0.4f ? n : -n);
-        float low = 0, high = 1;
-        for (int i = 0; i < 6; i++) { float mid = (low + high) / 2; if (Lowest(corners, Quaternion.Slerp(h.q, flat, mid), n) + height >= Gap) high = mid; else low = mid; }
-        h.q = Quaternion.Slerp(h.q, flat, high);
-        h.p += n * Mathf.Max(0, Gap - height - Lowest(corners, h.q, n));
+        float low = Gap;
+        foreach (var c in corners) low = Mathf.Min(low, h.Apply(c).y);
+        h.p.y += Gap - low;
         return h;
     }
 

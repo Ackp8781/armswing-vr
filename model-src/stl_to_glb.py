@@ -57,7 +57,7 @@ def hand(sx):
         for xx in (-2.9,0,2.9): im=mix(im,c('8a5846'),.35*line(X-xx+.02*y,.55)*top*sm(-6.5,-4.5,y))               # tendons
         for g in ((lambda:y+1.2+.28*X),(lambda:y+3.8-.18*X),(lambda:X+2.2-.35*(y+2))): im=mix(im,c('9a5f4e'),.28*line(g(),.4)*(1-top)*(y>-7)*(X>-5.5))   # palm lines
         im=mix(im,c('6e4634'),.5*(1-sm(.35,.95,np.abs(X)))*(y<-6.2)*(y>-9))                                        # shadow between the fingers
-        nail=np.minimum(np.hypot((np.abs(X)-3.5)/.82,(y+17.4)/1.2)+9*(X<-5.6),np.hypot((X+8.2)/.8,(y+8)/1.05)); k=1-sm(.8,1.0,nail)
+        nail=np.minimum(np.hypot((np.abs(X)-3.5)/.94,(y+17.4)/1.2)+9*(X<-5.6),np.hypot((X+8.2)/.92,(y+8)/1.05)); k=1-sm(.8,1.0,nail)
         im=mix(im,c('6e4634'),.55*(1-sm(.95,1.35,nail))*top); im=mix(im,c('3c241c'),k*top); im=mix(im,c('8d6a58'),.4*top*(1-sm(.2,.6,nail)))
         a=np.arctan2(X,z-3); h=hair(a,y*.45,34); w=sm(-1.6,2.2,y+h*3.2)*np.clip(.35+top,0,1); return mix(im,strands(mix(np.tile(DARK,(len(p),1)),BROWN,.4*np.ones(len(p))),h),w)
     return f
