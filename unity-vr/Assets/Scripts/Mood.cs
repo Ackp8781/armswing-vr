@@ -7,11 +7,13 @@ public class Mood : MonoBehaviour
 {
     [Serializable] public struct Glow { public Vector3 at; public Color color; public float reach; } // in map coordinates
     public Glow[] glows;
+    public Texture2D moonMap, groundMap, clouds;   // where the moon and the lamps shine, see Night.hlsl
 
     // Lamp power over one round of 38 seconds: time, power.
     static readonly Vector2[] Power = { new(0, 1), new(31, 1), new(31.3f, 0.4f), new(31.8f, 0.9f), new(32.3f, 0.2f), new(32.8f, 0.6f), new(33.2f, 0.02f), new(36, 0.02f), new(36.4f, 0.5f), new(36.9f, 0.2f), new(37.6f, 1), new(38, 1) };
     static readonly int PowerId = Shader.PropertyToID("_LampPower"), PosId = Shader.PropertyToID("_GlowPos"), ColorId = Shader.PropertyToID("_GlowColor"),
         TorchPosId = Shader.PropertyToID("_TorchPos"), TorchDirId = Shader.PropertyToID("_TorchDir"), TorchColorId = Shader.PropertyToID("_TorchColor");
+    static readonly int NightId = Shader.PropertyToID("_Night"), FlashId = Shader.PropertyToID("_Flash"), TimeId = Shader.PropertyToID("_SkyTime");
     readonly Vector4[] places = new Vector4[3], colors = new Vector4[3];
     readonly float[] near = new float[3];
 
@@ -29,23 +31,33 @@ public class Mood : MonoBehaviour
     // torch: how strong the torch is, 1 is as strong as in the playground.
     public static void OnlyLamp(float power, Vector3 head, Vector3 look, float torch = 1)
     {
-        Shader.SetGlobalFloat(PowerId, power);
+        Shader.SetGlobalFloat(PowerId, power); Shader.SetGlobalFloat(NightId, 0); Shader.SetGlobalFloat(FlashId, 0);
         Shader.SetGlobalVectorArray(PosId, Nowhere);
         Shader.SetGlobalVectorArray(ColorId, Nothing);
-        Torch(head, look, power * torch);
+        Torch(head, look, new Vector3(1f, 0.90f, 0.72f) * (power * torch));
     }
 
-    static void Torch(Vector3 head, Vector3 look, float power)
+    // Silent lightning far away, behind the clouds: two soft pulses every 47 seconds.
+    public static float Lightning(float t)
+    {
+        t = Mathf.Repeat(t, 47) - 21;
+        float Pulse(float s) => s < 0 ? 0 : Mathf.Min(1, s / 0.08f) * Mathf.Exp(-Mathf.Max(0, s - 0.08f) * 5);
+        return Mathf.Max(0.6f * Pulse(t), Pulse(t - 0.55f));
+    }
+
+    static void Torch(Vector3 head, Vector3 look, Vector3 color)
     {
         Shader.SetGlobalVector(TorchPosId, G.U(head));
         Shader.SetGlobalVector(TorchDirId, G.U((look + new Vector3(0, -0.12f, 0)).normalized));
-        Shader.SetGlobalVector(TorchColorId, new Vector4(1f, 0.90f, 0.72f) * (0.62f * power));
+        Shader.SetGlobalVector(TorchColorId, color * 0.62f);
     }
 
     public void Step(float t, Vector3 head, Vector3 look)
     {
         float power = LampPower(t);
         Shader.SetGlobalFloat(PowerId, power);
+        Shader.SetGlobalFloat(NightId, 1); Shader.SetGlobalFloat(FlashId, Lightning(t)); Shader.SetGlobalFloat(TimeId, t);
+        Shader.SetGlobalTexture("_MoonMap", moonMap); Shader.SetGlobalTexture("_GroundMap", groundMap); Shader.SetGlobalTexture("_Clouds", clouds);
         // the three nearest glows; they fade in with distance, so a change is never seen
         for (int k = 0; k < 3; k++) { near[k] = 45; colors[k] = Vector4.zero; places[k] = new Vector4(0, -100, 0, 1); }
         for (int i = 0; i < glows.Length; i++)
@@ -62,6 +74,6 @@ public class Mood : MonoBehaviour
         }
         Shader.SetGlobalVectorArray(PosId, places);
         Shader.SetGlobalVectorArray(ColorId, colors);
-        Torch(head, look, 0.94f + 0.06f * Mathf.Sin(t * 2.3f) * Mathf.Sin(t * 3.7f));
+        Torch(head, look, new Vector3(0.36f, 0.37f, 0.36f) * (0.94f + 0.06f * Mathf.Sin(t * 2.3f) * Mathf.Sin(t * 3.7f)));
     }
 }

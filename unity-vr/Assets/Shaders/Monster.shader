@@ -34,7 +34,7 @@ Shader "Game/Monster"
                 half3 n = normalize(bump.x * i.along + bump.y * i.across + bump.z * i.normal), view = -normalize(i.away);
                 float3 at = i.away + _WorldSpaceCameraPos, to = _Over.xyz - at; float d2 = dot(to, to); half3 dir = to * rsqrt(d2);
                 half3 light = (GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * (0.10 + 0.05 * n.y)
-                    + GammaToLinearSpace(half3(0.62, 0.75, 1.0)) * 0.34 * saturate(dot(n, normalize(half3(0.42, 0.50, 0.76))))) * _Sky + Extra(at, n);
+                    + GammaToLinearSpace(half3(0.62, 0.75, 1.0)) * 0.34 * saturate(dot(n, normalize(half3(0.42, 0.50, 0.76)))) * Moonlight(at + n * 0.05)) * _Sky + Extra(at, n);
                 half3 lamp = LAMP * (_Over.w * 17 / (1 + d2)); light += lamp * saturate(dot(n, dir));
                 // shine: your torch sits at your eyes, so it shines straight back
                 half cone = smoothstep(0.80, 0.965, dot(-view, _TorchDir.xyz));

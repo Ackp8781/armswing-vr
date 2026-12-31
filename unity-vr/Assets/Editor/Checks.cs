@@ -294,6 +294,9 @@ public static class Checks
         Say("monster done");
     }
 
+    // Only the pictures of the playground, after building it again.
+    public static void PicturesOnly() { SceneMaker.Make(); Pictures(); }
+
     static void Light(Game game, float t, Vector3 unityAt, Vector3 unityLook) => game.mood.Step(t, G.U(unityAt), G.U(unityLook.normalized));
 
     // Bends the real skins through many poses and measures how far any corner goes into the ground.
@@ -360,7 +363,7 @@ public static class Checks
         {
             var still = new Mesh(); s.BakeMesh(still, true);
             var g = new GameObject("still"); g.transform.SetPositionAndRotation(s.transform.position, s.transform.rotation);
-            g.AddComponent<MeshFilter>().sharedMesh = still; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterial = s.sharedMaterial; r.sortingOrder = s.sortingOrder; g.layer = s.gameObject.layer;
+            g.AddComponent<MeshFilter>().sharedMesh = still; var r = g.AddComponent<MeshRenderer>(); r.sharedMaterials = s.sharedMaterials; r.sortingOrder = s.sortingOrder; g.layer = s.gameObject.layer;
             var block = new MaterialPropertyBlock(); s.GetPropertyBlock(block); r.SetPropertyBlock(block);
             made.Add(g); s.enabled = false;
         }

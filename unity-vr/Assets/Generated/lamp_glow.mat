@@ -35,6 +35,6 @@ Material:
     - _Fogged: 1
     - _Lamp: 1
     m_Colors:
-    - _Color: {r: 1, g: 0.72, b: 0.38, a: 0.26}
+    - _Color: {r: 1, g: 0.72, b: 0.38, a: 0.55}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

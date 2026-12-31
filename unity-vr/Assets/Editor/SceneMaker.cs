@@ -9,7 +9,7 @@ public static class SceneMaker
 {
     public const string ScenePath = "Assets/Playground.unity", LoadingPath = "Assets/Loading.unity";
     const string Made = "Assets/Generated";
-    static readonly Color Night = new Color(0.030f, 0.042f, 0.060f), Lamp = new Color(1, 0.72f, 0.38f, 0.26f);
+    static readonly Color Night = new Color(0.030f, 0.042f, 0.060f), Lamp = new Color(1, 0.72f, 0.38f, 0.55f);
     static readonly Vector3 FlickerLamp = new Vector3(-11.82f, 5.75f, -14.21f); // this lamp is not in the baked light
 
     // Glowing bulbs of the lamps that never fail
@@ -48,6 +48,8 @@ public static class SceneMaker
     }
 
     static IEnumerable<Vector3> Spots(float[,] a) { for (int i = 0; i < a.GetLength(0); i++) yield return G.U(new Vector3(a[i, 0], a[i, 1], a[i, 2])); }
+
+    public static Vector3[] LampSpots() => Spots(Lamps).ToArray();
 
     static T Save<T>(T thing, string name) where T : Object
     {
@@ -105,6 +107,7 @@ public static class SceneMaker
         game.playground = Playground();
         game.mood = game.gameObject.AddComponent<Mood>();
         game.mood.glows = Glows();
+        game.mood.moonMap = Picture("moonmap"); game.mood.groundMap = Picture("groundmap"); game.mood.clouds = Picture("clouds");
         game.monster = Monster();
         var fur = Paint("Game/Monkey", "monkey_body", "body");
         var face = Paint("Game/Monkey", "monkey_face", "face");
@@ -113,6 +116,10 @@ public static class SceneMaker
         foreach (var s in new[] { "Skin", "SkinOwn" }) parts[s].bindposes = model.Bones().Select(b => Rest(b).inverse).ToArray();
         game.playerApe = Monkey("Player monkey", parts, model.Bones(), fur, null);
         game.buddyApe = Monkey("Buddy", parts, model.Bones(), fur, face);
+        // moon shadows on the ground. The player's own skin has no head, but its shadow has one
+        var shade = Paint("Game/Shadow", "monkey_shadow", null); var own = game.playerApe.GetComponentInChildren<SkinnedMeshRenderer>();
+        var dark = Object.Instantiate(own, own.transform.parent); dark.name = "Shadow"; dark.sharedMesh = parts["Skin"]; dark.sharedMaterial = shade;
+        var other = game.buddyApe.GetComponentInChildren<SkinnedMeshRenderer>(); other.sharedMaterials = new[] { fur, shade };
 
         var cam = new GameObject("Head camera") { tag = "MainCamera" }.AddComponent<Camera>();
         cam.gameObject.AddComponent<AudioListener>();
@@ -281,15 +288,22 @@ public static class SceneMaker
             var path = AssetDatabase.GUIDToAssetPath(id);
             var t = (TextureImporter)AssetImporter.GetAtPath(path);
             string name = System.IO.Path.GetFileNameWithoutExtension(path);
-            bool sign = name is "word" or "bar", one = sign || name is "glow" or "moon" or "glass" or "splash" or "body" or "icon" || name.Contains("face") || name.Contains("monster") || name.StartsWith("menu_");
+            bool sign = name is "word" or "bar", map = name is "moonmap" or "groundmap", one = sign || map || name is "glow" or "moon" or "glass" or "splash" or "body" or "icon" || name.Contains("face") || name.Contains("monster") || name.StartsWith("menu_");
             t.alphaIsTransparency = name.StartsWith("menu_");
             // the splash picture is copied into the app as it is; Unity itself never shows it
-            bool relief = path.EndsWith("relief.png"); // directions, not colours
+            bool relief = path.EndsWith("relief.png") || map || name is "clouds" or "skyline"; // directions, not colours
             t.npotScale = TextureImporterNPOTScale.None;
             t.sRGBTexture = !relief;
             t.mipmapEnabled = true; t.anisoLevel = 4; t.filterMode = FilterMode.Trilinear;
             t.wrapMode = one ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
             t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = sign || name == "menu_board" || name.Contains("monster") ? 2048 : name == "splash" ? 32 : 1024, format = relief ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4 });
+            if (name == "moonmap")
+            {
+                // heights in two halves: nothing may be mixed or squeezed
+                t.mipmapEnabled = false; t.filterMode = FilterMode.Point; t.textureCompression = TextureImporterCompression.Uncompressed;
+                t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 2048, format = TextureImporterFormat.RG16 });
+            }
+            if (name == "skyline") { t.maxTextureSize = 4096; t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.ASTC_6x6 }); }
             t.SaveAndReimport();
         }
         // short sounds that have to come at once
@@ -335,11 +349,13 @@ public static class SceneMaker
                 solid.AddComponent<MeshCollider>().sharedMesh = mesh;
                 continue;
             }
+            Unmix(mesh, words[1] == "glow");
             string look = words.Length > 2 && words[2] == "face" ? "face_" + words[1] : words[1];
             if (!looks.TryGetValue(look, out var mat))
             {
                 mat = Paint("Game/Map", "map_" + look, look == "grass" || look == "glow" ? null : look == "sand" || look == "hill" ? "ground" : look);
                 if (look == "grass") mat.SetFloat("_Cull", 0);
+                mat.SetFloat("_Ground", look == "grass" ? 2 : look is "ground" or "sand" or "hill" ? 1 : 0);
                 looks[look] = mat;
             }
             if (words[0] == "Map") { Show(n.name, mesh, mat, root.transform, model.Place(n)).isStatic = true; continue; }
@@ -375,14 +391,17 @@ public static class SceneMaker
             g.transform.localScale = new Vector3(w, h, 1);
             return g;
         }
-        Glow("Moon", Sprite("moon", "moon", Color.white, false, false), G.U(new Vector3(0.42f, 0.50f, -0.76f).normalized * 230), 26, 26, root.transform);
-        var lamp = Sprite("lamp_glow", "glow", Lamp, true, true);
+        var sky = Paint("Game/Sky", "sky", null); sky.SetTexture("_Moon", Picture("moon")); sky.SetTexture("_Skyline", Picture("skyline"));
+        Show("Sky", Resources.GetBuiltinResource<Mesh>("Cube.fbx"), sky, root.transform, Vector3.zero).transform.localScale = Vector3.one * 300;
+        Show("Stars", Save(StarMesh(), "stars"), Paint("Game/Star", "stars", null), root.transform, Vector3.zero);
+        var cone = Save(ConeMesh(), "lamp_beam"); var beam = Paint("Game/Beam", "lamp_beam", null);
+        var lamp = Sprite("lamp_glow", "glow", Lamp, true, true); lamp.SetFloat("_Halo", 1);
         lamp.SetFloat("_Lamp", 1);
-        foreach (var at in Spots(Lamps)) Glow("Lamp glow", lamp, at, 3.4f, 3.4f, root.transform);
-        var bulb = Glow("Dying lamp", lamp, G.U(FlickerLamp), 3.4f, 3.4f, root.transform);
+        foreach (var at in Spots(Lamps)) { Glow("Lamp glow", lamp, at, 5, 5, root.transform); Show("Lamp beam", cone, beam, root.transform, at); }
+        var bulb = Glow("Dying lamp", lamp, G.U(FlickerLamp), 5, 5, root.transform);
         var pool = Glow("Dying lamp light", Sprite("lamp_pool", "glow", new Color(0.5f, 0.31f, 0.14f, 0.6f), true, true, true, true), G.U(new Vector3(FlickerLamp.x, 0.03f, FlickerLamp.z)), 11, 11, root.transform);
         pool.transform.localRotation = Quaternion.Euler(90, 0, 0);
-        p.flicker = new[] { bulb, pool };
+        p.flicker = new[] { bulb, pool, Show("Dying lamp beam", cone, beam, root.transform, G.U(FlickerLamp)) };
         var eye = Sprite("eye", "glow", new Color(1, 0.9f, 0.6f), true, false);
         p.eyes = Spots(Eyes).Select(at =>
         {
@@ -394,6 +413,48 @@ public static class SceneMaker
             return pair;
         }).ToArray();
         return p;
+    }
+
+    // The model has the light of sky, moon and lamps in every corner, with sky and moon mixed. This takes them apart again: x is the sky, y the moon, z the lamps.
+    // The moon is worked out for every pixel now, with shadows.
+    static void Unmix(Mesh mesh, bool glows)
+    {
+        var l = new List<Vector4>(); mesh.GetUVs(1, l); if (l.Count == 0) return;
+        Vector3 sky = new Vector3(0.13f, 0.20f, 0.30f) * 0.90f, moon = new Vector3(0.30f, 0.46f, 0.74f) * 0.95f; // as in playground_to_glb.py
+        float a = Vector3.Dot(sky, sky), b = Vector3.Dot(sky, moon), c = Vector3.Dot(moon, moon), under = a * c - b * b;
+        mesh.SetUVs(1, l.Select(v =>
+        {
+            Vector3 e = new Vector3(v.x * v.x, v.y * v.y, v.z * v.z) * 4; float s = Vector3.Dot(e, sky), m = Vector3.Dot(e, moon);
+            return new Vector4(glows ? 0.2f : Mathf.Clamp01((s * c - m * b) / under), glows ? 0 : Mathf.Clamp01((m * a - s * b) / under), v.w * v.w * 4, 0);
+        }).ToList());
+    }
+
+    static Mesh StarMesh()
+    {
+        var random = new System.Random(4); float Some(float a, float b) => a + (float)random.NextDouble() * (b - a);
+        var at = new List<Vector3>(); var uv = new List<Vector2>(); var colors = new List<Color>(); var tris = new List<int>();
+        for (int i = 0; i < 1100; i++)
+        {
+            float y = Some(0.09f, 1), a = Some(0, 2 * Mathf.PI), r = Mathf.Sqrt(1 - y * y), bright = Mathf.Pow(Some(0, 1), 5), size = 0.0016f + 0.0024f * bright, warm = Some(0, 1);
+            var way = new Vector3(r * Mathf.Cos(a), y, r * Mathf.Sin(a)); Vector3 side = Vector3.Cross(Vector3.up, way).normalized * size, up = Vector3.Cross(way, side); int k = at.Count;
+            foreach (var (u, v) in new[] { (0, 0), (1, 0), (1, 1), (0, 1) }) { at.Add(way + side * (u * 2 - 1) + up * (v * 2 - 1)); uv.Add(new Vector2(u, v)); colors.Add(Color.Lerp(new Color(0.75f, 0.86f, 1), new Color(1, 0.84f, 0.68f), warm * warm) * (0.10f + 0.80f * bright) + new Color(0, 0, 0, Some(0, 1))); }
+            tris.AddRange(new[] { k, k + 1, k + 2, k, k + 2, k + 3 });
+        }
+        var mesh = new Mesh(); mesh.SetVertices(at); mesh.SetUVs(0, uv); mesh.SetColors(colors); mesh.SetTriangles(tris, 0); mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 300); return mesh;
+    }
+
+    // From the bulb down to the ground.
+    static Mesh ConeMesh()
+    {
+        const int Sides = 28; var at = new List<Vector3>(); var normals = new List<Vector3>(); var uv = new List<Vector2>(); var tris = new List<int>();
+        for (int i = 0; i <= Sides; i++)
+            for (int k = 0; k < 2; k++)
+            {
+                float a = i * 2 * Mathf.PI / Sides; var way = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a));
+                at.Add(way * (k == 0 ? 0.17f : 3.1f) + Vector3.down * (k == 0 ? 0.02f : 5.7f)); normals.Add(way); uv.Add(new Vector2(0, k));
+                if (i < Sides && k == 0) { int f = i * 2; tris.AddRange(new[] { f, f + 1, f + 2, f + 2, f + 1, f + 3 }); }
+            }
+        var mesh = new Mesh(); mesh.SetVertices(at); mesh.SetNormals(normals); mesh.SetUVs(0, uv); mesh.SetTriangles(tris, 0); mesh.RecalculateBounds(); return mesh;
     }
 
     // The monster stands under the dying lamp and looks towards the place where players start.

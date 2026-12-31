@@ -23,7 +23,7 @@ Shader "Game/Sprite"
             #pragma multi_compile _ UNITY_SINGLE_PASS_STEREO STEREO_INSTANCING_ON STEREO_MULTIVIEW_ON
             #include "UnityCG.cginc"
             #include "Night.hlsl"
-            sampler2D _MainTex; half4 _Color; half _Flat, _Fogged, _Lamp;
+            sampler2D _MainTex; half4 _Color; half _Flat, _Fogged, _Lamp, _Halo;
             struct Input { float4 at : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Mid { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 away : TEXCOORD1; UNITY_VERTEX_OUTPUT_STEREO };
             Mid vert(Input v)
@@ -44,8 +44,12 @@ Shader "Game/Sprite"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 half4 c = tex2D(_MainTex, i.uv) * _Color;
+                // the glow round a lamp is worked out here: a picture has too few steps and shows rings
+                float2 off = i.uv * 2 - 1; float r2 = dot(off, off), left = saturate(1 - r2);
+                if (_Halo > 0.5) c = half4(_Color.rgb, _Color.a * 0.028 / (r2 + 0.028) * left * left * left);
                 c.a *= 1 - FogAmount(i.away) * _Fogged;
                 c.a *= lerp(1, _LampPower, _Lamp);
+                if (_Halo > 0.5) c.rgb = Grain(c.rgb * c.a, i.pos.xy) / max(c.a, 0.0005);
                 return c;
             }
             ENDHLSL

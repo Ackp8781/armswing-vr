@@ -1,9 +1,13 @@
 {
-  "code": 29,
-  "name": "1.10.0",
+  "code": 30,
+  "name": "1.11.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "New menu: a rotten, bloody board that the monster holds. Its fingers come round the edges, it looks over the top and its eyes follow what you point at. Scratched letters, and blood on the button you point at",
+  "notes": "New sky and new light: moonlit clouds, stars, a bigger moon, and black shapes on the horizon. Trees, toys and monkeys throw moon shadows, lamps glow in the mist, and far lightning lights up the clouds",
   "history": [
+    {
+      "name": "1.11.0",
+      "notes": "New sky and new light: moonlit clouds, stars, a bigger moon, and black shapes on the horizon. Trees, toys and monkeys throw moon shadows, lamps glow in the mist, and far lightning lights up the clouds"
+    },
     {
       "name": "1.10.0",
       "notes": "New menu: a rotten, bloody board that the monster holds. Its fingers come round the edges, it looks over the top and its eyes follow what you point at. Scratched letters, and blood on the button you point at"
@@ -79,10 +83,6 @@
     {
       "name": "1.4.4",
       "notes": "Low-poly ape with a flat round face and three-fingered hands"
-    },
-    {
-      "name": "1.4.3",
-      "notes": "Realistic chimpanzee with real fur strands and no legs. Your buddy walks on its hands"
     }
   ]
 }
