@@ -71,7 +71,7 @@ public class Game : MonoBehaviour
         // the computer's monkey keeps you company only while you play alone
         if (buddyApe.gameObject.activeSelf == online.InServer) buddyApe.gameObject.SetActive(!online.InServer);
         if (!online.InServer) buddy.Step(dt, t, loco.Head);
-        menu.Step(loco, hands, handTurns, triggers);
+        menu.Step(loco, hands, handTurns, triggers, dt);
         playground.Step(dt, t, loco.Head);
         monster.Step(dt, t, loco.Head, playground.LampOn ? Mood.LampPower(t) : 0);
         mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);

@@ -220,6 +220,33 @@ public static class LoadCheck
         EditorApplication.Exit(code);
     }
 
+    // The monster's head and its two hands without anything behind them, for the menu (model-src/menu/pictures.py makes the pictures out of them).
+    public static void MenuParts()
+    {
+        Directory.CreateDirectory(Dir);
+        var it = Fresh(); var m = it.monster; var cam = it.cam;
+        foreach (var r in new[] { it.cover, it.glass, it.lamp.GetComponent<Renderer>() }) r.gameObject.SetActive(false);
+        foreach (var r in m.GetComponentsInChildren<Renderer>()) if (r != m.skin) r.enabled = false; // the rings of its eyes are drawn by the menu, because they move
+        cam.backgroundColor = new Color(0, 0, 0, 0); cam.cullingMask = -1; cam.nearClipPlane = 0.05f;
+        Vector3 eye = new Vector3(0, 1.75f, 0), eyes = new Vector3(0, 1.6f, -1.5f);
+        var s = m.strings = new Monster.Strings { eyes = eyes, still = true, reach = 1, facing = G.Forward, claw = 0.25f, power = 0.035f, sky = 0.55f };
+        m.yaw = 0; m.lamp = new Vector3(0.1f, 1.0f, -0.95f); // light from below
+        for (int i = 0; i < 2; i++) { float side = i == 0 ? 1 : -1; s.palms[i] = new Vector3(side * 0.42f, 1.25f, -1.05f); s.fingers[i] = new Vector3(-side, -0.18f, 0).normalized; }
+        for (int i = 0; i < 400; i++) m.Step(Dt, 10 + i * Dt, eye, 1);
+        void Look(string name, Vector3 at, float half, int size)
+        {
+            Vector3 way = (at - eye).normalized; Mood.OnlyLamp(1, eye, way, 0.25f);
+            cam.fieldOfView = 2 * Mathf.Atan(half / Vector3.Distance(at, eye)) * Mathf.Rad2Deg; cam.transform.SetPositionAndRotation(G.U(eye), Quaternion.LookRotation(G.U(way)));
+            Checks.Cut(cam, $"{Dir}/{name}.png", size, size);
+            if (name == "head") foreach (var h in m.halos) Say("eye in the head picture: " + cam.WorldToViewportPoint(h.position).ToString("F4"));
+        }
+        Look("head", eyes + new Vector3(0, 0.0f, 0), 0.30f, 1024);
+        // each hand straight from the front
+        m.lamp = new Vector3(0, 1.5f, -0.45f); s.power = 0.05f; m.Step(Dt, 20, eye, 1); cam.farClipPlane = 1.25f; // nothing of the body behind them
+        for (int i = 0; i < 2; i++) { var other = s.palms[1 - i]; s.palms[1 - i] = new Vector3(0, 0, -3); m.Step(Dt, 20, eye, 1); eye = new Vector3(s.palms[i].x * 0.45f, s.palms[i].y + 0.05f, 0); Look("hand" + i, new Vector3(s.palms[i].x * 0.45f, s.palms[i].y - 0.04f, s.palms[i].z), 0.30f, 1024); s.palms[1 - i] = other; }
+        Say("menu parts done");
+    }
+
     // The monster's face in the dark, for the picture that the headset shows while the app starts (model-src/loading/pictures.py adds the word).
     public static void Face()
     {

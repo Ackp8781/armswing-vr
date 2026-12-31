@@ -111,6 +111,13 @@ public static class NetCheck
         foreach (var n in nets) n.Close();
     }
 
+    // Only the menu, after building everything again. Start it with -quit.
+    public static void MenuOnly()
+    {
+        SceneMaker.Make(); EditorSceneManager.OpenScene(SceneMaker.ScenePath); Physics.SyncTransforms();
+        Pictures(UnityEngine.Object.FindAnyObjectByType<Game>());
+    }
+
     static void Pictures(Game game)
     {
         string dir = Environment.GetEnvironmentVariable("SHOT_DIR") ?? "Build";
@@ -129,12 +136,14 @@ public static class NetCheck
             menu.Step(loco, hands, turns, new[] { false, false });
             Checks.Shoot(cam, dir + "/menu_" + name + ".png");
         }
-        menu.Toggle(loco, Quaternion.identity); Shot("off");
+        menu.Toggle(loco, Quaternion.identity);
+        for (int i = 0; i < 6; i++) { menu.Step(loco, hands, turns, new[] { false, false }, i == 0 ? 0.25f : 0.35f); Checks.Shoot(cam, dir + "/menu_open" + i + ".png"); }
+        Shot("off");
         online.signedIn = online.friendsReady = true; online.notice = ""; online.myName = "HonorableCasualFlamingo#4821"; Shot("empty");
         for (int i = 0; i < 12; i++) online.servers.Add(new Online.Server { id = "s" + i, name = i == 1 ? "HonorableCasualFlamingoOfTheNight's playground" : "SleepyMonkey's playground", code = "K7QX2" + (char)('A' + i), players = i % 7 + 1, max = 8 });
         online.notice = "Friend request sent to SleepyMonkey."; Shot("servers");
         // aim at the first JOIN button and pull the trigger
-        Vector3 target = G.U(menu.transform.TransformPoint(new Vector3(120 - 13.5f - 60, 46 - 39.8f, 0) * 0.01f)), from = loco.ToWorld(hands[1].Value);
+        Vector3 target = G.U(menu.transform.TransformPoint(new Vector3(120 - 13.5f - 60, 46 - 39.8f, 0) * Menu.Scale)), from = loco.ToWorld(hands[1].Value);
         turns[1] = G.U(Quaternion.LookRotation(G.U(target - from))); Shot("aim");
         menu.Step(loco, hands, turns, new[] { false, true });
         Say($"trigger on JOIN starts joining: {online.notice.StartsWith("No connection") || online.busy || online.notice.StartsWith("Joining")} ({online.notice})");

@@ -127,6 +127,8 @@ public static class SceneMaker
         game.menu.quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
         game.menu.paint = Paint("Game/Menu", "menu", null);
         game.menu.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        game.menu.claw = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/claw.ttf");
+        game.menu.pictures = Menu.Names.Select(n => Picture("menu_" + n)).ToArray();
         game.versionCode = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/version_code.txt");
 
         EditorSceneManager.SaveScene(scene, ScenePath);
@@ -279,14 +281,15 @@ public static class SceneMaker
             var path = AssetDatabase.GUIDToAssetPath(id);
             var t = (TextureImporter)AssetImporter.GetAtPath(path);
             string name = System.IO.Path.GetFileNameWithoutExtension(path);
-            bool sign = name is "word" or "bar", one = sign || name is "glow" or "moon" or "glass" or "splash" or "body" or "icon" || name.Contains("face") || name.Contains("monster");
+            bool sign = name is "word" or "bar", one = sign || name is "glow" or "moon" or "glass" or "splash" or "body" or "icon" || name.Contains("face") || name.Contains("monster") || name.StartsWith("menu_");
+            t.alphaIsTransparency = name.StartsWith("menu_");
             // the splash picture is copied into the app as it is; Unity itself never shows it
             bool relief = path.EndsWith("relief.png"); // directions, not colours
             t.npotScale = TextureImporterNPOTScale.None;
             t.sRGBTexture = !relief;
             t.mipmapEnabled = true; t.anisoLevel = 4; t.filterMode = FilterMode.Trilinear;
             t.wrapMode = one ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
-            t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = sign || name.Contains("monster") ? 2048 : name == "splash" ? 32 : 1024, format = relief ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4 });
+            t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = sign || name == "menu_board" || name.Contains("monster") ? 2048 : name == "splash" ? 32 : 1024, format = relief ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4 });
             t.SaveAndReimport();
         }
         // short sounds that have to come at once

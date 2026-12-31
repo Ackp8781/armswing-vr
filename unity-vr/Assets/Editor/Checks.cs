@@ -348,7 +348,10 @@ public static class Checks
     // What the camera sees, row by row from the bottom.
     public static Color[] Pixels(Camera cam, int wide, int high) => Take(cam, wide, high).GetPixels();
 
-    static Texture2D Take(Camera cam, int wide, int high)
+    // Only what is drawn; where there is nothing the picture is transparent, if the camera's background is.
+    public static void Cut(Camera cam, string file, int wide, int high) => File.WriteAllBytes(file, Take(cam, wide, high, TextureFormat.ARGB32).EncodeToPNG());
+
+    static Texture2D Take(Camera cam, int wide, int high, TextureFormat kind = TextureFormat.RGB24)
     {
         // outside play mode Unity bends skins only once, so bend them here for every picture
         var made = new System.Collections.Generic.List<GameObject>();
@@ -364,7 +367,7 @@ public static class Checks
         var rt = new RenderTexture(wide, high, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB) { antiAliasing = 4 };
         cam.targetTexture = rt; cam.Render();
         RenderTexture.active = rt;
-        var t = new Texture2D(wide, high, TextureFormat.RGB24, false);
+        var t = new Texture2D(wide, high, kind, false);
         t.ReadPixels(new Rect(0, 0, wide, high), 0, 0);
         RenderTexture.active = null; cam.targetTexture = null;
         rt.Release();
