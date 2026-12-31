@@ -124,6 +124,10 @@ public static class SceneMaker
         cam.allowHDR = false;
         game.cam = cam;
         game.updateLabel = Label("Update notice", cam.transform, new Vector3(0, -0.35f, 0.8f), 36, new Color(1, 0.85f, 0.2f));
+        game.menu = new GameObject("Menu").AddComponent<Menu>();
+        game.menu.quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+        game.menu.paint = Paint("Game/Menu", "menu", null);
+        game.menu.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         game.versionCode = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/version_code.txt");
 
         EditorSceneManager.SaveScene(scene, ScenePath);

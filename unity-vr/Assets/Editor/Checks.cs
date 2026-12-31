@@ -286,7 +286,7 @@ public static class Checks
         Say($"buddy walking and waving: deepest corner {deep * 100:F1} cm");
     }
 
-    static void Shoot(Camera cam, string file)
+    public static void Shoot(Camera cam, string file)
     {
         // outside play mode Unity bends skins only once, so bend them here for every picture
         var made = new System.Collections.Generic.List<GameObject>();

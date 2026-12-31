@@ -1,9 +1,13 @@
 {
-  "code": 22,
-  "name": "1.5.4",
+  "code": 23,
+  "name": "1.6.0",
   "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
-  "notes": "Removed the orb quest",
+  "notes": "Multiplayer: press the menu button on the left controller for public and private servers, join codes and friends",
   "history": [
+    {
+      "name": "1.6.0",
+      "notes": "Multiplayer: press the menu button on the left controller for public and private servers, join codes and friends"
+    },
     {
       "name": "1.5.4",
       "notes": "Removed the orb quest"

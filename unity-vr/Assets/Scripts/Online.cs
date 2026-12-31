@@ -1,0 +1,259 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Unity.Services.Authentication;
+using Unity.Services.Core;
+using Unity.Services.Friends;
+using Unity.Services.Friends.Exceptions;
+using Unity.Services.Friends.Models;
+using Unity.Services.Friends.Options;
+using Unity.Services.Multiplayer;
+using UnityEngine;
+using UnityEngine.Scripting;
+
+// Servers, join codes and friends, through Unity's online services. The menu reads the lists and calls the actions.
+// Players sign in without an account; Unity gives them a random name such as BraveMonkey#1234.
+public class Online
+{
+    const string Protocol = "1"; // raise this when Net.cs changes what it sends, so old and new games do not meet
+
+    public class Server { public string id, name, code; public int players, max; }
+    public enum Bond { Friend, AsksYou, YouAsked }
+    public class Friend { public string id, name, code; public bool online; public Bond bond; }
+    public class Player { public string id, name; public bool me, host, friend; }
+
+    // What friends can see about you. Newtonsoft fills it in, so the compiler must keep it.
+    [Preserve] public class Activity { [Preserve] public Activity() { } [Preserve] public string code { get; set; } }
+
+    public readonly Net net = new Net();
+    public string myName = "", notice = "";
+    public bool signedIn, friendsReady, busy;
+    public List<Server> servers = new List<Server>();
+    public List<Friend> friends = new List<Friend>();
+    public List<Player> players = new List<Player>();
+    public string code = "";            // of the server you are in; empty when you play alone
+    public bool isPublic;
+    public bool InServer => code != "";
+    public event Action Changed;        // draw the menu again
+    public event Action Joined;
+
+    // Normally the one player of this game. The online check plays two players at once, each with its own services.
+    readonly IUnityServices services;
+    readonly string profile;
+    public IAuthenticationService Auth => services == null ? AuthenticationService.Instance : services.GetAuthenticationService();
+    IMultiplayerService Sessions => services == null ? MultiplayerService.Instance : services.GetMultiplayerService();
+    IFriendsService Circle => services == null ? FriendsService.Instance : services.GetFriendsService();
+
+    ISession session;
+    bool leaving;
+
+    public Online(IUnityServices services = null, string profile = "")
+    {
+        this.services = services; this.profile = profile;
+        net.Lost += () => { if (session != null && !leaving) _ = Leave("The server closed, or the connection broke."); };
+    }
+
+    public static string Short(string name) { int i = (name ?? "").IndexOf('#'); return i > 0 ? name.Substring(0, i) : name ?? ""; }
+
+    public void Tell(string text) { notice = text; Changed?.Invoke(); }
+
+    // Runs one online action at a time and turns every failure into a sentence for the menu.
+    async Task<bool> Do(string doing, Func<Task> work)
+    {
+        if (busy) return false;
+        busy = true; Tell(doing);
+        try { await work(); notice = notice == doing ? "" : notice; return true; }
+        catch (Exception e) { Debug.LogWarning("[online] " + doing + " " + e); notice = Reason(e); return false; }
+        finally { busy = false; Changed?.Invoke(); }
+    }
+
+    static string Reason(Exception e)
+    {
+        if (e is SessionException s)
+            return s.Error switch
+            {
+                SessionError.SessionNotFound or SessionError.SessionDeleted => "No server with that code.",
+                SessionError.Unknown when s.Message.Contains("session code") => "No server with that code.", // letters that codes never use
+                SessionError.RateLimitExceeded => "Too fast. Wait a moment and try again.",
+                _ => s.Message.IndexOf("full", StringComparison.OrdinalIgnoreCase) >= 0 ? "That server is full." : "That did not work. Check the internet and try again."
+            };
+        if (e is FriendsServiceException f)
+            return f.StatusCode == System.Net.HttpStatusCode.NotFound ? "No player with that name." : f.StatusCode == (System.Net.HttpStatusCode)429 ? "Too fast. Wait a moment and try again." : "The friends service did not accept that.";
+        if (e is TimeoutException) return "The server did not answer.";
+        return "No connection. Check the internet and try again.";
+    }
+
+    public async Task SignIn()
+    {
+        if (signedIn) return;
+        if (string.IsNullOrEmpty(Application.cloudProjectId)) { Tell("Online play is not switched on in this version yet."); return; }
+        await Do("Connecting...", async () =>
+        {
+            if (services == null) await UnityServices.InitializeAsync();
+            else if (services.State != ServicesInitializationState.Initialized) await services.InitializeAsync(new InitializationOptions().SetProfile(profile));
+            var me = Auth;
+            if (!me.IsSignedIn) await me.SignInAnonymouslyAsync();
+            myName = await me.GetPlayerNameAsync();
+            net.myName = myName; net.myPlayerId = me.PlayerId;
+            signedIn = true;
+        });
+        if (signedIn && !friendsReady) await StartFriends();
+        if (signedIn) await Refresh();
+    }
+
+    // ---------------------------------------------------------------- servers
+
+    public Task Create(bool open) => Do("Making a server...", async () =>
+    {
+        await LeaveNow();
+        var options = new SessionOptions
+        {
+            Name = Short(myName) + "'s playground", MaxPlayers = Net.MaxPlayers, IsPrivate = !open,
+            SessionProperties = { ["v"] = new SessionProperty(Protocol, VisibilityPropertyOptions.Public, PropertyIndex.String1) }
+        }.WithRelayNetwork().WithNetworkHandler(net).WithPlayerName();
+        var made = await Sessions.CreateSessionAsync(options);
+        Enter(made);
+        if (!open) return;
+        // the public list cannot show a code by itself, so the server carries its own
+        made.SetProperty("code", new SessionProperty(made.Code, VisibilityPropertyOptions.Public));
+        await made.SavePropertiesAsync();
+    });
+
+    static JoinSessionOptions JoinOptions(Net net) => new JoinSessionOptions().WithNetworkHandler(net).WithPlayerName();
+
+    public Task JoinCode(string typed) => Do("Joining " + typed + "...", async () =>
+    {
+        if (typed == code) { notice = "You are already in that server."; return; }
+        await LeaveNow();
+        await EnterChecked(await Sessions.JoinSessionByCodeAsync(typed, JoinOptions(net)));
+    });
+
+    public Task Join(Server s) => Do("Joining...", async () =>
+    {
+        await LeaveNow();
+        await EnterChecked(await Sessions.JoinSessionByIdAsync(s.id, JoinOptions(net)));
+    });
+
+    async Task EnterChecked(ISession s)
+    {
+        if (s.Properties.TryGetValue("v", out var v) && v.Value != Protocol)
+        {
+            leaving = true;
+            try { await s.LeaveAsync(); } finally { leaving = false; net.Close(); }
+            notice = "That server runs another version of the game. Both players need the newest one.";
+            return;
+        }
+        Enter(s);
+    }
+
+    void Enter(ISession s)
+    {
+        session = s; code = s.Code ?? ""; isPublic = !s.IsPrivate;
+        s.Changed += ReadPlayers;
+        s.RemovedFromSession += Removed; s.Deleted += Removed;
+        ReadPlayers();
+        Joined?.Invoke();
+        _ = ShareWhere();
+    }
+
+    void Removed() { if (session != null && !leaving) _ = Leave("The server closed."); }
+
+    void ReadPlayers()
+    {
+        if (session == null) return;
+        string me = net.myPlayerId;
+        players = session.Players.Select(p => new Player { id = p.Id, name = Net.Clean(p.GetPlayerName()), me = p.Id == me, host = p.Id == session.Host, friend = friends.Any(f => f.id == p.Id) }).ToList();
+        Changed?.Invoke();
+    }
+
+    public async Task Leave(string why = "")
+    {
+        for (float until = Time.realtimeSinceStartup + 20; busy && Time.realtimeSinceStartup < until;) await Task.Yield();
+        if (await Do("Leaving...", LeaveNow) && why != "") Tell(why);
+    }
+
+    async Task LeaveNow()
+    {
+        var s = session;
+        if (s == null) return;
+        leaving = true; session = null; code = ""; players.Clear();
+        s.Changed -= ReadPlayers; s.RemovedFromSession -= Removed; s.Deleted -= Removed;
+        try
+        {
+            // the host carries the server, so it ends for everyone when the host goes
+            if (s.State == SessionState.Connected) { if (s.IsHost) await s.AsHost().DeleteAsync(); else await s.LeaveAsync(); }
+        }
+        catch (Exception e) { Debug.LogWarning("[online] leaving: " + e.Message); }
+        finally { leaving = false; net.Close(); }
+        _ = ShareWhere();
+    }
+
+    public Task Refresh() => Do("Looking for servers...", async () =>
+    {
+        var found = await Sessions.QuerySessionsAsync(new QuerySessionsOptions
+        {
+            Count = 50,
+            FilterOptions = { new FilterOption(FilterField.AvailableSlots, "0", FilterOperation.Greater), new FilterOption(FilterField.StringIndex1, Protocol, FilterOperation.Equal) }
+        });
+        servers = found.Sessions.Where(s => s.Properties != null && s.Properties.ContainsKey("code")).Select(s => new Server
+        {
+            id = s.Id, name = Net.Clean(s.Name), code = Net.Clean(s.Properties["code"].Value), max = s.MaxPlayers, players = s.MaxPlayers - s.AvailableSlots
+        }).ToList();
+    });
+
+    // ---------------------------------------------------------------- friends
+
+    Task StartFriends() => Do("Loading friends...", async () =>
+    {
+        var f = Circle;
+        await f.InitializeAsync(new InitializeOptions().WithEvents(true).WithMemberPresence(true).WithMemberProfile(true));
+        f.RelationshipAdded += _ => ReadFriends(); f.RelationshipDeleted += _ => ReadFriends(); f.PresenceUpdated += _ => ReadFriends();
+        friendsReady = true;
+        ReadFriends();
+        await ShareWhere();
+    });
+
+    void ReadFriends()
+    {
+        if (!friendsReady) return;
+        var f = Circle;
+        Friend Row(Relationship r, Bond bond)
+        {
+            var p = r.Member.Presence;
+            bool on = bond == Bond.Friend && p != null && p.Availability is Availability.Online or Availability.Busy or Availability.Away;
+            string where = "";
+            if (on && p != null) try { where = Net.Clean(p.GetActivity<Activity>()?.code); } catch { } // a friend with an older game
+            return new Friend { id = r.Member.Id, name = Net.Clean(r.Member.Profile?.Name), bond = bond, online = on, code = where };
+        }
+        friends = f.IncomingFriendRequests.Select(r => Row(r, Bond.AsksYou)).Concat(f.Friends.Select(r => Row(r, Bond.Friend)).OrderByDescending(r => r.online).ThenBy(r => r.name))
+            .Concat(f.OutgoingFriendRequests.Select(r => Row(r, Bond.YouAsked))).ToList();
+        ReadPlayers();
+        Changed?.Invoke();
+    }
+
+    // Tells friends, and only friends, which server you are in.
+    async Task ShareWhere()
+    {
+        if (!friendsReady) return;
+        try { await Circle.SetPresenceAsync(Availability.Online, new Activity { code = code }); }
+        catch (Exception e) { Debug.LogWarning("[online] presence: " + e.Message); }
+    }
+
+    Task Friendly(string doing, string done, Func<IFriendsService, Task> work) => Do(doing, async () =>
+    {
+        if (!friendsReady) { notice = "Friends are not loaded yet."; return; }
+        await work(Circle);
+        ReadFriends();
+        if (done != "") notice = done;
+    });
+
+    public Task AddFriend(string fullName) => fullName == myName ? Said("That is your own name.") : Friendly("Asking...", "Friend request sent to " + fullName + ".", f => f.AddFriendByNameAsync(fullName));
+    public Task AddPlayer(Player p) => Friendly("Asking...", "Friend request sent to " + Short(p.name) + ".", f => f.AddFriendAsync(p.id));
+    public Task Accept(Friend p) => Friendly("Accepting...", Short(p.name) + " is your friend now.", f => f.AddFriendAsync(p.id));
+    public Task Remove(Friend p) => Friendly("Removing...", "", f => p.bond switch
+    {
+        Bond.Friend => f.DeleteFriendAsync(p.id), Bond.AsksYou => f.DeleteIncomingFriendRequestAsync(p.id), _ => f.DeleteOutgoingFriendRequestAsync(p.id)
+    });
+    Task Said(string text) { Tell(text); return Task.CompletedTask; }
+}

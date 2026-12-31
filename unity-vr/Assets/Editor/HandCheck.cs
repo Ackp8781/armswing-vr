@@ -42,6 +42,22 @@ public static class HandCheck
         Send(touch, e => touch.thumbstick.WriteValueIntoEvent(new Vector2(1, 0), e));
         typeof(Game).GetMethod("Buttons", flags).Invoke(game, null);
         Debug.Log($"[check] stick right turns {game.loco.turn.eulerAngles.y:F0} degrees in map space (want 330)");
+        // the menu button and the trigger, on every kind of Quest controller
+        game.menu.Begin(game.online);
+        foreach (var (layout, type) in new[] { ("Touch", typeof(OculusTouchControllerProfile.OculusTouchController)), ("TouchPlus", typeof(MetaQuestTouchPlusControllerProfile.QuestTouchPlusController)), ("TouchPro", typeof(MetaQuestTouchProControllerProfile.QuestProTouchController)) })
+        {
+            InputSystem.RegisterLayout(type, "Pretend" + layout);
+            var d = InputSystem.AddDevice("Pretend" + layout);
+            InputSystem.SetDeviceUsage(d, UnityEngine.InputSystem.CommonUsages.LeftHand); d.MakeCurrent();
+            var buttons = typeof(Game).GetMethod("Buttons", flags);
+            var triggers = (bool[])typeof(Game).GetField("triggers", flags).GetValue(game);
+            void Put(string control, float v) { Send(d, e => ((UnityEngine.InputSystem.Controls.AxisControl)d[control]).WriteValueIntoEvent(v, e)); buttons.Invoke(game, null); }
+            bool before = game.menu.Open;
+            Put("menu", 1); bool opened = game.menu.Open; Put("menu", 0); bool stays = game.menu.Open; Put("menu", 1); bool closed = !game.menu.Open; Put("menu", 0);
+            Put("trigger", 1); bool pulled = triggers[0]; Put("trigger", 0);
+            Debug.Log($"[check] {layout}: closed at first {!before}, menu button opens {opened}, stays open {stays}, closes {closed}, trigger {pulled} and let go {!triggers[0]}");
+            InputSystem.RemoveDevice(d);
+        }
     }
 
     // Turns the pretend controllers every way and measures how far the visible fingers and palm are from them.

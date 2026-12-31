@@ -10,7 +10,7 @@ using InputDevice = UnityEngine.InputSystem.InputDevice;
 
 // Reads the headset and controllers and runs everything once per frame.
 // Press your hands on the ground or anything in the playground and push to move, jump and climb.
-// Right thumbstick left/right snap-turns 30 degrees.
+// Right thumbstick left/right snap-turns 30 degrees. The menu button on the left controller opens the menu.
 public class Game : MonoBehaviour
 {
     const string UpdateUrl = "https://ackp8781.github.io/armswing-vr/version.json";
@@ -18,12 +18,17 @@ public class Game : MonoBehaviour
     public Camera cam;
     public Playground playground;
     public Mood mood;
+    public Menu menu;
     public Ape playerApe, buddyApe;
     public TextMesh updateLabel;
     public TextAsset versionCode;
 
     public readonly Locomotion loco = new Locomotion();
+    public readonly Online online = new Online();
     Buddy buddy;
+    Others others;
+    readonly bool[] triggers = new bool[2];
+    bool menuWasDown;
     readonly Vector3?[] hands = new Vector3?[2];
     readonly Quaternion[] handTurns = { Quaternion.identity, Quaternion.identity };
     Quaternion headTurn = Quaternion.identity;
@@ -36,6 +41,10 @@ public class Game : MonoBehaviour
     void Start()
     {
         buddy = new Buddy(buddyApe);
+        others = new Others(buddyApe);
+        menu.Begin(online);
+        online.Joined += () => loco.Teleport(StartSpot(online.net.MyNumber));
+        _ = online.SignIn();
         playerApe.TuckNeck();
         updateLabel.text = "";
         StartCoroutine(CheckForUpdate());
@@ -57,10 +66,20 @@ public class Game : MonoBehaviour
         loco.Step(Mathf.Min(dt, 0.05f), hands);
         PoseAvatar(playerApe, loco, headTurn, hands, handTurns, dt);
         PlaceCamera();
-        buddy.Step(dt, t, loco.Head);
+        online.net.Step(dt, playerApe.Read(loco.turn * headTurn));
+        others.Step(online.net, loco.Head);
+        // the computer's monkey keeps you company only while you play alone
+        if (buddyApe.gameObject.activeSelf == online.InServer) buddyApe.gameObject.SetActive(!online.InServer);
+        if (!online.InServer) buddy.Step(dt, t, loco.Head);
+        menu.Step(loco, hands, handTurns, triggers);
         playground.Step(dt, t, loco.Head);
         mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
     }
+
+    // Players start in a ring, so nobody begins inside somebody else.
+    public static Vector3 StartSpot(int number) => G.Turn(G.Up, number * Mathf.PI * 2 / Net.MaxPlayers) * new Vector3(0, 0, 1.6f);
+
+    void OnDestroy() => online.net.Close();
 
     // Asks the website for the newest version. If newer, shows a notice;
     // pressing A opens the APK download, which installs over this app and keeps it.
@@ -115,6 +134,10 @@ public class Game : MonoBehaviour
         bool down = Read(right, "primaryButton", out float a) && a > 0.5f;
         if (down && !aWasDown && updateApk != "") Application.OpenURL(updateApk);
         aWasDown = down;
+        for (int i = 0; i < 2; i++) triggers[i] = Read(i == 0 ? XRController.leftHand : right, "trigger", out float pull) && pull > (triggers[i] ? 0.4f : 0.6f);
+        bool menuDown = Read(XRController.leftHand, "menu", out float m) && m > 0.5f;
+        if (menuDown && !menuWasDown) menu.Toggle(loco, headTurn);
+        menuWasDown = menuDown;
     }
 
     public static void PoseAvatar(Ape ape, Locomotion loco, Quaternion headTurn, Vector3?[] hands, Quaternion[] handTurns, float dt)

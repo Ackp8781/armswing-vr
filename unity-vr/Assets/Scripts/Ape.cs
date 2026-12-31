@@ -15,6 +15,8 @@ public class Ape : MonoBehaviour
     public Transform[] hands, upper, fore, twist;                   // left, right
     Pose3 neck = new Pose3(Vector3.zero, Quaternion.identity);
     bool tucked;
+    [System.NonSerialized] public bool remote;                      // another player: its owner already kept it out of the ground
+    readonly Pose3[] shown = new Pose3[2];                          // where the hands ended up
     readonly float[] swing = new float[2], turned = new float[2];   // elbow swung clear of a surface, forearm turned with the hand
 
     // For the player: tucks the neck into the chest, so it does not block the view.
@@ -31,6 +33,15 @@ public class Ape : MonoBehaviour
 
     public void PoseHead(Pose3 at) => G.Place(head, at.p, at.q);
 
+    // What other players need to see this monkey just as it is. view: where the player looks.
+    public Stance Read(Quaternion view) => new Stance { neck = neck, left = shown[0], right = shown[1], head = view * G.Turn(G.Up, Mathf.PI) };
+
+    public void Show(Stance s)
+    {
+        PoseBody(s.neck); PoseHead(new Pose3(s.neck.p, s.head));
+        PoseArm(0, s.left); PoseArm(1, s.right);
+    }
+
     // Lets an arm hang when its controller is not tracked.
     public void HangArm(int i)
     {
@@ -41,7 +52,8 @@ public class Ape : MonoBehaviour
     // hand: palm centre, fingers along -Z, back of the hand along +Y. i is 0 for left, 1 for right.
     public void PoseArm(int i, Pose3 hand)
     {
-        hand = Settle(hand, i == 0 ? cornersL : cornersR);
+        if (!remote) hand = Settle(hand, i == 0 ? cornersL : cornersR);
+        shown[i] = hand;
         G.Place(hands[i], hand.p, hand.q);
         float side = i == 0 ? 1 : -1;
         // all arm maths is in the space of the body
@@ -59,7 +71,7 @@ public class Ape : MonoBehaviour
         // keep the elbow out of the ground and the equipment: swing it round the line from shoulder to wrist
         float bow = Mathf.Sqrt(Mathf.Max(0, a * a - along * along)), want = 0;
         Vector3 At(float angle) => from + dir * along + G.Turn(dir, angle) * bend * bow;
-        for (int k = 0; k < 18 && !World.Clear(neck.Apply(At(want)), 0.055f); k++) want = (k / 2 + 1) * 0.3f * (k % 2 == 0 ? side : -side);
+        for (int k = 0; k < 18 && !remote && !World.Clear(neck.Apply(At(want)), 0.055f); k++) want = (k / 2 + 1) * 0.3f * (k % 2 == 0 ? side : -side);
         swing[i] = Mathf.Lerp(swing[i], want, 0.4f);
         bend = G.Turn(dir, swing[i]) * bend;
         Vector3 elbow = from + dir * along + bend * bow;
