@@ -1,0 +1,14 @@
+partdown 3
+part "Duck drawn dark" {
+  material "PLA"
+  color "#14100f"
+  made by print
+  // Drawn face: dark
+  sketch s1 on xz(104 mm) { outline = polygon([[-5.64 mm, 187.35 mm], [-5.23 mm, 193.88 mm], [-6.3 mm, 199.67 mm], [-8.69 mm, 203.84 mm], [-12.05 mm, 205.74 mm], [-15.85 mm, 205.1 mm], [-19.53 mm, 202 mm], [-22.51 mm, 196.93 mm], [-24.36 mm, 190.65 mm], [-24.77 mm, 184.12 mm], [-23.7 mm, 178.33 mm], [-21.31 mm, 174.16 mm], [-17.95 mm, 172.26 mm], [-14.15 mm, 172.9 mm], [-10.47 mm, 176 mm], [-7.49 mm, 181.07 mm]]) }
+  e1 = extrude(s1, 1 mm)
+  sketch s2 on xz(104 mm) { outline = polygon([[23.31 mm, 193.57 mm], [21.62 mm, 198.28 mm], [19.24 mm, 202.03 mm], [16.51 mm, 204.26 mm], [13.86 mm, 204.61 mm], [11.68 mm, 203.05 mm], [10.32 mm, 199.81 mm], [9.97 mm, 195.37 mm], [10.69 mm, 190.43 mm], [12.38 mm, 185.72 mm], [14.76 mm, 181.97 mm], [17.49 mm, 179.74 mm], [20.14 mm, 179.39 mm], [22.32 mm, 180.95 mm], [23.68 mm, 184.19 mm], [24.03 mm, 188.63 mm]]) }
+  e2 = extrude(s2, 1 mm)
+  sketch s3 on xz(104 mm) { outline = polygon([[-31 mm, 185.98 mm], [-26.57 mm, 169.53 mm], [-22.14 mm, 158.55 mm], [-17.71 mm, 155.14 mm], [-13.29 mm, 151.74 mm], [-8.86 mm, 149.4 mm], [-4.43 mm, 148.19 mm], [0 mm, 146.98 mm], [4.43 mm, 147.79 mm], [8.86 mm, 148.59 mm], [13.29 mm, 150.39 mm], [17.71 mm, 153.11 mm], [22.14 mm, 155.84 mm], [26.57 mm, 165.43 mm], [31 mm, 179.98 mm], [31 mm, 180.02 mm], [26.57 mm, 174.12 mm], [22.14 mm, 168.21 mm], [17.71 mm, 167.31 mm], [13.29 mm, 166.57 mm], [8.86 mm, 166.48 mm], [4.43 mm, 168.25 mm], [0 mm, 170.02 mm], [-4.43 mm, 168.25 mm], [-8.86 mm, 166.48 mm], [-13.29 mm, 167.12 mm], [-17.71 mm, 168.59 mm], [-22.14 mm, 170.27 mm], [-26.57 mm, 178.15 mm], [-31 mm, 186.02 mm]]) }
+  e3 = extrude(s3, 1 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

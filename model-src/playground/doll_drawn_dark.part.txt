@@ -1,0 +1,14 @@
+partdown 3
+part "Doll drawn dark" {
+  material "PLA"
+  color "#14100f"
+  made by print
+  // Drawn face: dark
+  sketch s1 on xz(186 mm) { outline = polygon([[-32.21 mm, 135.41 mm], [-36.94 mm, 156.42 mm], [-45.17 mm, 173.72 mm], [-55.67 mm, 184.66 mm], [-66.82 mm, 187.58 mm], [-76.94 mm, 182.05 mm], [-84.48 mm, 168.89 mm], [-88.29 mm, 150.12 mm], [-87.79 mm, 128.59 mm], [-83.06 mm, 107.58 mm], [-74.83 mm, 90.28 mm], [-64.33 mm, 79.34 mm], [-53.18 mm, 76.42 mm], [-43.06 mm, 81.95 mm], [-35.52 mm, 95.11 mm], [-31.71 mm, 113.88 mm]]) }
+  e1 = extrude(s1, 1 mm)
+  sketch s2 on xz(186 mm) { outline = polygon([[96.82 mm, 118.55 mm], [97.12 mm, 145.45 mm], [92.38 mm, 168.79 mm], [83.32 mm, 185 mm], [71.32 mm, 191.62 mm], [58.2 mm, 187.64 mm], [45.97 mm, 173.67 mm], [36.48 mm, 151.83 mm], [31.18 mm, 125.45 mm], [30.88 mm, 98.55 mm], [35.62 mm, 75.21 mm], [44.68 mm, 59 mm], [56.68 mm, 52.38 mm], [69.8 mm, 56.36 mm], [82.03 mm, 70.33 mm], [91.52 mm, 92.17 mm]]) }
+  e2 = extrude(s2, 1 mm)
+  sketch s3 on xz(186 mm) { outline = polygon([[-126 mm, 99.98 mm], [-107.86 mm, 42.53 mm], [-89.71 mm, 17.1 mm], [-71.57 mm, 6.94 mm], [-53.43 mm, -3.22 mm], [-35.29 mm, -6.27 mm], [-17.14 mm, -8.71 mm], [1 mm, -10.9 mm], [19.14 mm, -8.81 mm], [37.29 mm, -6.72 mm], [55.43 mm, -3.31 mm], [73.57 mm, 5.77 mm], [91.71 mm, 14.84 mm], [109.86 mm, 47.78 mm], [128 mm, 111.98 mm], [128 mm, 112.02 mm], [109.86 mm, 74.52 mm], [91.71 mm, 47.88 mm], [73.57 mm, 41.71 mm], [55.43 mm, 35.55 mm], [37.29 mm, 35.03 mm], [19.14 mm, 38.43 mm], [1 mm, 41.83 mm], [-17.14 mm, 39.16 mm], [-35.29 mm, 36.14 mm], [-53.43 mm, 35.97 mm], [-71.57 mm, 42.51 mm], [-89.71 mm, 49.04 mm], [-107.86 mm, 68.92 mm], [-126 mm, 100.02 mm]]) }
+  e3 = extrude(s3, 1 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

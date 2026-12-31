@@ -156,24 +156,6 @@
    "solid": true,
    "modelOnly": false
   },
-  "rabbit_eyes": {
-   "look": "paint",
-   "tint": "#14100f",
-   "solid": true,
-   "modelOnly": false
-  },
-  "rabbit_nose": {
-   "look": "paint",
-   "tint": "#8e3a30",
-   "solid": true,
-   "modelOnly": false
-  },
-  "rabbit_teeth": {
-   "look": "paint",
-   "tint": "#cdbb98",
-   "solid": true,
-   "modelOnly": false
-  },
   "duck_spring": {
    "look": "paint",
    "tint": "#7b4a30",
@@ -186,27 +168,9 @@
    "solid": true,
    "modelOnly": false
   },
-  "duck_beak": {
-   "look": "paint",
-   "tint": "#8e3a30",
-   "solid": true,
-   "modelOnly": false
-  },
   "duck_face": {
    "look": "face",
    "tint": "#b08a3c",
-   "solid": true,
-   "modelOnly": false
-  },
-  "duck_eyes": {
-   "look": "paint",
-   "tint": "#14100f",
-   "solid": true,
-   "modelOnly": false
-  },
-  "duck_teeth": {
-   "look": "paint",
-   "tint": "#cdbb98",
    "solid": true,
    "modelOnly": false
   },
@@ -224,18 +188,6 @@
   },
   "frog_face": {
    "look": "face",
-   "tint": "#cdbb98",
-   "solid": true,
-   "modelOnly": false
-  },
-  "frog_eyes": {
-   "look": "paint",
-   "tint": "#14100f",
-   "solid": true,
-   "modelOnly": false
-  },
-  "frog_glints": {
-   "look": "paint",
    "tint": "#cdbb98",
    "solid": true,
    "modelOnly": false
@@ -261,24 +213,6 @@
   "doll_face": {
    "look": "face",
    "tint": "#d3a486",
-   "solid": true,
-   "modelOnly": false
-  },
-  "doll_eyes": {
-   "look": "paint",
-   "tint": "#14100f",
-   "solid": true,
-   "modelOnly": false
-  },
-  "doll_lips": {
-   "look": "paint",
-   "tint": "#8e3a30",
-   "solid": true,
-   "modelOnly": false
-  },
-  "doll_glints": {
-   "look": "paint",
-   "tint": "#cdbb98",
    "solid": true,
    "modelOnly": false
   },
@@ -354,18 +288,6 @@
    "solid": true,
    "modelOnly": false
   },
-  "teddy_eyes": {
-   "look": "paint",
-   "tint": "#14100f",
-   "solid": true,
-   "modelOnly": false
-  },
-  "teddy_glint": {
-   "look": "paint",
-   "tint": "#cdbb98",
-   "solid": true,
-   "modelOnly": false
-  },
   "gate_head": {
    "look": "paint",
    "tint": "#cdbb98",
@@ -375,42 +297,6 @@
   "gate_face": {
    "look": "face",
    "tint": "#cdbb98",
-   "solid": true,
-   "modelOnly": false
-  },
-  "gate_teeth": {
-   "look": "paint",
-   "tint": "#cdbb98",
-   "solid": true,
-   "modelOnly": false
-  },
-  "gate_nose": {
-   "look": "paint",
-   "tint": "#8e3a30",
-   "solid": true,
-   "modelOnly": false
-  },
-  "gate_diamonds": {
-   "look": "paint",
-   "tint": "#4b7a78",
-   "solid": true,
-   "modelOnly": false
-  },
-  "gate_eyes": {
-   "look": "paint",
-   "tint": "#14100f",
-   "solid": true,
-   "modelOnly": false
-  },
-  "gate_pupils": {
-   "look": "glow",
-   "tint": "#ffdf9a",
-   "solid": false,
-   "modelOnly": false
-  },
-  "gate_lips": {
-   "look": "paint",
-   "tint": "#8e3a30",
    "solid": true,
    "modelOnly": false
   },
@@ -450,18 +336,6 @@
    "solid": true,
    "modelOnly": false
   },
-  "elephant_eyes": {
-   "look": "paint",
-   "tint": "#14100f",
-   "solid": true,
-   "modelOnly": false
-  },
-  "elephant_tusks": {
-   "look": "paint",
-   "tint": "#cdbb98",
-   "solid": true,
-   "modelOnly": false
-  },
   "worm_a": {
    "look": "paint",
    "tint": "#66793f",
@@ -482,18 +356,6 @@
   },
   "worm_face": {
    "look": "face",
-   "tint": "#cdbb98",
-   "solid": true,
-   "modelOnly": false
-  },
-  "worm_eyes": {
-   "look": "paint",
-   "tint": "#14100f",
-   "solid": true,
-   "modelOnly": false
-  },
-  "worm_teeth": {
-   "look": "paint",
    "tint": "#cdbb98",
    "solid": true,
    "modelOnly": false
@@ -527,6 +389,150 @@
    "tint": "#8e3a30",
    "solid": true,
    "modelOnly": false
+  },
+  "rabbit_drawn_lips": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": false,
+   "modelOnly": true
+  },
+  "rabbit_drawn_dark": {
+   "look": "paint",
+   "tint": "#14100f",
+   "solid": false,
+   "modelOnly": true
+  },
+  "rabbit_drawn_teeth": {
+   "look": "paint",
+   "tint": "#cdbb98",
+   "solid": false,
+   "modelOnly": true
+  },
+  "duck_drawn_lips": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": false,
+   "modelOnly": true
+  },
+  "duck_drawn_dark": {
+   "look": "paint",
+   "tint": "#14100f",
+   "solid": false,
+   "modelOnly": true
+  },
+  "duck_drawn_teeth": {
+   "look": "paint",
+   "tint": "#cdbb98",
+   "solid": false,
+   "modelOnly": true
+  },
+  "frog_drawn_lips": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": false,
+   "modelOnly": true
+  },
+  "frog_drawn_dark": {
+   "look": "paint",
+   "tint": "#14100f",
+   "solid": false,
+   "modelOnly": true
+  },
+  "frog_drawn_teeth": {
+   "look": "paint",
+   "tint": "#cdbb98",
+   "solid": false,
+   "modelOnly": true
+  },
+  "teddy_drawn_lips": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": false,
+   "modelOnly": true
+  },
+  "teddy_drawn_dark": {
+   "look": "paint",
+   "tint": "#14100f",
+   "solid": false,
+   "modelOnly": true
+  },
+  "teddy_drawn_teeth": {
+   "look": "paint",
+   "tint": "#cdbb98",
+   "solid": false,
+   "modelOnly": true
+  },
+  "doll_drawn_lips": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": false,
+   "modelOnly": true
+  },
+  "doll_drawn_dark": {
+   "look": "paint",
+   "tint": "#14100f",
+   "solid": false,
+   "modelOnly": true
+  },
+  "doll_drawn_teeth": {
+   "look": "paint",
+   "tint": "#cdbb98",
+   "solid": false,
+   "modelOnly": true
+  },
+  "elephant_drawn_lips": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": false,
+   "modelOnly": true
+  },
+  "elephant_drawn_dark": {
+   "look": "paint",
+   "tint": "#14100f",
+   "solid": false,
+   "modelOnly": true
+  },
+  "elephant_drawn_teeth": {
+   "look": "paint",
+   "tint": "#cdbb98",
+   "solid": false,
+   "modelOnly": true
+  },
+  "worm_drawn_lips": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": false,
+   "modelOnly": true
+  },
+  "worm_drawn_dark": {
+   "look": "paint",
+   "tint": "#14100f",
+   "solid": false,
+   "modelOnly": true
+  },
+  "worm_drawn_teeth": {
+   "look": "paint",
+   "tint": "#cdbb98",
+   "solid": false,
+   "modelOnly": true
+  },
+  "gate_drawn_lips": {
+   "look": "paint",
+   "tint": "#8e3a30",
+   "solid": false,
+   "modelOnly": true
+  },
+  "gate_drawn_dark": {
+   "look": "paint",
+   "tint": "#14100f",
+   "solid": false,
+   "modelOnly": true
+  },
+  "gate_drawn_teeth": {
+   "look": "paint",
+   "tint": "#cdbb98",
+   "solid": false,
+   "modelOnly": true
   },
   "stumps": {
    "look": "wood",
@@ -713,24 +719,25 @@
    "rabbit_spring",
    "rabbit_body",
    "rabbit_face",
-   "rabbit_eyes",
-   "rabbit_nose",
-   "rabbit_teeth"
+   "rabbit_drawn_lips",
+   "rabbit_drawn_dark",
+   "rabbit_drawn_teeth"
   ],
   "duck": [
    "duck_spring",
    "duck_body",
-   "duck_beak",
    "duck_face",
-   "duck_eyes",
-   "duck_teeth"
+   "duck_drawn_lips",
+   "duck_drawn_dark",
+   "duck_drawn_teeth"
   ],
   "frog": [
    "frog_spring",
    "frog_body",
    "frog_face",
-   "frog_eyes",
-   "frog_glints"
+   "frog_drawn_lips",
+   "frog_drawn_dark",
+   "frog_drawn_teeth"
   ],
   "sandbox": [
    "sandbox_frame",
@@ -739,9 +746,9 @@
   "doll": [
    "doll_head",
    "doll_face",
-   "doll_eyes",
-   "doll_lips",
-   "doll_glints"
+   "doll_drawn_lips",
+   "doll_drawn_dark",
+   "doll_drawn_teeth"
   ],
   "doll_hand": [
    "doll_hand"
@@ -772,28 +779,27 @@
    "teddy_body",
    "teddy_pads",
    "teddy_face",
-   "teddy_eyes",
-   "teddy_glint"
+   "teddy_drawn_lips",
+   "teddy_drawn_dark",
+   "teddy_drawn_teeth"
   ],
   "gate": [
    "gate_head",
    "gate_face",
-   "gate_teeth",
-   "gate_nose",
-   "gate_diamonds",
-   "gate_eyes",
-   "gate_pupils",
-   "gate_lips",
    "gate_hair",
-   "gate_void"
+   "gate_void",
+   "gate_drawn_lips",
+   "gate_drawn_dark",
+   "gate_drawn_teeth"
   ],
   "elephant": [
    "elephant_body",
    "elephant_trunk",
    "elephant_steps",
    "elephant_face",
-   "elephant_eyes",
-   "elephant_tusks"
+   "elephant_drawn_lips",
+   "elephant_drawn_dark",
+   "elephant_drawn_teeth"
   ],
   "worm_a": [
    "worm_a"
@@ -804,8 +810,9 @@
   "worm_head": [
    "worm_skull",
    "worm_face",
-   "worm_eyes",
-   "worm_teeth"
+   "worm_drawn_lips",
+   "worm_drawn_dark",
+   "worm_drawn_teeth"
   ],
   "house": [
    "house_walls",

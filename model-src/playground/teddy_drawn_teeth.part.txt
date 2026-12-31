@@ -1,0 +1,80 @@
+partdown 3
+part "Teddy drawn teeth" {
+  material "PLA"
+  color "#cdbb98"
+  made by print
+  // Drawn face: teeth
+  sketch s1 on xz(126 mm) { outline = polygon([[-40.84 mm, 326.5 mm], [-41.38 mm, 328.33 mm], [-42.31 mm, 329.8 mm], [-43.5 mm, 330.7 mm], [-44.77 mm, 330.88 mm], [-45.92 mm, 330.32 mm], [-46.78 mm, 329.1 mm], [-47.22 mm, 327.4 mm], [-47.16 mm, 325.5 mm], [-46.62 mm, 323.67 mm], [-45.69 mm, 322.2 mm], [-44.5 mm, 321.3 mm], [-43.23 mm, 321.12 mm], [-42.08 mm, 321.68 mm], [-41.22 mm, 322.9 mm], [-40.78 mm, 324.6 mm]]) }
+  e1 = extrude(s1, 1.5 mm)
+  sketch s2 on xz(126 mm) { outline = polygon([[48.33 mm, 321.42 mm], [48.51 mm, 322.91 mm], [48.31 mm, 324.27 mm], [47.76 mm, 325.27 mm], [46.94 mm, 325.78 mm], [45.98 mm, 325.72 mm], [45.02 mm, 325.09 mm], [44.21 mm, 323.98 mm], [43.67 mm, 322.58 mm], [43.49 mm, 321.09 mm], [43.69 mm, 319.73 mm], [44.24 mm, 318.73 mm], [45.06 mm, 318.22 mm], [46.02 mm, 318.28 mm], [46.98 mm, 318.91 mm], [47.79 mm, 320.02 mm]]) }
+  e2 = extrude(s2, 1.5 mm)
+  sketch s3 on xz(126 mm) { outline = polygon([[-77.05 mm, 295.14 mm], [-72.51 mm, 282.14 mm], [-67.98 mm, 278.06 mm], [-67.98 mm, 286.91 mm], [-77.05 mm, 301.68 mm]]) }
+  e3 = extrude(s3, 1.5 mm)
+  sketch s4 on xz(126 mm) { outline = polygon([[-67.98 mm, 267.44 mm], [-67.98 mm, 275.03 mm], [-72.51 mm, 279.43 mm], [-77.05 mm, 292.91 mm], [-77.05 mm, 287.3 mm]]) }
+  e4 = extrude(s4, 1.5 mm)
+  sketch s5 on xz(126 mm) { outline = polygon([[-66.85 mm, 279.37 mm], [-62.49 mm, 274.85 mm], [-58.13 mm, 275.82 mm], [-58.13 mm, 283.62 mm], [-66.85 mm, 286.53 mm]]) }
+  e5 = extrude(s5, 1.5 mm)
+  sketch s6 on xz(126 mm) { outline = polygon([[-58.13 mm, 262.2 mm], [-58.13 mm, 272.49 mm], [-62.49 mm, 272.11 mm], [-66.85 mm, 276.3 mm], [-66.85 mm, 266.84 mm]]) }
+  e6 = extrude(s6, 1.5 mm)
+  sketch s7 on xz(126 mm) { outline = polygon([[-57 mm, 276.47 mm], [-52.85 mm, 271.84 mm], [-48.71 mm, 273.19 mm], [-48.71 mm, 280.47 mm], [-57 mm, 283.24 mm]]) }
+  e7 = extrude(s7, 1.5 mm)
+  sketch s8 on xz(126 mm) { outline = polygon([[-48.71 mm, 257.19 mm], [-48.71 mm, 269.57 mm], [-52.85 mm, 268.84 mm], [-57 mm, 273.1 mm], [-57 mm, 261.6 mm]]) }
+  e8 = extrude(s8, 1.5 mm)
+  sketch s9 on xz(126 mm) { outline = polygon([[-47.58 mm, 272.21 mm], [-43.67 mm, 267.4 mm], [-39.76 mm, 269.07 mm], [-39.76 mm, 277.47 mm], [-47.58 mm, 280.09 mm]]) }
+  e9 = extrude(s9, 1.5 mm)
+  sketch s10 on xz(126 mm) { outline = polygon([[-39.76 mm, 252.43 mm], [-39.76 mm, 265.18 mm], [-43.67 mm, 264.17 mm], [-47.58 mm, 268.55 mm], [-47.58 mm, 256.59 mm]]) }
+  e10 = extrude(s10, 1.5 mm)
+  sketch s11 on xz(126 mm) { outline = polygon([[-38.63 mm, 266.56 mm], [-34.91 mm, 261.81 mm], [-31.19 mm, 265.16 mm], [-31.19 mm, 276.04 mm], [-38.63 mm, 277.09 mm]]) }
+  e11 = extrude(s11, 1.5 mm)
+  sketch s12 on xz(126 mm) { outline = polygon([[-31.19 mm, 249.92 mm], [-31.19 mm, 261.09 mm], [-34.91 mm, 258.4 mm], [-38.63 mm, 262.63 mm], [-38.63 mm, 251.83 mm]]) }
+  e12 = extrude(s12, 1.5 mm)
+  sketch s13 on xz(126 mm) { outline = polygon([[-30.07 mm, 262.97 mm], [-26.48 mm, 259.44 mm], [-22.89 mm, 263.2 mm], [-22.89 mm, 277.39 mm], [-30.07 mm, 276.23 mm]]) }
+  e13 = extrude(s13, 1.5 mm)
+  sketch s14 on xz(126 mm) { outline = polygon([[-22.89 mm, 249.11 mm], [-22.89 mm, 258.8 mm], [-26.48 mm, 255.79 mm], [-30.07 mm, 258.86 mm], [-30.07 mm, 249.81 mm]]) }
+  e14 = extrude(s14, 1.5 mm)
+  sketch s15 on xz(126 mm) { outline = polygon([[-21.76 mm, 262.35 mm], [-18.22 mm, 258.5 mm], [-14.67 mm, 262.52 mm], [-14.67 mm, 278.72 mm], [-21.76 mm, 277.57 mm]]) }
+  e15 = extrude(s15, 1.5 mm)
+  sketch s16 on xz(126 mm) { outline = polygon([[-14.67 mm, 248.32 mm], [-14.67 mm, 257.79 mm], [-18.22 mm, 254.57 mm], [-21.76 mm, 257.9 mm], [-21.76 mm, 249.01 mm]]) }
+  e16 = extrude(s16, 1.5 mm)
+  sketch s17 on xz(126 mm) { outline = polygon([[-13.54 mm, 263.88 mm], [-9.94 mm, 259.79 mm], [-6.34 mm, 264.14 mm], [-6.34 mm, 280.07 mm], [-13.54 mm, 278.9 mm]]) }
+  e17 = extrude(s17, 1.5 mm)
+  sketch s18 on xz(126 mm) { outline = polygon([[-6.34 mm, 247.51 mm], [-6.34 mm, 259.07 mm], [-9.94 mm, 255.57 mm], [-13.54 mm, 259.11 mm], [-13.54 mm, 248.21 mm]]) }
+  e18 = extrude(s18, 1.5 mm)
+  sketch s19 on xz(126 mm) { outline = polygon([[-5.21 mm, 267.1 mm], [-1.47 mm, 262.81 mm], [2.28 mm, 267.2 mm], [2.28 mm, 280.66 mm], [-5.21 mm, 280.26 mm]]) }
+  e19 = extrude(s19, 1.5 mm)
+  sketch s20 on xz(126 mm) { outline = polygon([[2.28 mm, 247.06 mm], [2.28 mm, 261.98 mm], [-1.47 mm, 258.3 mm], [-5.21 mm, 261.99 mm], [-5.21 mm, 247.4 mm]]) }
+  e20 = extrude(s20, 1.5 mm)
+  sketch s21 on xz(126 mm) { outline = polygon([[3.41 mm, 269.58 mm], [7.36 mm, 264.86 mm], [11.3 mm, 268.74 mm], [11.3 mm, 278.94 mm], [3.41 mm, 280.45 mm]]) }
+  e21 = extrude(s21, 1.5 mm)
+  sketch s22 on xz(126 mm) { outline = polygon([[11.3 mm, 247.68 mm], [11.3 mm, 263.88 mm], [7.36 mm, 260.55 mm], [3.41 mm, 264.4 mm], [3.41 mm, 247.13 mm]]) }
+  e22 = extrude(s22, 1.5 mm)
+  sketch s23 on xz(126 mm) { outline = polygon([[12.43 mm, 268.91 mm], [16.61 mm, 264.47 mm], [20.79 mm, 268 mm], [20.79 mm, 277.12 mm], [12.43 mm, 278.72 mm]]) }
+  e23 = extrude(s23, 1.5 mm)
+  sketch s24 on xz(126 mm) { outline = polygon([[20.79 mm, 248.33 mm], [20.79 mm, 263.52 mm], [16.61 mm, 260.49 mm], [12.43 mm, 264.1 mm], [12.43 mm, 247.76 mm]]) }
+  e24 = extrude(s24, 1.5 mm)
+  sketch s25 on xz(126 mm) { outline = polygon([[21.92 mm, 266.12 mm], [26.31 mm, 262.06 mm], [30.71 mm, 265.3 mm], [30.71 mm, 275.22 mm], [21.92 mm, 276.9 mm]]) }
+  e25 = extrude(s25, 1.5 mm)
+  sketch s26 on xz(126 mm) { outline = polygon([[30.71 mm, 249.01 mm], [30.71 mm, 261.23 mm], [26.31 mm, 258.42 mm], [21.92 mm, 261.69 mm], [21.92 mm, 248.41 mm]]) }
+  e26 = extrude(s26, 1.5 mm)
+  sketch s27 on xz(126 mm) { outline = polygon([[31.84 mm, 262.83 mm], [36.39 mm, 259.74 mm], [40.95 mm, 264.72 mm], [40.95 mm, 276.27 mm], [31.84 mm, 275.01 mm]]) }
+  e27 = extrude(s27, 1.5 mm)
+  sketch s28 on xz(126 mm) { outline = polygon([[40.95 mm, 251.69 mm], [40.95 mm, 260.9 mm], [36.39 mm, 256.34 mm], [31.84 mm, 258.8 mm], [31.84 mm, 249.09 mm]]) }
+  e28 = extrude(s28, 1.5 mm)
+  sketch s29 on xz(126 mm) { outline = polygon([[42.08 mm, 263.68 mm], [46.71 mm, 262.23 mm], [51.35 mm, 267.01 mm], [51.35 mm, 278.84 mm], [42.08 mm, 276.55 mm]]) }
+  e29 = extrude(s29, 1.5 mm)
+  sketch s30 on xz(126 mm) { outline = polygon([[51.35 mm, 256.47 mm], [51.35 mm, 263.52 mm], [46.71 mm, 259.11 mm], [42.08 mm, 259.89 mm], [42.08 mm, 252.21 mm]]) }
+  e30 = extrude(s30, 1.5 mm)
+  sketch s31 on xz(126 mm) { outline = polygon([[52.48 mm, 267.7 mm], [57.1 mm, 266.52 mm], [61.72 mm, 270.99 mm], [61.72 mm, 281.4 mm], [52.48 mm, 279.12 mm]]) }
+  e31 = extrude(s31, 1.5 mm)
+  sketch s32 on xz(126 mm) { outline = polygon([[61.72 mm, 261.22 mm], [61.72 mm, 267.85 mm], [57.1 mm, 263.7 mm], [52.48 mm, 264.25 mm], [52.48 mm, 256.98 mm]]) }
+  e32 = extrude(s32, 1.5 mm)
+  sketch s33 on xz(126 mm) { outline = polygon([[62.85 mm, 272.91 mm], [67.36 mm, 271.92 mm], [71.87 mm, 280.05 mm], [71.87 mm, 288.14 mm], [62.85 mm, 281.68 mm]]) }
+  e33 = extrude(s33, 1.5 mm)
+  sketch s34 on xz(126 mm) { outline = polygon([[71.87 mm, 269.75 mm], [71.87 mm, 277.19 mm], [67.36 mm, 269.38 mm], [62.85 mm, 269.81 mm], [62.85 mm, 261.74 mm]]) }
+  e34 = extrude(s34, 1.5 mm)
+  sketch s35 on xz(126 mm) { outline = polygon([[73 mm, 283.67 mm], [77.33 mm, 289.67 mm], [81.66 mm, 299 mm], [81.66 mm, 301.77 mm], [73 mm, 289.71 mm]]) }
+  e35 = extrude(s35, 1.5 mm)
+  sketch s36 on xz(126 mm) { outline = polygon([[81.66 mm, 293.89 mm], [81.66 mm, 297.77 mm], [77.33 mm, 287.99 mm], [73 mm, 281 mm], [73 mm, 272.53 mm]]) }
+  e36 = extrude(s36, 1.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

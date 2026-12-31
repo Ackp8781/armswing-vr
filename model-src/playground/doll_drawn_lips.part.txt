@@ -1,0 +1,14 @@
+partdown 3
+part "Doll drawn lips" {
+  material "PLA"
+  color "#8e3a30"
+  made by print
+  // Drawn face: lips
+  sketch s1 on xz(186 mm) { outline = polygon([[-26.65 mm, 136.09 mm], [-32.32 mm, 161.31 mm], [-42.21 mm, 182.06 mm], [-54.8 mm, 195.19 mm], [-68.19 mm, 198.7 mm], [-80.33 mm, 192.05 mm], [-89.37 mm, 176.27 mm], [-93.94 mm, 153.74 mm], [-93.35 mm, 127.91 mm], [-87.68 mm, 102.69 mm], [-77.79 mm, 81.94 mm], [-65.2 mm, 68.81 mm], [-51.81 mm, 65.3 mm], [-39.67 mm, 71.95 mm], [-30.63 mm, 87.73 mm], [-26.06 mm, 110.26 mm]]) }
+  e1 = extrude(s1, 0.5 mm)
+  sketch s2 on xz(186 mm) { outline = polygon([[103.38 mm, 117.86 mm], [103.75 mm, 150.15 mm], [98.06 mm, 178.14 mm], [87.18 mm, 197.6 mm], [72.78 mm, 205.54 mm], [57.04 mm, 200.76 mm], [42.36 mm, 184 mm], [30.97 mm, 157.79 mm], [24.62 mm, 126.14 mm], [24.25 mm, 93.85 mm], [29.94 mm, 65.86 mm], [40.82 mm, 46.4 mm], [55.22 mm, 38.46 mm], [70.96 mm, 43.24 mm], [85.64 mm, 60 mm], [97.03 mm, 86.21 mm]]) }
+  e2 = extrude(s2, 0.5 mm)
+  sketch s3 on xz(186 mm) { outline = polygon([[-126 mm, 95.06 mm], [-107.86 mm, 37.61 mm], [-89.71 mm, 12.18 mm], [-71.57 mm, 2.02 mm], [-53.43 mm, -8.14 mm], [-35.29 mm, -11.19 mm], [-17.14 mm, -13.63 mm], [1 mm, -15.83 mm], [19.14 mm, -13.73 mm], [37.29 mm, -11.64 mm], [55.43 mm, -8.23 mm], [73.57 mm, 0.84 mm], [91.71 mm, 9.92 mm], [109.86 mm, 42.86 mm], [128 mm, 107.06 mm], [128 mm, 116.94 mm], [109.86 mm, 79.45 mm], [91.71 mm, 52.8 mm], [73.57 mm, 46.64 mm], [55.43 mm, 40.47 mm], [37.29 mm, 39.95 mm], [19.14 mm, 43.35 mm], [1 mm, 46.75 mm], [-17.14 mm, 44.08 mm], [-35.29 mm, 41.06 mm], [-53.43 mm, 40.9 mm], [-71.57 mm, 47.43 mm], [-89.71 mm, 53.96 mm], [-107.86 mm, 73.84 mm], [-126 mm, 104.94 mm]]) }
+  e3 = extrude(s3, 0.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

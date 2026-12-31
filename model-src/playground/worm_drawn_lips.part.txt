@@ -1,0 +1,24 @@
+partdown 3
+part "Worm drawn lips" {
+  material "PLA"
+  color "#8e3a30"
+  made by print
+  // Drawn face: lips
+  sketch s1 on xz(76 mm) { outline = polygon([[-44.73 mm, 330.34 mm], [-54.71 mm, 365.88 mm], [-70.36 mm, 394.74 mm], [-89.31 mm, 412.53 mm], [-108.67 mm, 416.54 mm], [-125.49 mm, 406.16 mm], [-137.21 mm, 382.96 mm], [-142.05 mm, 350.48 mm], [-139.27 mm, 313.66 mm], [-129.29 mm, 278.12 mm], [-113.64 mm, 249.26 mm], [-94.69 mm, 231.47 mm], [-75.33 mm, 227.46 mm], [-58.51 mm, 237.84 mm], [-46.79 mm, 261.04 mm], [-41.95 mm, 293.52 mm]]) }
+  e1 = extrude(s1, 0.5 mm)
+  sketch s2 on xz(76 mm) { outline = polygon([[154.89 mm, 302.99 mm], [157.46 mm, 347.22 mm], [150.97 mm, 386.08 mm], [136.42 mm, 413.67 mm], [116.02 mm, 425.78 mm], [92.88 mm, 420.57 mm], [70.52 mm, 398.83 mm], [52.34 mm, 363.87 mm], [41.11 mm, 321.01 mm], [38.54 mm, 276.78 mm], [45.03 mm, 237.92 mm], [59.58 mm, 210.33 mm], [79.98 mm, 198.22 mm], [103.12 mm, 203.43 mm], [125.48 mm, 225.17 mm], [143.66 mm, 260.13 mm]]) }
+  e2 = extrude(s2, 0.5 mm)
+  sketch s3 on xz(76 mm) { outline = polygon([[-162.93 mm, 268.62 mm], [-169.5 mm, 284.89 mm], [-178.57 mm, 297.67 mm], [-188.78 mm, 305.03 mm], [-198.57 mm, 305.83 mm], [-206.44 mm, 299.97 mm], [-211.2 mm, 288.32 mm], [-212.12 mm, 272.66 mm], [-209.07 mm, 255.38 mm], [-202.5 mm, 239.11 mm], [-193.43 mm, 226.33 mm], [-183.22 mm, 218.97 mm], [-173.43 mm, 218.17 mm], [-165.56 mm, 224.03 mm], [-160.8 mm, 235.68 mm], [-159.88 mm, 251.34 mm]]) }
+  e3 = extrude(s3, 0.5 mm)
+  sketch s4 on xz(76 mm) { outline = polygon([[215.4 mm, 261.7 mm], [218.18 mm, 275.28 mm], [217.59 mm, 287.75 mm], [213.7 mm, 297.22 mm], [207.12 mm, 302.24 mm], [198.85 mm, 302.04 mm], [190.15 mm, 296.67 mm], [182.33 mm, 286.93 mm], [176.6 mm, 274.3 mm], [173.82 mm, 260.72 mm], [174.41 mm, 248.25 mm], [178.3 mm, 238.78 mm], [184.88 mm, 233.76 mm], [193.15 mm, 233.96 mm], [201.85 mm, 239.33 mm], [209.67 mm, 249.07 mm]]) }
+  e4 = extrude(s4, 0.5 mm)
+  sketch s5 on xz(76 mm) { outline = polygon([[25.55 mm, 373.51 mm], [22.75 mm, 389.88 mm], [17.11 mm, 403.54 mm], [9.46 mm, 412.39 mm], [0.99 mm, 415.09 mm], [-7.03 mm, 411.24 mm], [-13.37 mm, 401.41 mm], [-17.06 mm, 387.1 mm], [-17.55 mm, 370.49 mm], [-14.75 mm, 354.12 mm], [-9.11 mm, 340.46 mm], [-1.46 mm, 331.61 mm], [7.01 mm, 328.91 mm], [15.03 mm, 332.76 mm], [21.37 mm, 342.59 mm], [25.06 mm, 356.9 mm]]) }
+  e5 = extrude(s5, 0.5 mm)
+  sketch s6 on xz(76 mm) { outline = polygon([[-120 mm, 0 mm], [-120 mm, 150 mm], [-70 mm, 205 mm], [70 mm, 205 mm], [120 mm, 150 mm], [120 mm, 0 mm], [159 mm, 0 mm], [159 mm, 165.08 mm], [87.25 mm, 244 mm], [-87.25 mm, 244 mm], [-159 mm, 165.08 mm], [-159 mm, 0 mm]]) }
+  e6 = extrude(s6, 0.5 mm)
+  sketch s7 on xz(76 mm) { outline = polygon([[-134 mm, 165 mm], [-196 mm, 205 mm], [-222 mm, 290 mm], [-206.5 mm, 196 mm], [-138 mm, 135 mm]]) }
+  e7 = extrude(s7, 0.5 mm)
+  sketch s8 on xz(76 mm) { outline = polygon([[138 mm, 135 mm], [206.5 mm, 196 mm], [222 mm, 290 mm], [196 mm, 205 mm], [134 mm, 165 mm]]) }
+  e8 = extrude(s8, 0.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

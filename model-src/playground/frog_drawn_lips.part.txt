@@ -1,0 +1,14 @@
+partdown 3
+part "Frog drawn lips" {
+  material "PLA"
+  color "#8e3a30"
+  made by print
+  // Drawn face: lips
+  sketch s1 on xz(104 mm) { outline = polygon([[-17.45 mm, 149 mm], [-17.56 mm, 155.01 mm], [-19.1 mm, 160.26 mm], [-21.84 mm, 163.95 mm], [-25.37 mm, 165.51 mm], [-29.15 mm, 164.72 mm], [-32.6 mm, 161.68 mm], [-35.2 mm, 156.86 mm], [-36.55 mm, 151 mm], [-36.44 mm, 144.99 mm], [-34.9 mm, 139.74 mm], [-32.16 mm, 136.05 mm], [-28.63 mm, 134.49 mm], [-24.85 mm, 135.28 mm], [-21.4 mm, 138.32 mm], [-18.8 mm, 143.14 mm]]) }
+  e1 = extrude(s1, 0.5 mm)
+  sketch s2 on xz(104 mm) { outline = polygon([[42.27 mm, 141.12 mm], [39.78 mm, 150.53 mm], [35.04 mm, 158.19 mm], [28.77 mm, 162.92 mm], [21.93 mm, 164.01 mm], [15.55 mm, 161.3 mm], [10.62 mm, 155.19 mm], [7.87 mm, 146.61 mm], [7.73 mm, 136.88 mm], [10.22 mm, 127.47 mm], [14.96 mm, 119.81 mm], [21.23 mm, 115.08 mm], [28.07 mm, 113.99 mm], [34.45 mm, 116.7 mm], [39.38 mm, 122.81 mm], [42.13 mm, 131.39 mm]]) }
+  e2 = extrude(s2, 0.5 mm)
+  sketch s3 on xz(104 mm) { outline = polygon([[-43 mm, 131.38 mm], [-36.79 mm, 113.98 mm], [-30.57 mm, 101.81 mm], [-24.36 mm, 97.78 mm], [-18.14 mm, 93.76 mm], [-11.93 mm, 91.61 mm], [-5.71 mm, 90.45 mm], [0.5 mm, 89.47 mm], [6.71 mm, 90.64 mm], [12.93 mm, 91.8 mm], [19.14 mm, 94.23 mm], [25.36 mm, 97.88 mm], [31.57 mm, 101.54 mm], [37.79 mm, 116.73 mm], [44 mm, 135.38 mm], [44 mm, 138.62 mm], [37.79 mm, 129.06 mm], [31.57 mm, 119.5 mm], [25.36 mm, 115.8 mm], [19.14 mm, 112.69 mm], [12.93 mm, 111.18 mm], [6.71 mm, 112.83 mm], [0.5 mm, 114.49 mm], [-5.71 mm, 113.48 mm], [-11.93 mm, 112.24 mm], [-18.14 mm, 112.92 mm], [-24.36 mm, 115.48 mm], [-30.57 mm, 118.04 mm], [-36.79 mm, 125.58 mm], [-43 mm, 134.62 mm]]) }
+  e3 = extrude(s3, 0.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

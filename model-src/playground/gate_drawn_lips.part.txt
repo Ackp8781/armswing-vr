@@ -1,0 +1,20 @@
+partdown 3
+part "Gate drawn lips" {
+  material "PLA"
+  color "#8e3a30"
+  made by print
+  // Drawn face: lips
+  sketch s1 on xz(34 mm) { outline = polygon([[-86 mm, 490.14 mm], [-100.06 mm, 547.42 mm], [-121.73 mm, 594.44 mm], [-147.71 mm, 624.04 mm], [-174.03 mm, 631.71 mm], [-196.69 mm, 616.28 mm], [-212.25 mm, 580.11 mm], [-218.33 mm, 528.69 mm], [-214 mm, 469.86 mm], [-199.94 mm, 412.58 mm], [-178.27 mm, 365.56 mm], [-152.29 mm, 335.96 mm], [-125.97 mm, 328.29 mm], [-103.31 mm, 343.72 mm], [-87.75 mm, 379.89 mm], [-81.67 mm, 431.31 mm]]) }
+  e1 = extrude(s1, 0.5 mm)
+  sketch s2 on xz(34 mm) { outline = polygon([[236.05 mm, 455.31 mm], [239.98 mm, 525.25 mm], [231.73 mm, 586.16 mm], [212.56 mm, 628.79 mm], [185.39 mm, 646.62 mm], [154.35 mm, 636.97 mm], [124.17 mm, 601.28 mm], [99.45 mm, 545 mm], [83.95 mm, 476.69 mm], [80.02 mm, 406.75 mm], [88.27 mm, 345.84 mm], [107.44 mm, 303.21 mm], [134.61 mm, 285.38 mm], [165.65 mm, 295.03 mm], [195.83 mm, 330.72 mm], [220.55 mm, 387 mm]]) }
+  e2 = extrude(s2, 0.5 mm)
+  sketch s3 on xz(34 mm) { outline = polygon([[-165 mm, 0 mm], [-165 mm, 190 mm], [-110 mm, 262 mm], [110 mm, 262 mm], [165 mm, 190 mm], [165 mm, 0 mm], [222.2 mm, 0 mm], [222.2 mm, 209.35 mm], [138.29 mm, 319.2 mm], [-138.29 mm, 319.2 mm], [-222.2 mm, 209.35 mm], [-222.2 mm, 0 mm]]) }
+  e3 = extrude(s3, 0.5 mm)
+  sketch s4 on xz(34 mm) { outline = polygon([[-186 mm, 222 mm], [-275 mm, 285 mm], [-318 mm, 430 mm], [-290.4 mm, 271.8 mm], [-190 mm, 178 mm]]) }
+  e4 = extrude(s4, 0.5 mm)
+  sketch s5 on xz(34 mm) { outline = polygon([[190 mm, 178 mm], [290.4 mm, 271.8 mm], [318 mm, 430 mm], [275 mm, 285 mm], [186 mm, 222 mm]]) }
+  e5 = extrude(s5, 0.5 mm)
+  sketch s6 on xz(34 mm) { outline = polygon([[56 mm, 398 mm], [51.74 mm, 419.43 mm], [39.6 mm, 437.6 mm], [21.43 mm, 449.74 mm], [0 mm, 454 mm], [-21.43 mm, 449.74 mm], [-39.6 mm, 437.6 mm], [-51.74 mm, 419.43 mm], [-56 mm, 398 mm], [-51.74 mm, 376.57 mm], [-39.6 mm, 358.4 mm], [-21.43 mm, 346.26 mm], [0 mm, 342 mm], [21.43 mm, 346.26 mm], [39.6 mm, 358.4 mm], [51.74 mm, 376.57 mm]]) }
+  e6 = extrude(s6, 0.5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,14 @@
+partdown 3
+part "Rabbit drawn dark" {
+  material "PLA"
+  color "#14100f"
+  made by print
+  // Drawn face: dark
+  sketch s1 on xz(112 mm) { outline = polygon([[-9.08 mm, 193.11 mm], [-10.51 mm, 198.9 mm], [-12.92 mm, 203.64 mm], [-15.96 mm, 206.61 mm], [-19.16 mm, 207.35 mm], [-22.02 mm, 205.75 mm], [-24.13 mm, 202.07 mm], [-25.14 mm, 196.85 mm], [-24.92 mm, 190.89 mm], [-23.49 mm, 185.1 mm], [-21.08 mm, 180.36 mm], [-18.04 mm, 177.39 mm], [-14.84 mm, 176.65 mm], [-11.98 mm, 178.25 mm], [-9.87 mm, 181.93 mm], [-8.86 mm, 187.15 mm]]) }
+  e1 = extrude(s1, 1 mm)
+  sketch s2 on xz(112 mm) { outline = polygon([[27.43 mm, 186.84 mm], [27.62 mm, 194.34 mm], [26.35 mm, 200.87 mm], [23.8 mm, 205.44 mm], [20.38 mm, 207.35 mm], [16.59 mm, 206.32 mm], [13.01 mm, 202.5 mm], [10.2 mm, 196.48 mm], [8.57 mm, 189.16 mm], [8.38 mm, 181.66 mm], [9.65 mm, 175.13 mm], [12.2 mm, 170.56 mm], [15.62 mm, 168.65 mm], [19.41 mm, 169.68 mm], [22.99 mm, 173.5 mm], [25.8 mm, 179.52 mm]]) }
+  e2 = extrude(s2, 1 mm)
+  sketch s3 on xz(112 mm) { outline = polygon([[-34 mm, 183.98 mm], [-29.07 mm, 168.49 mm], [-24.14 mm, 159.94 mm], [-19.21 mm, 156.42 mm], [-14.29 mm, 152.9 mm], [-9.36 mm, 151.14 mm], [-4.43 mm, 150 mm], [0.5 mm, 149.06 mm], [5.43 mm, 149.82 mm], [10.36 mm, 150.57 mm], [15.29 mm, 152.45 mm], [20.21 mm, 155.62 mm], [25.14 mm, 158.79 mm], [30.07 mm, 170.35 mm], [35 mm, 186.98 mm], [35 mm, 187.02 mm], [30.07 mm, 178.64 mm], [25.14 mm, 170.26 mm], [20.21 mm, 167.07 mm], [15.29 mm, 164.04 mm], [10.36 mm, 162.57 mm], [5.43 mm, 164.21 mm], [0.5 mm, 165.85 mm], [-4.43 mm, 164.91 mm], [-9.36 mm, 163.68 mm], [-14.29 mm, 164.16 mm], [-19.21 mm, 166.63 mm], [-24.14 mm, 169.09 mm], [-29.07 mm, 175.4 mm], [-34 mm, 184.02 mm]]) }
+  e3 = extrude(s3, 1 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

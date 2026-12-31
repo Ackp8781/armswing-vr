@@ -1,9 +1,13 @@
 {
-  "code": 15,
-  "name": "1.4.9",
+  "code": 16,
+  "name": "1.4.10",
   "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
-  "notes": "Bigger map (120 x 120 m), real ground and safety mats, faces on the clown and all animals, new elephant slide, caterpillar tunnel, carousel, net and playhouses, and a fence you cannot get past",
+  "notes": "New horror faces: flat painted faces in the monkey's style, with stretched eyes and far too wide smiles",
   "history": [
+    {
+      "name": "1.4.10",
+      "notes": "New horror faces: flat painted faces in the monkey's style, with stretched eyes and far too wide smiles"
+    },
     {
       "name": "1.4.9",
       "notes": "Bigger map (120 x 120 m), real ground and safety mats, faces on the clown and all animals, new elephant slide, caterpillar tunnel, carousel, net and playhouses, and a fence you cannot get past"

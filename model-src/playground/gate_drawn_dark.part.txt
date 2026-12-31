@@ -1,0 +1,14 @@
+partdown 3
+part "Gate drawn dark" {
+  material "PLA"
+  color "#14100f"
+  made by print
+  // Drawn face: dark
+  sketch s1 on xz(34 mm) { outline = polygon([[-96.66 mm, 488.45 mm], [-108.39 mm, 536.18 mm], [-126.45 mm, 575.37 mm], [-148.09 mm, 600.03 mm], [-170.02 mm, 606.42 mm], [-188.91 mm, 593.57 mm], [-201.87 mm, 563.42 mm], [-206.94 mm, 520.58 mm], [-203.34 mm, 471.55 mm], [-191.61 mm, 423.82 mm], [-173.55 mm, 384.63 mm], [-151.91 mm, 359.97 mm], [-129.98 mm, 353.58 mm], [-111.09 mm, 366.43 mm], [-98.13 mm, 396.58 mm], [-93.06 mm, 439.42 mm]]) }
+  e1 = extrude(s1, 1 mm)
+  sketch s2 on xz(34 mm) { outline = polygon([[223.38 mm, 457.09 mm], [226.65 mm, 515.37 mm], [219.77 mm, 566.14 mm], [203.8 mm, 601.65 mm], [181.15 mm, 616.52 mm], [155.29 mm, 608.47 mm], [130.14 mm, 578.73 mm], [109.54 mm, 531.83 mm], [96.62 mm, 474.91 mm], [93.35 mm, 416.63 mm], [100.23 mm, 365.86 mm], [116.2 mm, 330.35 mm], [138.85 mm, 315.48 mm], [164.71 mm, 323.53 mm], [189.86 mm, 353.27 mm], [210.46 mm, 400.17 mm]]) }
+  e2 = extrude(s2, 1 mm)
+  sketch s3 on xz(34 mm) { outline = polygon([[-165 mm, 0 mm], [-165 mm, 190 mm], [-110 mm, 262 mm], [110 mm, 262 mm], [165 mm, 190 mm], [165 mm, 0 mm], [209 mm, 0 mm], [209 mm, 204.88 mm], [131.76 mm, 306 mm], [-131.76 mm, 306 mm], [-209 mm, 204.88 mm], [-209 mm, 0 mm]]) }
+  e3 = extrude(s3, 1 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
