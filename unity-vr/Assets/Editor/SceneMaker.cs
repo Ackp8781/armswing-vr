@@ -172,7 +172,7 @@ public static class SceneMaker
         }
         Renderer Above(GameObject g, int layer) { var r = g.GetComponent<Renderer>(); r.sortingOrder = layer; return r; }
         TextMesh Words(string name, float up, float high) { var w = Label(name, it.signs, Vector3.zero, 72, Color.white); w.characterSize = high * 0.14f; Hang(w.transform, up); Above(w.gameObject, 103); return w; }
-        it.title = Sign("title", 1.3f, 25); it.bar = Sign("bar", 1.0f, -20);
+        it.title = Sign("title", 0.9f, 24.5f); it.bar = Sign("bar", 1.0f, -20);
         it.words = Words("Words", -23.8f, 0.034f); it.tip = Words("Tip", -27.2f, 0.028f);
         // a soft dark patch behind the bar, so you can read it in front of the lit ground
         var shade = Show("Shade", quad, Paint("Game/Menu", "loading_shade", "glow"), it.signs, Vector3.zero);

@@ -17,11 +17,11 @@ public static class QuestBuild
     [MenuItem("Game/Set up project")]
     public static void Setup()
     {
-        PlayerSettings.companyName = "Arm Swing VR";
-        PlayerSettings.productName = "Arm Swing VR";
+        PlayerSettings.companyName = "Pokol";
+        PlayerSettings.productName = "Pokol";
         PlayerSettings.colorSpace = ColorSpace.Linear;
         var a = NamedBuildTarget.Android;
-        PlayerSettings.SetApplicationIdentifier(a, "io.github.ackp8781.armswingvr"); // same as the first version, so it installs over it
+        PlayerSettings.SetApplicationIdentifier(a, "io.github.ackp8781.armswingvr"); // same as the first version, so it installs over it; that is why the old name stays in here
         PlayerSettings.SetScriptingBackend(a, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)29;

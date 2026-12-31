@@ -20,23 +20,24 @@ NAME="${2:-$MA.$MI.$((PA + 1))}"
 
 [ -e "$LINK/Assets" ] || powershell -NoProfile -c "New-Item -ItemType Junction -Path '$(cygpath -w "$LINK")' -Target '$(cygpath -w "$PWD/unity-vr")' | Out-Null"
 mkdir -p unity-vr/Build
-rm -f unity-vr/Build/armswing-unity.apk
-APP_CODE=$NEW APP_NAME=$NAME APP_OUT=Build/armswing-unity.apk \
+rm -f unity-vr/Build/Pokol.apk
+APP_CODE=$NEW APP_NAME=$NAME APP_OUT=Build/Pokol.apk \
 KEY_FILE="$(cygpath -m "$PWD/apk/android.keystore")" KEY_PASS_FILE="$(cygpath -m "$PWD/apk/keystore-password.txt")" \
 "$UNITY" -batchmode -quit -projectPath "$(cygpath -w "$LINK")" -buildTarget Android -executeMethod QuestBuild.Build \
   -logFile "$(cygpath -w "$LINK")\\Build\\build.log" > /dev/null 2>&1 \
   || { grep -aE "error CS|\[game\]|Exception" unity-vr/Build/build.log | head -20; exit 1; }
-"$AAPT" dump badging unity-vr/Build/armswing-unity.apk | grep -q "versionCode='$NEW'" || { echo "build did not produce version $NEW"; exit 1; }
+"$AAPT" dump badging unity-vr/Build/Pokol.apk | grep -q "versionCode='$NEW'" || { echo "build did not produce version $NEW"; exit 1; }
 
-cp unity-vr/Build/armswing-unity.apk armswing.apk
+cp unity-vr/Build/Pokol.apk Pokol.apk
+cp Pokol.apk armswing.apk  # the game's old name: links people saved keep working, and git stores the same file only once
 node -e "
 const fs=require('fs');
 let h=[];try{h=JSON.parse(fs.readFileSync('version.json')).history||[]}catch(e){}
 h.unshift({name:'$NAME',notes:process.argv[1]});
-fs.writeFileSync('version.json',JSON.stringify({code:$NEW,name:'$NAME',apk:'https://ackp8781.github.io/armswing-vr/armswing.apk',notes:process.argv[1],history:h.slice(0,20)},null,2)+'\n')" "$NOTES"
+fs.writeFileSync('version.json',JSON.stringify({code:$NEW,name:'$NAME',apk:'https://ackp8781.github.io/armswing-vr/Pokol.apk',notes:process.argv[1],history:h.slice(0,20)},null,2)+'\n')" "$NOTES"
 
 git add -A 2> /dev/null
-git add -f armswing.apk
+git add -f Pokol.apk armswing.apk
 git commit -q -m "v$NAME: $NOTES
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>"

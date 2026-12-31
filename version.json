@@ -1,9 +1,13 @@
 {
-  "code": 26,
-  "name": "1.8.0",
-  "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
-  "notes": "A loading screen: the monster comes closer each time its lamp goes out, until the playground opens. Pull a trigger to skip it once everything is loaded",
+  "code": 27,
+  "name": "1.8.1",
+  "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
+  "notes": "The game is called Pokol now. Installs over Arm Swing VR and keeps your name and friends",
   "history": [
+    {
+      "name": "1.8.1",
+      "notes": "The game is called Pokol now. Installs over Arm Swing VR and keeps your name and friends"
+    },
     {
       "name": "1.8.0",
       "notes": "A loading screen: the monster comes closer each time its lamp goes out, until the playground opens. Pull a trigger to skip it once everything is loaded"
@@ -79,10 +83,6 @@
     {
       "name": "1.4.1",
       "notes": "Jumping works, new 3D robot buddy, robot gloves for your hands"
-    },
-    {
-      "name": "1.4.0",
-      "notes": "Body is a falling head ball that rests on your hands"
     }
   ]
 }

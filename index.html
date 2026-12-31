@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Arm Swing VR</title>
+<title>Pokol</title>
 <link rel="manifest" href="manifest.json">
 <style>
   body { margin:0; font-family: system-ui, sans-serif; background:#0e1116; color:#e8ecf1; }
@@ -25,12 +25,12 @@
 <body>
 <div id="site">
   <header>
-    <h1>Arm Swing VR</h1>
+    <h1>Pokol</h1>
     <p>Native Quest app. You are a monkey with no legs: push off the ground with your hands to run, jump and climb. Climb, slide and explore a huge fenced-in abandoned playground at night with your monkey buddy. Something tall stands under the dying lamp. It turns to you every time the light goes out.</p>
   </header>
   <div class="card">
     <button class="btn play" id="playBtn">Play in VR (browser)</button>
-    <a class="btn apk" id="apkBtn" href="armswing.apk" download aria-disabled="true">Download APK</a>
+    <a class="btn apk" id="apkBtn" href="Pokol.apk" download aria-disabled="true">Download APK</a>
     <p id="apkNote">Checking latest version...</p>
     <ul id="changes"></ul>
   </div>
@@ -61,14 +61,14 @@ import * as THREE from 'three';
 import { VRButton } from 'three/addons/webxr/VRButton.js';
 
 // APK button: enable only if the file exists on the server
-fetch('armswing.apk', { method: 'HEAD' }).then(r => {
+fetch('Pokol.apk', { method: 'HEAD' }).then(r => {
   if (r.ok) { apkBtn.removeAttribute('aria-disabled'); apkNote.textContent = 'APK ready.'; }
   else apkNote.textContent = 'APK not uploaded yet.';
 }).catch(() => {});
 // Latest version and changes, from version.json. The query string skips stale caches.
 fetch('version.json?t=' + Date.now()).then(r => r.json()).then(v => {
   apkBtn.textContent = 'Download APK v' + v.name;
-  apkBtn.href = 'armswing.apk?v=' + v.code;
+  apkBtn.href = 'Pokol.apk?v=' + v.code;
   apkNote.textContent = 'Latest: v' + v.name + '. Installs over your old version, no uninstall.';
   for (const h of (v.history || [])) { const li = document.createElement('li'); li.textContent = 'v' + h.name + ': ' + h.notes; changes.appendChild(li); }
 }).catch(() => {});

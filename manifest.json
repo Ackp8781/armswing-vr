@@ -1,6 +1,6 @@
 {
-  "name": "Arm Swing VR",
-  "short_name": "ArmSwing",
+  "name": "Pokol",
+  "short_name": "Pokol",
   "start_url": "./index.html",
   "display": "fullscreen",
   "orientation": "landscape",
