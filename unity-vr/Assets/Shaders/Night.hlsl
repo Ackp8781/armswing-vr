@@ -1,4 +1,4 @@
-// Shared light of the night. Mood.cs sets these every frame.
+// Shared light of the night and the day. Mood.cs sets these every frame.
 // Colours are given as painted (sRGB) and worked with in linear light.
 static const half3 NIGHT = half3(0.030, 0.042, 0.060);
 static const half3 MIST = half3(0.105, 0.140, 0.165);
@@ -15,6 +15,16 @@ half4 _TorchColor;
 // Seen from above, 128 x 128 m round the middle (LightBake.cs). MoonMap: how high the thing is that stops the moonlight on its way to this spot, in red and green.
 // GroundMap: lamp light on the ground, as sqrt(light / 4), and how much of the sky the ground sees.
 sampler2D _MoonMap, _GroundMap;
+// The time of day (Sun.cs). On the loading screen it is always night.
+half _Day;                                          // 0 at night, 1 by day
+half _MoonOn;                                       // the moon fades at dawn
+float4 _LightDir;                                   // the way to the moon or the sun, whichever shines now
+half4 _Direct, _SkyLight;                           // its light, and that of the sky, linear
+sampler2D _LightMapA, _LightMapB;                   // the same kind of picture as the MoonMap, for the light that shines now
+float4 _WayA, _WayB; half _LightMix;                // which way the light came in them, w is their size; how much of the second one counts
+half4 _HazeLow, _HazeHigh, _SunGlow; float4 _SunDir;
+float4 _Fog;                                        // how thick it is, how much lies on the ground, how flat it lies
+sampler2D _Clouds; float _SkyTime;
 
 // The empty sky in one direction. Everything far away fades into it. Bluish round the moon, and something burns on the other side.
 half3 Haze(float3 dir)
@@ -22,32 +32,48 @@ half3 Haze(float3 dir)
     half up = saturate(dir.y), low = exp(-up * 5.5), m = saturate(dot(dir, MOON) * 0.5 + 0.5);
     half3 c = lerp(half3(0.0014, 0.0026, 0.0062), half3(0.0085, 0.0155, 0.0245), low) * (0.7 + 0.9 * m * m);
     half red = saturate(-dot(dir.xz, normalize(MOON.xz))); c += half3(0.034, 0.0062, 0.0022) * red * red * exp(-up * 9);
+    c = c * (1 - _Day) + lerp(_HazeHigh.rgb, _HazeLow.rgb, low);
+    half s = saturate(dot(dir, _SunDir.xyz)); s *= s; s *= s; c += _SunGlow.rgb * (s * 0.5 + s * s * s);
     return lerp(GammaToLinearSpace(NIGHT), c + _Flash * half3(0.020, 0.026, 0.040) * low, _Night);
 }
 
-// Is this place in the moonlight? 1 is yes.
+// Does light that comes this way reach the place? 1 is yes.
+half Open(sampler2D map, float4 way, float3 at)
+{
+    float n = way.w;
+    float2 p = ((at.xz - way.xz * (at.y / way.y)) / 128 + 0.5) * n - 0.5, f = frac(p); p = (floor(p) + 0.5) / n;
+    float4 h; const float2 to = float2(65280, 255) * (16.0 / 65535), s = float2(1.0 / n, 0);
+    h.x = dot(tex2Dlod(map, float4(p, 0, 0)).rg, to); h.y = dot(tex2Dlod(map, float4(p + s.xy, 0, 0)).rg, to);
+    h.z = dot(tex2Dlod(map, float4(p + s.yx, 0, 0)).rg, to); h.w = dot(tex2Dlod(map, float4(p + s.xx, 0, 0)).rg, to);
+    half4 lit = step(h - 0.08, at.y); half open = lerp(lerp(lit.x, lit.y, f.x), lerp(lit.z, lit.w, f.x), f.y);
+    return all(abs(p - 0.5) < 0.498) ? open : 1;
+}
+// Is this place in the light of the moon or the sun?
 half Moonlight(float3 at)
 {
-    float2 p = ((at.xz - MOON.xz * (at.y / MOON.y)) / 128 + 0.5) * 2048 - 0.5, f = frac(p); p = (floor(p) + 0.5) / 2048;
-    float4 h; const float2 to = float2(65280, 255) * (16.0 / 65535), s = float2(1.0 / 2048, 0);
-    h.x = dot(tex2Dlod(_MoonMap, float4(p, 0, 0)).rg, to); h.y = dot(tex2Dlod(_MoonMap, float4(p + s.xy, 0, 0)).rg, to);
-    h.z = dot(tex2Dlod(_MoonMap, float4(p + s.yx, 0, 0)).rg, to); h.w = dot(tex2Dlod(_MoonMap, float4(p + s.xx, 0, 0)).rg, to);
-    half4 lit = step(h - 0.08, at.y); half open = lerp(lerp(lit.x, lit.y, f.x), lerp(lit.z, lit.w, f.x), f.y);
-    return _Night > 0.5 && all(abs(p - 0.5) < 0.498) ? open : 1;
+    if (_Night < 0.5) return 1;
+    half a = Open(_LightMapA, _WayA, at);
+    UNITY_BRANCH if (_LightMix > 0.002) a = lerp(a, Open(_LightMapB, _WayB, at), _LightMix);
+    return a;
 }
 
 // x: lamp light on the ground here. y: how much sky the ground sees here
 half2 Ground(float2 at) { half2 g = tex2D(_GroundMap, at / 128 + 0.5).rg; return half2(g.x * g.x * 4, g.y); }
 
 // How much of the night hides a point. Mist lies near the ground.
-half FogAmount(float3 away) { return 1 - exp(-length(away) * 0.017); }
+half FogAmount(float3 away) { return 1 - exp(-length(away) * _Fog.x); }
+half3 Mist(float3 dir) { return lerp(lerp(GammaToLinearSpace(MIST) * (0.55 + 0.45 * _LampPower) * (1 + 4.6 * _Night), Haze(dir) * 1.6, 0.35 * _Night), Haze(dir) * 1.08, _Day); }
 half3 Fog(half3 c, float3 away)
 {
     float d = length(away), y = max(0, away.y + _WorldSpaceCameraPos.y);
-    half mist = (1 - exp(-max(0, d - 3) * 0.040)) * exp(-y * 1.0) * 0.70;
-    half3 haze = Haze(away / max(d, 0.001));
-    c = lerp(c, lerp(GammaToLinearSpace(MIST) * (0.55 + 0.45 * _LampPower), haze * 1.6, 0.35 * _Night), mist);
-    return lerp(c, haze, 1 - exp(-d * 0.017));
+    half mist = (1 - exp(-max(0, d - 3) * 0.040)) * exp(-y * _Fog.z) * _Fog.y;
+    half3 dir = away / max(d, 0.001), haze = Haze(dir);
+    // it lies in patches that drift with the wind
+    half patch_ = tex2Dlod(_Clouds, float4((away.xz + _WorldSpaceCameraPos.xz) * 0.017 - _SkyTime * float2(0.0088, 0.0058), 0, 2)).r;
+    mist = min(0.96, mist * lerp(1, 0.35 + 1.25 * smoothstep(0.32, 0.72, patch_), _Night));
+    // the mist shows in front of the dark distance; on the loading screen the dark lies over it
+    half far_ = 1 - exp(-d * _Fog.x);
+    return lerp(lerp(c, haze, far_), lerp(Mist(dir), haze, far_ * (1 - 0.8 * _Night)), mist);
 }
 
 // Hides the steps between very dark colours.

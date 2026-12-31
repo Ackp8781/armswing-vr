@@ -24,7 +24,7 @@ Shader "Game/Monkey"
                 o.away = mul(unity_ObjectToWorld, v.at).xyz - _WorldSpaceCameraPos;
                 half3 n = UnityObjectToWorldNormal(v.normal);
                 half3 warm = GammaToLinearSpace(half3(1.0, 0.72, 0.45)) * 0.10 * _LampPower * saturate(dot(n, normalize(half3(-0.5, 0.7, -0.8))));
-                o.light = GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 * (1 + 2 * _Flash) + warm + _Glow; o.normal = n;
+                o.light = GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 * (1 + 2 * _Flash) + (_SkyLight.rgb - SKYLIGHT) * _Night * (0.75 + 0.25 * n.y) + warm + _Glow; o.normal = n;
                 return o;
             }
             half4 frag(Mid i) : SV_Target
@@ -32,7 +32,7 @@ Shader "Game/Monkey"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 half3 n = normalize(i.normal); float3 at = i.away + _WorldSpaceCameraPos;
                 // the moon, and the lamp that lights the ground here
-                half3 light = i.light + Extra(at, n) + MOONLIGHT * 0.85 * saturate(dot(n, MOON)) * Moonlight(at + n * 0.05) + LAMP * Ground(at.xz).x * (0.45 * _LampPower * _Night) * saturate(n.y * 0.65 + 0.35);
+                half3 light = i.light + Extra(at, n) + _Direct.rgb * 0.85 * saturate(dot(n, _LightDir.xyz)) * Moonlight(at + n * 0.05) + LAMP * Ground(at.xz).x * (0.45 * _LampPower * _Night) * saturate(n.y * 0.65 + 0.35);
                 return half4(Fog(tex2D(_MainTex, i.uv).rgb * _Color.rgb * light, i.away), 1);
             }
             ENDHLSL

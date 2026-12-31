@@ -37,7 +37,7 @@ Shader "Game/Map"
                 if (_Ground > 0.5 && _Ground < 1.5) { n = normalize(half3(n.x * 2.6, n.y, n.z * 2.6)); rise = lerp(0.50, 1.20, saturate(at.y * 5.5)); } // the bumps are low: their slopes and hollows are drawn stronger
                 half2 g = Ground(at.xz);
                 half on = saturate(n.y * 5 - 3) * max(saturate(_Ground), saturate(2 - at.y * 12)) * (max(abs(at.x), abs(at.z)) < 62), sky = lerp(i.light.x, g.y * g.y, on), lamp = lerp(i.light.z, g.x, on);
-                half3 light = SKYLIGHT * sky * (1 + 3 * _Flash) + MOONLIGHT * saturate(dot(n, MOON)) * Moonlight(at + n * 0.07) + LAMP * lamp * _LampPower + Extra(at, n);
+                half3 light = _SkyLight.rgb * sky * (1 + 3 * _Flash) + _Direct.rgb * saturate(dot(n, _LightDir.xyz)) * Moonlight(at + n * 0.07) + LAMP * lamp * _LampPower + Extra(at, n);
                 return half4(Grain(Fog(tex2D(_MainTex, i.uv).rgb * i.color * light * rise, i.away), i.pos.xy), 1);
             }
             ENDHLSL

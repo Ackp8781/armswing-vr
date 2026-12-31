@@ -8,11 +8,11 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 
 // Works out where the moon and the lamps cannot reach, once, on this computer. Run it again when the playground's model changes: LightBake.Run, with -quit.
-// It writes Textures/moonmap.png and groundmap.png. Night.hlsl says what is in them.
+// It writes Textures/moonmap.png, sunmap0.png and so on for the places of the sun in Sun.cs, and groundmap.png. Night.hlsl says what is in them.
 public static class LightBake
 {
     const float Size = 128, Top = 16;
-    static readonly Vector3 Moon = new Vector3(0.42f, 0.50f, 0.76f).normalized;
+    static readonly Vector3 Moon = Sun.Moon;
 
     public static void Run()
     {
@@ -27,7 +27,8 @@ public static class LightBake
             f.gameObject.AddComponent<MeshCollider>().sharedMesh = f.sharedMesh;
         }
         Physics.SyncTransforms();
-        MoonMap(2048); Debug.Log($"[game] moon map after {clock.Elapsed.TotalSeconds:F0} s");
+        HighMap("moonmap", Moon, 2048); Debug.Log($"[game] moon map after {clock.Elapsed.TotalSeconds:F0} s");
+        for (int i = 0; i < Sun.Baked.Length; i++) HighMap("sunmap" + i, Sun.Way(Sun.Baked[i]), 1024);
         GroundMap(1024); Debug.Log($"[game] ground map after {clock.Elapsed.TotalSeconds:F0} s");
     }
 
@@ -48,7 +49,7 @@ public static class LightBake
 
     static Vector2 Spot(int i, int n) => new Vector2((i % n + 0.5f) / n - 0.5f, (i / n + 0.5f) / n - 0.5f) * Size;
 
-    static void MoonMap(int n)
+    static void HighMap(string name, Vector3 Moon, int n)
     {
         float far = Top / Moon.y; var from = new Vector3[n * n]; var way = new Vector3[n * n]; var reach = new float[n * n];
         for (int i = 0; i < from.Length; i++) { var p = Spot(i, n); from[i] = new Vector3(p.x, 0, p.y) + Moon * far; way[i] = -Moon; reach[i] = far + 1; }
@@ -58,7 +59,7 @@ public static class LightBake
             float y = d[i] < 0 ? 0 : Mathf.Clamp(Top - d[i] * Moon.y, 0, Top - 0.01f); int h = Mathf.RoundToInt(y / Top * 65535); if (y > 0.1f) dark++;
             c[i] = new Color32((byte)(h >> 8), (byte)(h & 255), 0, 255);
         }
-        Save("moonmap", n, c); Debug.Log($"[game] in the moon's shadow: {dark * 100 / c.Length}% of the ground");
+        Save(name, n, c); Debug.Log($"[game] {name}, in the shadow: {dark * 100 / c.Length}% of the ground");
     }
 
     static void GroundMap(int n)

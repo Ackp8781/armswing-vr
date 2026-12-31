@@ -79,7 +79,7 @@ public class Game : MonoBehaviour
         if (there) buddy.Step(dt, t, loco.Head);
         menu.Step(loco, hands, handTurns, triggers, dt);
         playground.Step(dt, t, loco.Head);
-        monster.Step(dt, t, loco.Head, playground.LampOn ? Mood.LampPower(t) : 0);
+        monster.Step(dt, t, loco.Head, playground.LampOn ? Mood.LampPower(t) : 0, Sun.Day(Sun.Now));
         mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
         feel.Step(dt, t, loco.Head, online);
         if (!waiting)
@@ -87,7 +87,7 @@ public class Game : MonoBehaviour
             // the tape does not like the monsters
             float far = Vector3.Distance(loco.Head, G.U(monster.transform.position));
             if (burst.Busy && burst.Now > Burst.Tears && burst.Now < Burst.Gone) far = Mathf.Min(far, Vector3.Distance(loco.Head, G.U(burst.transform.position)));
-            camcorder.Step(dt, menu.Open, Sounds.Every(t, dt, 38, 33.1f), G.Smooth(9, 3, far));
+            camcorder.Step(dt, menu.Open, Sounds.Every(t, dt, 38, 33.1f) && Sun.Lamps(Sun.Now) > 0.5f, G.Smooth(9, 3, far));
         }
         Sounds.quiet = false; // the loading screen is not part of this
     }

@@ -108,6 +108,7 @@ public static class SceneMaker
         game.playground = Playground();
         game.mood = game.gameObject.AddComponent<Mood>();
         game.mood.glows = Glows();
+        game.mood.sunMaps = Sun.Baked.Select((_, i) => Picture("sunmap" + i)).ToArray();
         game.mood.moonMap = Picture("moonmap"); game.mood.groundMap = Picture("groundmap"); game.mood.clouds = Picture("clouds");
         game.monster = Monster();
         var fur = Paint("Game/Monkey", "monkey_body", "body");
@@ -204,6 +205,20 @@ public static class SceneMaker
         it.glass.transform.localPosition = new Vector3(0, 1.6f, Loading.Pane);
         foreach (var g in it.GetComponentsInChildren<Transform>(true)) g.gameObject.layer = Loading.Layer;
         EditorSceneManager.SaveScene(scene, LoadingPath);
+    }
+
+    // Ten standing pictures of fog. Where they are is worked out while they are drawn (FogBank.shader), from the two numbers that each one brings.
+    static Mesh FogMesh()
+    {
+        const int Many = 10; var at = new List<Vector3>(); var uv = new List<Vector2>(); var seed = new List<Vector2>(); var tris = new List<int>();
+        for (int k = 0; k < Many; k++)
+        {
+            float wide = 9 + k * 2.4f % 5, high = 3.2f + k * 1.7f % 2.4f; int c = at.Count; var s = new Vector2((k * 0.7548777f + 0.1f) % 1, (k * 0.5698403f + 0.3f) % 1); // spread evenly
+            foreach (var p in new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(1, 1), new Vector2(0, 1) }) { at.Add(new Vector3((p.x * 2 - 1) * wide, p.y * high - 0.2f, 0)); uv.Add(p); seed.Add(s); }
+            tris.AddRange(new[] { c, c + 2, c + 1, c, c + 3, c + 2 });
+        }
+        var mesh = new Mesh(); mesh.SetVertices(at); mesh.SetUVs(0, uv); mesh.SetUVs(1, seed); mesh.SetTriangles(tris, 0); mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 400);
+        return mesh;
     }
 
     // The old video camera that you see everything through. Drawn on top of all else; the game switches it on.
@@ -333,7 +348,7 @@ public static class SceneMaker
             var path = AssetDatabase.GUIDToAssetPath(id);
             var t = (TextureImporter)AssetImporter.GetAtPath(path);
             string name = System.IO.Path.GetFileNameWithoutExtension(path);
-            bool sign = name is "word" or "bar", map = name is "moonmap" or "groundmap", one = sign || map || name is "glow" or "moon" or "stain" or "glass" or "splash" or "body" or "icon" or "osd" || name.Contains("face") || name.Contains("monster") || name.StartsWith("menu_");
+            bool sign = name is "word" or "bar", high = name == "moonmap" || name.StartsWith("sunmap"), map = high || name == "groundmap", one = sign || map || name is "glow" or "moon" or "stain" or "glass" or "splash" or "body" or "icon" or "osd" || name.Contains("face") || name.Contains("monster") || name.StartsWith("menu_");
             t.alphaIsTransparency = name.StartsWith("menu_");
             // the splash picture is copied into the app as it is; Unity itself never shows it
             bool relief = path.EndsWith("relief.png") || map || name is "clouds" or "skyline" or "veins" or "stain"; // directions, not colours
@@ -348,7 +363,7 @@ public static class SceneMaker
                 t.wrapModeV = TextureWrapMode.Clamp; t.mipMapsPreserveCoverage = true; t.alphaTestReferenceValue = 0.5f;
                 t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 2048, format = TextureImporterFormat.ASTC_4x4 });
             }
-            if (name == "moonmap")
+            if (high)
             {
                 // heights in two halves: nothing may be mixed or squeezed
                 t.mipmapEnabled = false; t.filterMode = FilterMode.Point; t.textureCompression = TextureImporterCompression.Uncompressed;
@@ -451,6 +466,7 @@ public static class SceneMaker
         Show("Sky", Resources.GetBuiltinResource<Mesh>("Cube.fbx"), sky, root.transform, Vector3.zero).transform.localScale = Vector3.one * 300;
         Show("Tall grass", Save(TallGrassMesh(), "tall_grass"), Paint("Game/TallGrass", "tall_grass", "tallgrass"), root.transform, Vector3.zero);
         Show("Stars", Save(StarMesh(), "stars"), Paint("Game/Star", "stars", null), root.transform, Vector3.zero);
+        Show("Fog banks", Save(FogMesh(), "fog_banks"), Paint("Game/FogBank", "fog_banks", null), root.transform, Vector3.zero);
         var cone = Save(ConeMesh(), "lamp_beam"); var beam = Paint("Game/Beam", "lamp_beam", null);
         var lamp = Sprite("lamp_glow", "glow", Lamp, true, true); lamp.SetFloat("_Halo", 1);
         lamp.SetFloat("_Lamp", 1);

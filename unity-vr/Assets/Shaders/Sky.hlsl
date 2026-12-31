@@ -1,4 +1,3 @@
-sampler2D _Clouds; float _SkyTime;
 // How thick the clouds are in one direction, 0 to 1. They drift slowly over your head.
 half Cloud(float3 dir)
 {

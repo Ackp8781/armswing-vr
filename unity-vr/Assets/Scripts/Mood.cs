@@ -8,6 +8,7 @@ public class Mood : MonoBehaviour
     [Serializable] public struct Glow { public Vector3 at; public Color color; public float reach; } // in map coordinates
     public Glow[] glows;
     [NonSerialized] public Glow guest; [NonSerialized] public float guestPower; // one more glow that comes and goes, see Burst.cs
+    public Texture2D[] sunMaps;                    // where the sun shines, one for each place in Sun.Baked
     public Texture2D moonMap, groundMap, clouds;   // where the moon and the lamps shine, see Night.hlsl
 
     // Lamp power over one round of 38 seconds: time, power.
@@ -18,7 +19,10 @@ public class Mood : MonoBehaviour
     readonly Vector4[] places = new Vector4[3], colors = new Vector4[3];
     readonly float[] near = new float[3];
 
-    public static float LampPower(float t)
+    // How much power the lamps have now: none by day.
+    public static float LampPower(float t) => Steady(t) * Sun.Lamps(Sun.Now);
+
+    static float Steady(float t)
     {
         t = Mathf.Repeat(t, 38);
         for (int i = 1; i < Power.Length; i++)
@@ -35,7 +39,43 @@ public class Mood : MonoBehaviour
         Shader.SetGlobalFloat(PowerId, power); Shader.SetGlobalFloat(NightId, 0); Shader.SetGlobalFloat(FlashId, 0);
         Shader.SetGlobalVectorArray(PosId, Nowhere);
         Shader.SetGlobalVectorArray(ColorId, Nothing);
+        Midnight();
         Torch(head, look, new Vector3(1f, 0.90f, 0.72f) * (power * torch));
+    }
+
+    static readonly int DayId = Shader.PropertyToID("_Day"), MoonOnId = Shader.PropertyToID("_MoonOn"), LightDirId = Shader.PropertyToID("_LightDir"), DirectId = Shader.PropertyToID("_Direct"), SkyLightId = Shader.PropertyToID("_SkyLight"),
+        MapAId = Shader.PropertyToID("_LightMapA"), MapBId = Shader.PropertyToID("_LightMapB"), WayAId = Shader.PropertyToID("_WayA"), WayBId = Shader.PropertyToID("_WayB"), MixId = Shader.PropertyToID("_LightMix"),
+        LowId = Shader.PropertyToID("_HazeLow"), HighId = Shader.PropertyToID("_HazeHigh"), GlowId = Shader.PropertyToID("_SunGlow"), SunDirId = Shader.PropertyToID("_SunDir"), FogId = Shader.PropertyToID("_Fog"), RoundId = Shader.PropertyToID("_FogRound");
+    static readonly Vector4 Moonshine = new(0.50f, 0.78f, 1.25f, 1), Skyshine = new(0.085f, 0.140f, 0.235f, 1); // the same as in Night.hlsl
+
+    static Vector4 With(Vector3 v, float w) => new Vector4(v.x, v.y, v.z, w);
+
+    // The loading screen has neither day nor drifting fog.
+    static void Midnight()
+    {
+        Shader.SetGlobalFloat(DayId, 0); Shader.SetGlobalFloat(MoonOnId, 1); Shader.SetGlobalVector(LightDirId, With(Sun.Moon, 0.62f)); Shader.SetGlobalVector(DirectId, Moonshine); Shader.SetGlobalVector(SkyLightId, Skyshine);
+        Shader.SetGlobalVector(LowId, Vector4.zero); Shader.SetGlobalVector(HighId, Vector4.zero); Shader.SetGlobalVector(GlowId, Vector4.zero); Shader.SetGlobalVector(FogId, new Vector4(0.017f, 0.70f, 1, 0));
+    }
+
+    // Light, sky and fog at this time of the round, see Sun.cs.
+    void Hour(float s, Vector3 head)
+    {
+        var look = Sun.At(s); float u = Sun.Path(s), moon = Sun.MoonOn(s); bool sun = u > 0 && u < 1 && moon <= 0; var way = sun ? Sun.Way(u) : Sun.Moon;
+        Shader.SetGlobalFloat(DayId, Sun.Day(s)); Shader.SetGlobalFloat(MoonOnId, moon); Shader.SetGlobalVector(SkyLightId, look.sky);
+        Shader.SetGlobalVector(LowId, look.low); Shader.SetGlobalVector(HighId, look.high); Shader.SetGlobalVector(GlowId, look.glow); Shader.SetGlobalVector(SunDirId, Sun.Way(u));
+        Vector3 shine = sun ? Sun.Shine(u) : (Vector3)Moonshine * moon;
+        if (way.y < 0.12f) { way.y = 0.12f; way.Normalize(); } // shadows never get endlessly long
+        Shader.SetGlobalVector(DirectId, shine); Shader.SetGlobalVector(LightDirId, With(way, sun ? 0.5f * shine.x : 0.62f * moon));
+        if (sun)
+        {
+            int a = 0; while (a < Sun.Baked.Length - 2 && u > Sun.Baked[a + 1]) a++;
+            Shader.SetGlobalTexture(MapAId, sunMaps[a]); Shader.SetGlobalTexture(MapBId, sunMaps[a + 1]); Shader.SetGlobalVector(WayAId, With(Sun.Way(Sun.Baked[a]), sunMaps[a].width)); Shader.SetGlobalVector(WayBId, With(Sun.Way(Sun.Baked[a + 1]), sunMaps[a + 1].width));
+            Shader.SetGlobalFloat(MixId, Mathf.InverseLerp(Sun.Baked[a], Sun.Baked[a + 1], u));
+        }
+        else { Shader.SetGlobalTexture(MapAId, moonMap); Shader.SetGlobalTexture(MapBId, moonMap); Shader.SetGlobalVector(WayAId, With(Sun.Moon, moonMap.width)); Shader.SetGlobalVector(WayBId, With(Sun.Moon, moonMap.width)); Shader.SetGlobalFloat(MixId, 0); }
+        // the fog gets thicker and thinner by itself, over a minute or two
+        float swell = 1 + 0.22f * Mathf.Sin(s * Mathf.PI * 2 / 90) + 0.10f * Mathf.Sin(s * Mathf.PI * 2 / 40);
+        Shader.SetGlobalVector(FogId, new Vector4(look.fog.x * swell, look.fog.y, look.fog.z, 0)); Shader.SetGlobalVector(RoundId, G.U(head));
     }
 
     // Lightning far away, behind the clouds: two soft pulses every 47 seconds.
@@ -55,7 +95,8 @@ public class Mood : MonoBehaviour
 
     public void Step(float t, Vector3 head, Vector3 look)
     {
-        float power = LampPower(t);
+        float power = LampPower(t), s = Sun.Now, night = 1 - Sun.Day(s);
+        Hour(s, head);
         Shader.SetGlobalFloat(PowerId, power);
         Shader.SetGlobalFloat(NightId, 1); Shader.SetGlobalFloat(FlashId, Lightning(t)); Shader.SetGlobalFloat(TimeId, t);
         Shader.SetGlobalTexture("_MoonMap", moonMap); Shader.SetGlobalTexture("_GroundMap", groundMap); Shader.SetGlobalTexture("_Clouds", clouds);
@@ -72,10 +113,10 @@ public class Mood : MonoBehaviour
             Vector3 u = G.U(g.at);
             places[k] = new Vector4(u.x, u.y, u.z, 1 / g.reach);
             // breathes slowly, and grows when the lamps are out
-            colors[k] = (Vector4)g.color.linear * ((i < 0 ? guestPower : (0.8f + 0.25f * Mathf.Sin(t * 1.1f + i * 2)) * (1.9f - 0.9f * power)) * 1.5f * G.Smooth(45, 28, d));
+            colors[k] = (Vector4)g.color.linear * ((i < 0 ? guestPower : (0.8f + 0.25f * Mathf.Sin(t * 1.1f + i * 2)) * (1.9f - 0.9f * power) * (0.25f + 0.75f * night)) * 1.5f * G.Smooth(45, 28, d));
         }
         Shader.SetGlobalVectorArray(PosId, places);
         Shader.SetGlobalVectorArray(ColorId, colors);
-        Torch(head, look, new Vector3(0.36f, 0.37f, 0.36f) * (0.94f + 0.06f * Mathf.Sin(t * 2.3f) * Mathf.Sin(t * 3.7f)));
+        Torch(head, look, new Vector3(0.36f, 0.37f, 0.36f) * (0.1f + 0.9f * night) * (0.94f + 0.06f * Mathf.Sin(t * 2.3f) * Mathf.Sin(t * 3.7f)));
     }
 }

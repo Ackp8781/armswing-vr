@@ -14,6 +14,6 @@ half3 Shine(half3 n, half3 view, float3 away, half moon, half3 lamp, half wet)
     }
     half edge = 1 - saturate(dot(n, view)); edge *= edge; edge *= edge;
     half cone = smoothstep(0.80, 0.965, dot(-view, _TorchDir.xyz));
-    float sun = pow(saturate(dot(n, normalize(view + MOON))), 70), over = pow(saturate(dot(n, normalize(view + half3(0, 1, 0)))), 40), back = pow(saturate(dot(n, view)), 50);
-    return wet * (sum + MOONLIGHT * (0.5 * sun * moon) + lamp * (0.4 * over) + SKYLIGHT * (0.35 * edge * (n.y * 0.5 + 0.5)) + _TorchColor.rgb * (0.9 * cone * back / (1 + 0.075 * dot(away, away))));
+    float sun = pow(saturate(dot(n, normalize(view + _LightDir.xyz))), 70), over = pow(saturate(dot(n, normalize(view + half3(0, 1, 0)))), 40), back = pow(saturate(dot(n, view)), 50);
+    return wet * (sum + _Direct.rgb * (0.5 * sun * moon) + lamp * (0.4 * over) + _SkyLight.rgb * (0.35 * edge * (n.y * 0.5 + 0.5)) + _TorchColor.rgb * (0.9 * cone * back / (1 + 0.075 * dot(away, away))));
 }

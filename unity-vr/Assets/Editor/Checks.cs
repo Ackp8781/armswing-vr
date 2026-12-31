@@ -311,6 +311,33 @@ public static class Checks
         Say("monster done");
     }
 
+    // The same places at every hour of the round.
+    public static void MakeHours() { SceneMaker.Make(); Hours(); }
+    public static void Hours()
+    {
+        EditorSceneManager.OpenScene(SceneMaker.ScenePath); var game = UnityEngine.Object.FindAnyObjectByType<Game>(); string dir = Environment.GetEnvironmentVariable("SHOT_DIR") ?? "Build"; Directory.CreateDirectory(dir); game.updateLabel.text = "";
+        var buddy = new Buddy(game.buddyApe); for (int i = 0; i < 90; i++) buddy.Step(Dt, 4, V(0, 1.6, 0)); game.playerApe.gameObject.SetActive(false); for (int i = 0; i < 90; i++) game.monster.Step(Dt, 4 + i * Dt, V(0, 1.6, 0), 1);
+        var cam = game.cam; cam.fieldOfView = 80; var line = new System.Text.StringBuilder(); float worst = 0, before = -1;
+        var hours = Environment.GetEnvironmentVariable("HOURS")?.Split(' ').Select(int.Parse).ToArray(); // only these, to look at something quickly
+        foreach (int s in hours ?? new[] { 0, 185, 205, 220, 250, 300, 362, 430, 470, 495, 512, 530, 570 })
+        {
+            Sun.Fixed = s; game.playground.Step(0, 4, V(0, 1.6, 0));
+            foreach (var (name, v) in new (string, double[])[] { ("start", new[] { 0, .8, 1, 0, 1.8, -10 }), ("gate", new[] { 3, 1.0, 30, 0, 3.4, 57 }), ("beast", new[] { -7, 1.2, -9, -11.8, 1.5, -14.2 }), ("west", new[] { 10, 1.2, 5, -10, 4, -8 + 25 }) })
+            {
+                Vector3 at = G.U(V(v[0], v[1], v[2])), to = G.U(V(v[3], v[4], v[5])); cam.transform.SetPositionAndRotation(at, Quaternion.LookRotation(to - at)); Light(game, 4, at, to - at); Shoot(cam, $"{dir}/h{s:000}_{name}.png", 720, 540);
+            }
+        }
+        // no jump of the light anywhere: brightness of one place, every half second of the whole round
+        Vector3 eye = G.U(V(0, 1.2, 6)); cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(G.U(V(-3, 1.8, -10)) - eye)); float where = 0;
+        for (float s = 0; s < Sun.Round; s += 0.5f)
+        {
+            Sun.Fixed = s; Light(game, 4, eye, cam.transform.forward); float sum = 0; var c = Pixels(cam, 48, 36); foreach (var x in c) sum += x.g; sum /= c.Length;
+            if (before >= 0 && Mathf.Abs(sum - before) > worst) { worst = Mathf.Abs(sum - before); where = s; }
+            before = sum; if (s % 60 == 0) line.Append($" {s:F0}:{sum * 255:F0}");
+        }
+        Sun.Fixed = null; Say($"brightness over the round, of 255:{line}; biggest step in half a second {worst * 255:F1} at {where:F0} s");
+    }
+
     // Only the pictures of the playground, after building it again.
     public static void PicturesOnly() { SceneMaker.Make(); Pictures(); }
 

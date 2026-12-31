@@ -1,9 +1,13 @@
 {
-  "code": 36,
-  "name": "1.17.0",
+  "code": 37,
+  "name": "1.18.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "You see everything through an old video camera: red REC dot, running time, date, battery, lines, grain and tape glitches. The picture gets worse near the monster",
+  "notes": "Fog and a day to night cycle: 12 minutes from night to day and back, the same for everybody. Fog lies on the ground and drifts through the playground. A bell tolls at nightfall, the lamps switch themselves on, and crows call by day",
   "history": [
+    {
+      "name": "1.18.0",
+      "notes": "Fog and a day to night cycle: 12 minutes from night to day and back, the same for everybody. Fog lies on the ground and drifts through the playground. A bell tolls at nightfall, the lamps switch themselves on, and crows call by day"
+    },
     {
       "name": "1.17.0",
       "notes": "You see everything through an old video camera: red REC dot, running time, date, battery, lines, grain and tape glitches. The picture gets worse near the monster"
@@ -79,10 +83,6 @@
     {
       "name": "1.4.11",
       "notes": "Fixed the floating concrete pipe, and added support beams under the fort bridge"
-    },
-    {
-      "name": "1.4.10",
-      "notes": "New horror faces: flat painted faces in the monkey's style, with stretched eyes and far too wide smiles"
     }
   ]
 }

@@ -39,8 +39,8 @@ Shader "Game/Monster"
                 half4 v = tex2D(_Veins, i.uv * 3.1); half red = saturate((_Blood * 1.15 - v.g * 0.75 - v.b * 0.35) * 3.5); paint = lerp(paint, half4(Red(v.a) * (0.45 + 3 * dot(paint.rgb, half3(0.4, 0.4, 0.2))), 1), red * 0.92);
                 #endif
                 float3 at = i.away + _WorldSpaceCameraPos, to = _Over.xyz - at; float d2 = dot(to, to); half3 dir = to * rsqrt(d2);
-                half3 light = (GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * (0.10 + 0.05 * n.y)
-                    + GammaToLinearSpace(half3(0.62, 0.75, 1.0)) * 0.34 * saturate(dot(n, normalize(half3(0.42, 0.50, 0.76)))) * Moonlight(at + n * 0.05)) * _Sky + Extra(at, n);
+                half3 light = (GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * (0.10 + 0.05 * n.y) + (_SkyLight.rgb - SKYLIGHT) * _Night * (0.55 + 0.25 * n.y)
+                    + lerp(GammaToLinearSpace(half3(0.62, 0.75, 1.0)) * 0.34 * _MoonOn, _Direct.rgb * 0.8, _Day) * saturate(dot(n, _LightDir.xyz)) * Moonlight(at + n * 0.05)) * _Sky + Extra(at, n);
                 half3 lamp = LAMP * (_Over.w * 17 / (1 + d2)); light += lamp * saturate(dot(n, dir));
                 // shine: your torch sits at your eyes, so it shines straight back
                 half cone = smoothstep(0.80, 0.965, dot(-view, _TorchDir.xyz));

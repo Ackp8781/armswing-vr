@@ -1,4 +1,4 @@
-// The shadow that a monkey throws on the ground in the moonlight: its own shape, pressed flat along the light.
+// The shadow that a monkey throws on the ground in the moonlight: its own shape, pressed flat along the light. By day the sun does the same.
 Shader "Game/Shadow"
 {
     SubShader
@@ -21,17 +21,17 @@ Shader "Game/Shadow"
             Mid vert(Input v)
             {
                 Mid o; UNITY_SETUP_INSTANCE_ID(v); UNITY_INITIALIZE_OUTPUT(Mid, o); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-                float3 at = mul(unity_ObjectToWorld, v.at).xyz; o.high = max(0, at.y); at -= MOON * (o.high / MOON.y);
-                // the moon map knows how high the ground is where this ray of light meets it
-                float ground = dot(tex2Dlod(_MoonMap, float4(at.xz / 128 + 0.5, 0, 0)).rg, float2(65280, 255) * (16.0 / 65535)); if (ground > 0.45) ground = 0;
-                at += MOON * (ground / MOON.y); at.y = ground + 0.035; o.high = max(0, o.high - ground); o.at = at;
+                float3 at = mul(unity_ObjectToWorld, v.at).xyz; o.high = max(0, at.y); at -= _LightDir.xyz * (o.high / _LightDir.y);
+                // the light map knows how high the ground is where this ray of light meets it
+                float ground = dot(tex2Dlod(_LightMapA, float4(at.xz / 128 + 0.5, 0, 0)).rg, float2(65280, 255) * (16.0 / 65535)); if (ground > 0.45) ground = 0;
+                at += _LightDir.xyz * (ground / _LightDir.y); at.y = ground + 0.035; o.high = max(0, o.high - ground); o.at = at;
                 o.pos = mul(UNITY_MATRIX_VP, float4(at, 1)); return o;
             }
             half4 frag(Mid i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 half lamp = Ground(i.at.xz).x * _LampPower; // lamp light fills it
-                return half4(0, 0, 0, 0.62 * Moonlight(i.at) * _Night * saturate(1 - i.high / 5) * (1 - FogAmount(i.at - _WorldSpaceCameraPos)) / (1 + lamp * 1.5));
+                return half4(0, 0, 0, _LightDir.w * Moonlight(i.at) * _Night * saturate(1 - i.high / 5) * (1 - FogAmount(i.at - _WorldSpaceCameraPos)) / (1 + lamp * 1.5));
             }
             ENDHLSL
         }

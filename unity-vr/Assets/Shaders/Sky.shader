@@ -29,15 +29,18 @@ Shader "Game/Sky"
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float3 dir = normalize(i.dir); half3 haze = Haze(dir), c = haze; float m = saturate(dot(dir, MOON)); half thick = Cloud(dir); // m needs all its digits for the high powers
-                half ring = pow(m, 700) * 0.50 + pow(m, 90) * 0.085 + pow(m, 14) * 0.032 + pow(m, 4) * 0.010;     // light round the moon
+                half ring = pow(m, 700) * 0.50 + pow(m, 90) * 0.085 + pow(m, 14) * 0.032 + pow(m, 4) * 0.010; ring *= _MoonOn;     // light round the moon
                 float3 side = normalize(cross(float3(0, 1, 0), MOON)), top = cross(MOON, side); float2 at = float2(dot(dir, side), dot(dir, top)) / 0.150;
                 half4 moon = tex2Dlod(_Moon, float4(at + 0.5, 0, 0)) * (all(abs(at) < 0.5) && m > 0.5);
-                c = lerp(c + half3(0.55, 0.72, 1.0) * ring * 0.55, moon.rgb * half3(1.0, 0.97, 0.92) * 0.95, moon.a);
+                c = lerp(c + half3(0.55, 0.72, 1.0) * ring * 0.55, moon.rgb * half3(1.0, 0.97, 0.92) * 0.95, moon.a * _MoonOn);
+                // the sun is a pale disc behind the mist
+                float s = saturate(dot(dir, _SunDir.xyz)); half disc = smoothstep(0.99965, 0.99978, s); half3 sun = _SunGlow.rgb * (pow(s, 900) * 2.5 + pow(s, 60) * 0.7);
+                c += sun + _SunGlow.rgb * disc * 5;
                 // thin edges catch the moon, the thick middle stays dark
-                half3 cloud = haze * 1.15 + half3(0.0035, 0.0050, 0.0080) + half3(0.62, 0.78, 1.0) * ring * (1.35 - thick) + half3(0.0130, 0.0185, 0.0280) * (1 - thick) + _Flash * half3(0.10, 0.12, 0.17) * (0.3 + thick) * saturate(dir.x * 0.6 - dir.z * 0.6 + 0.4);
+                half3 cloud = haze * 1.15 + half3(0.0035, 0.0050, 0.0080) + half3(0.62, 0.78, 1.0) * ring * (1.35 - thick) + half3(0.0130, 0.0185, 0.0280) * (1 - thick) * (1 - _Day) + (sun + _SunGlow.rgb * disc * 2.5) * (1.2 - thick) - haze * _Day * (0.42 * thick) + _Flash * half3(0.10, 0.12, 0.17) * (0.3 + thick) * saturate(dir.x * 0.6 - dir.z * 0.6 + 0.4);
                 c = lerp(c, cloud, thick * (0.94 - 0.40 * pow(m, 260)));
                 half solid = tex2Dlod(_Skyline, float4(atan2(dir.x, dir.z) / 6.2831853 + 0.5, asin(dir.y) / 0.3927, 0, 0)).r * step(abs(dir.y - 0.19), 0.191);
-                c = lerp(c, haze * lerp(0.36, 0.85, saturate(-dir.y * 14)), max(solid, step(dir.y, 0)));
+                c = lerp(c, haze * lerp(lerp(0.36, 1, saturate(_Fog.x * 14)), 1, saturate(-dir.y * 14)), max(solid, step(dir.y, 0)));
                 return half4(Grain(c, i.pos.xy), 1);
             }
             ENDHLSL

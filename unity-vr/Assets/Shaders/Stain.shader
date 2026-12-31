@@ -33,7 +33,7 @@ Shader "Game/Stain"
                 half deep = smoothstep(0.45, 1, tex2Dbias(_MainTex, float4(i.uv, 0, 4)).a) * 0.6 + smoothstep(0.6, 1, tex2Dbias(_MainTex, float4(i.uv, 0, 6)).a) * 0.4; // thick blood is darker
                 half3 n = normalize(i.normal + lean.x * _Across.xyz + lean.y * _Along.xyz), view = -normalize(i.away); float3 at = i.away + _WorldSpaceCameraPos;
                 half moon = Moonlight(at); half2 g = Ground(at.xz); half3 lamp = LAMP * g.x * (_LampPower * _Night);
-                half3 light = GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 * (1 + 2 * _Flash) + Extra(at, n) + MOONLIGHT * 0.85 * saturate(dot(n, MOON)) * moon + lamp * 0.6;
+                half3 light = GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 * (1 + 2 * _Flash) + (_SkyLight.rgb - SKYLIGHT) * _Night + Extra(at, n) + _Direct.rgb * 0.85 * saturate(dot(n, _LightDir.xyz)) * moon + lamp * 0.6;
                 return half4(Fog(Red((0.95 - 0.80 * deep) * (1 - 0.7 * _Dry)) * light + Shine(n, view, i.away, moon, lamp * 0.6, 1 - 0.85 * _Dry), i.away), there * 0.96 * _Fade);
             }
             ENDHLSL

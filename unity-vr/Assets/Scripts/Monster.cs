@@ -2,6 +2,7 @@ using UnityEngine;
 
 // The thing under the dying lamp. It never leaves its place. It breathes, its jaw dangles and its head jerks after you.
 // It only turns round while its lamp is out, so each time the light comes back it faces you. Come close and it bends down to you.
+// By day its lamp is off, and it stands still and only looks.
 // Nothing is sent to other players: everybody sees it look at them.
 public class Monster : MonoBehaviour
 {
@@ -38,13 +39,13 @@ public class Monster : MonoBehaviour
     static float Drift(float t, float line) => Mathf.Clamp(Mathf.PerlinNoise(t, line * 7.31f) * 2 - 1, -1, 1);
 
     // light: how bright its lamp is now, 0 to 1.
-    public void Step(float dt, float t, Vector3 player, float light)
+    public void Step(float dt, float t, Vector3 player, float light, float day = 0)
     {
         if (!begun) { begun = true; block = new MaterialPropertyBlock(); jawRest = jaw.localPosition; chestRest = chest.localPosition; }
         Vector3 to = player - G.U(head.position);
         float flat = new Vector2(to.x, to.z).magnitude, way = Mathf.Atan2(to.x, to.z);
         var s = strings;
-        if (light < 0.05f && s == null) yaw = G.LerpAngle(yaw, way, Mathf.Min(1, dt * 9));
+        if (light < 0.05f && day < 0.5f && s == null) yaw = G.LerpAngle(yaw, way, Mathf.Min(1, dt * 9));
         G.Place(transform, G.U(transform.position), G.Turn(G.Up, yaw));
         Vector3 feet = player - G.U(transform.position);
         float away = new Vector2(feet.x, feet.z).magnitude;
@@ -60,7 +61,7 @@ public class Monster : MonoBehaviour
             tilt = Drift(t * 0.9f, 2) * 0.75f; tilt = Mathf.Abs(tilt) > 0.25f ? tilt : 0;
         }
         if (s != null && s.still) tilt = 0;
-        if (s == null) Voice(dt, away, light);
+        if (s == null) Voice(dt, away, Mathf.Max(light, day));
         float nod = s != null ? s.nod : 0, gape = s != null ? s.gape : 0;
         Vector2 before = look;
         look = Vector2.Lerp(look, aim, 1 - Mathf.Exp(-dt * 14));

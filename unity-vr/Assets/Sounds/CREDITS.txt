@@ -2,7 +2,7 @@ Every sound in the game is a recording from opengameart.org that its author gave
 They were cut and levelled by model-src/sounds/prepare.py.
 
 rubberduck - https://opengameart.org/content/100-cc0-sfx
-    bell_01.ogg, noise_01.ogg, noise_02.ogg, other_01.ogg, slam_02.ogg
+    bell_01.ogg, gong_01.ogg, noise_01.ogg, noise_02.ogg, other_01.ogg, slam_02.ogg
 mikeask - https://opengameart.org/content/some-animal-noise
     some_animal_noise.wav
 rubberduck - https://opengameart.org/content/100-cc0-sfx-2
@@ -19,6 +19,10 @@ rubberduck - https://opengameart.org/content/80-cc0-creture-sfx-2
     roar_05.ogg, roar_06.ogg, slime_01.ogg, slime_02.ogg, slime_04.ogg, slime_08.ogg, stomp_01.ogg
 Wolfgang_ - https://opengameart.org/content/crickets-ambient-noise-loopable
     crickets_1.mp3
+fvcalderan - https://opengameart.org/content/crow
+    crow_0.ogg
+IgnasD - https://opengameart.org/content/crows-singing
+    Crows.ogg
 Zane Little Music - https://opengameart.org/content/deep-bone-crackbreak-sfx
     Deep_Break_1.wav, Deep_Break_10.wav, Deep_Break_2.wav, Deep_Break_7.wav, Deep_Break_9.wav
 qubodup - https://opengameart.org/content/4-atmospheric-ghostly-loops

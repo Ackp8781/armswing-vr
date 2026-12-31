@@ -34,7 +34,7 @@ Shader "Game/Torn"
                 o.away = mul(unity_ObjectToWorld, v.at).xyz - _WorldSpaceCameraPos;
                 half3 n = UnityObjectToWorldNormal(v.normal);
                 half3 warm = GammaToLinearSpace(half3(1.0, 0.72, 0.45)) * 0.10 * _LampPower * saturate(dot(n, normalize(half3(-0.5, 0.7, -0.8))));
-                o.light = GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 * (1 + 2 * _Flash) + warm; o.normal = half4(n, saturate(out_ * 60));
+                o.light = GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 * (1 + 2 * _Flash) + (_SkyLight.rgb - SKYLIGHT) * _Night * (0.75 + 0.25 * n.y) + warm; o.normal = half4(n, saturate(out_ * 60));
                 return o;
             }
             half4 frag(Mid i) : SV_Target
@@ -56,7 +56,7 @@ Shader "Game/Torn"
                 #endif
                 wet *= much; c = lerp(c, Red(v.g), wet);
                 half moon = Moonlight(at + n * 0.05); half3 lamp = LAMP * Ground(at.xz).x * (0.45 * _LampPower * _Night);
-                half3 light = i.light + Extra(at, n) + MOONLIGHT * 0.85 * saturate(dot(n, MOON)) * moon + lamp * saturate(n.y * 0.65 + 0.35);
+                half3 light = i.light + Extra(at, n) + _Direct.rgb * 0.85 * saturate(dot(n, _LightDir.xyz)) * moon + lamp * saturate(n.y * 0.65 + 0.35);
                 half3 rough = normalize(n + (half3(v.g, v.a, v.b) - 0.5) * 0.8);
                 return half4(Fog(c * (light + glow) + Shine(rough, view, i.away, moon, lamp, 0.45) * wet * wet, i.away), 1);
             }

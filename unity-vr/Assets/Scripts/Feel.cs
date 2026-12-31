@@ -7,7 +7,7 @@ public class Feel
     readonly Vector3[] lamps;                              // in map coordinates
     readonly float[] rest = { 9, 9 };                      // seconds since each hand last made a sound
     float wind, slid;
-    int asks = -1;
+    int asks = -1; float hour = -1; bool crowing;
 
     public Feel(Locomotion loco, Vector3[] lamps)
     {
@@ -37,17 +37,19 @@ public class Feel
         if (loco.Sliding && speed > 0.8f && (slid += dt) > 0.05f) { slid = 0; Buzz.Both(Mathf.Min(0.3f, 0.04f * speed), 0.06f); }
 
         // the night. The crickets fall silent when the lamps go out
-        float power = Mood.LampPower(t), dark = 1 - G.Smooth(0, 0.6f, power);
+        float s = Sun.Now, day = Sun.Day(s), on = Sun.Lamps(s), power = Mood.LampPower(t), dark = (1 - G.Smooth(0, 0.6f, power)) * (1 - day) * on;
+        Hours(s, day, head, t, dt);
         Sounds.Hold("wind", "wind", null, 0.20f + 0.08f * Mathf.Sin(t * 0.23f) + 0.12f * dark);
-        Sounds.Hold("crickets", "crickets", null, 0.07f * (1 - dark));
-        Sounds.Hold("ghost", "ghost", null, 0.05f + 0.13f * dark);
+        Sounds.Hold("crickets", "crickets", null, 0.07f * (1 - dark) * (1 - day));
+        Sounds.Hold("ghost", "ghost", null, (0.05f + 0.13f * dark) * (1 - 0.6f * day));
         Vector3 lamp = lamps[0];
         foreach (var l in lamps) if ((l - head).sqrMagnitude < (lamp - head).sqrMagnitude) lamp = l;
         // the moments of Mood.Power
-        if (Sounds.Every(t, dt, 38, 31.1f) || Sounds.Every(t, dt, 38, 32.1f)) Sounds.Play("lampoff", lamp, 0.5f, 1.2f, 4);
-        if (Sounds.Every(t, dt, 38, 33.1f)) { Sounds.Play("lampoff", lamp, 1, 0.7f, 8); Buzz.Both(0.35f, 0.08f); }
-        if (Sounds.Every(t, dt, 38, 34.2f)) Sounds.Play("moan", Around(head, 26, t), 0.8f, 1, 9);
-        if (Sounds.Every(t, dt, 38, 36.2f) || Sounds.Every(t, dt, 38, 37.4f)) Sounds.Play("lampon", lamp, 0.8f, 0.9f, 8);
+        bool lit = on > 0.5f; // they only fail while they burn
+        if (lit && Sounds.Every(t, dt, 38, 31.1f) || lit && Sounds.Every(t, dt, 38, 32.1f)) Sounds.Play("lampoff", lamp, 0.5f, 1.2f, 4);
+        if (lit && Sounds.Every(t, dt, 38, 33.1f)) { Sounds.Play("lampoff", lamp, 1, 0.7f, 8); Buzz.Both(0.35f, 0.08f); }
+        if (lit && Sounds.Every(t, dt, 38, 34.2f)) Sounds.Play("moan", Around(head, 26, t), 0.8f, 1, 9);
+        if (lit && Sounds.Every(t, dt, 38, 36.2f) || lit && Sounds.Every(t, dt, 38, 37.4f)) Sounds.Play("lampon", lamp, 0.8f, 0.9f, 8);
         Sounds.Hold("lamp", "hum", lamp, 0.10f * power, 0.8f, 1.2f);
         // the lightning is far away, so its thunder comes later
         if (Sounds.Every(t, dt, 47, 24.4f)) { Sounds.Play("thunder", null, 0.5f, 0.85f); Buzz.Both(0.10f, 0.7f); }
@@ -58,6 +60,20 @@ public class Feel
         foreach (var f in online.friends) if (f.bond == Online.Bond.AsksYou) now++;
         if (now > asks && asks >= 0) { Sounds.Play("request", null, 0.4f, 0.8f); Buzz.Both(0.4f, 0.12f); }
         if (online.friendsReady) asks = now;
+    }
+
+    // The church bell tolls when night falls and when it ends, the lamps click on and off, and by day there are crows.
+    void Hours(float s, float day, Vector3 head, float t, float dt)
+    {
+        bool Passed(float at) => hour >= 0 && hour < at && s >= at && s - hour < 5;
+        Vector3 church = new Vector3(head.x, 6, head.z) + new Vector3(0.65f, 0, -0.76f) * 40;
+        for (int i = 0; i < 6; i++) if (Passed(Sun.LampsStart - 20 + i * 3.4f)) { Sounds.Play("bell", church, 0.9f, 0.5f, 16); Buzz.Both(0.16f, 0.25f); }
+        for (int i = 0; i < 3; i++) if (Passed(186 + i * 4)) { Sounds.Play("bell", church, 0.7f, 0.56f, 14); Buzz.Both(0.10f, 0.25f); }
+        if (Passed(Sun.LampsStart)) { Sounds.Play("lampon", null, 0.7f, 0.7f); Buzz.Both(0.35f, 0.08f); }
+        if (Passed(Sun.LampsStart + 0.8f)) Sounds.Play("lampon", null, 0.5f, 0.9f);
+        if (Passed(Sun.LampsOff)) { Sounds.Play("lampoff", null, 0.6f, 0.7f); Buzz.Both(0.2f, 0.06f); }
+        hour = s;
+        if (day > 0.3f && Sounds.Every(t, dt, 17, 5)) { crowing = !crowing; if (crowing) Sounds.Play("crow", Around(head, 24, t) + Vector3.up * 6, 0.6f, 0.9f, 7); }
     }
 
     static Vector3 Around(Vector3 head, float far, float t) => new Vector3(head.x, 2, head.z) + G.Turn(G.Up, t * 2.4f) * G.Forward * far;

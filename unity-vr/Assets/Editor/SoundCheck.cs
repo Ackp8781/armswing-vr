@@ -78,6 +78,10 @@ public static class SoundCheck
         var feel = new Feel(new Locomotion(), game.burst.lamps); var online = new Online(); Clear();
         for (now = 0; now < 94; now += Dt) { feel.Step(Dt, now, V(0, 1, 0), online); game.playground.Step(Dt, now, V(0, 1, 0)); }
         Tell("94 s of night at the start");
+        // one whole round of day and night, a few steps a second
+        foreach (var (what, from, to) in new[] { ("night until dawn", 100, 185), ("dawn", 185, 240), ("day", 240, 470), ("dusk", 470, 540) })
+        { for (Sun.Fixed = now = from; now < to; now += 0.05f) { Sun.Fixed = now; feel.Step(0.05f, now, V(0, 1, 0), online); } Tell(what); }
+        Sun.Fixed = null;
         for (now = 0; now < 30; now += Dt) game.playground.Step(Dt, now, G.U(game.playground.swings[0].position)); Tell("30 s at the swings");
     }
 

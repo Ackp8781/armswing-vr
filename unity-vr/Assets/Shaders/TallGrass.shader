@@ -16,7 +16,7 @@ Shader "Game/TallGrass"
             #pragma multi_compile _ UNITY_SINGLE_PASS_STEREO STEREO_INSTANCING_ON STEREO_MULTIVIEW_ON
             #include "UnityCG.cginc"
             #include "Night.hlsl"
-            sampler2D _MainTex; float _SkyTime;
+            sampler2D _MainTex;
             struct Input { float4 at : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Mid { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 away : TEXCOORD1; UNITY_VERTEX_OUTPUT_STEREO };
             Mid vert(Input v)
@@ -33,7 +33,7 @@ Shader "Game/TallGrass"
                 half4 c = tex2D(_MainTex, i.uv); half solid = saturate((c.a - 0.5) / max(fwidth(c.a), 0.05) + 0.5); clip(solid - 0.02);
                 float3 at = i.away + _WorldSpaceCameraPos; half up = i.uv.y;
                 // moonlight falls in from above; your torch and the glows reach the front row
-                half3 n = normalize(half3(-at.x, 25, -at.z)), light = SKYLIGHT * (0.7 + up) * (1 + 3 * _Flash) + MOONLIGHT * 0.75 * up + LAMP * 0.05 * _LampPower + Extra(at, n);
+                half3 n = normalize(half3(-at.x, 25, -at.z)), light = _SkyLight.rgb * (0.7 + up) * (1 + 3 * _Flash) + _Direct.rgb * 0.75 * up + LAMP * 0.05 * _LampPower + Extra(at, n);
                 return half4(Grain(Fog(c.rgb * light * 2.0, i.away), i.pos.xy), solid);
             }
             ENDHLSL
