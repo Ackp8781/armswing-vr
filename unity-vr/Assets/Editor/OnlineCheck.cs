@@ -147,6 +147,14 @@ public static class OnlineCheck
             far = 4; await Task.Delay(3000); await Hear("back at 4 m", true);
             a.talk.Mute(true); await Task.Delay(3000); await Hear("microphone muted", false, 4);
             a.talk.Mute(false); a.talk.Say(null); a.talk.Say(wav); await Task.Delay(2000); await Hear("unmuted", true);
+            // the mimic: hears the same recording as if the player had said it, and says it again with the microphone closed
+            a.talk.Say(null); var parrot = new Parrot(a.talk); int rate = 48000; var bytes = System.IO.File.ReadAllBytes(wav);
+            for (int i = 44; i + 1 < bytes.Length && i < 44 + rate * 2 * 40; i += 2) parrot.Hear(BitConverter.ToInt16(bytes, i) / 32768f, rate);
+            await Task.Delay(1500); a.talk.Possessed = true; await Hear("taken, the mimic is silent", false, 3);
+            float takes = parrot.Speak(); await Hear($"the mimic speaks for {takes:F1} s, one of {parrot.Count} phrases", true, 4); parrot.Stop(); await Task.Delay(2500); await Hear("and is silent again", false, 3);
+            a.talk.Mute(true); Say($"muted player: the mimic says nothing {parrot.Speak() == 0}"); a.talk.Mute(false); a.talk.Possessed = false;
+            // the copy of the microphone arrives (it is empty here, this computer's microphone stays closed)
+            typeof(Unity.Services.Vivox.VivoxService).GetProperty("Instance").SetValue(null, a.talk.Service); await Until(() => { parrot.Step(0.02f, true); return parrot.Hears; }, 8); Say($"microphone copy runs {parrot.Hears}, phrases after silence {parrot.Count}"); if (!parrot.Hears) code = 2; parrot.Forget();
             await b.Leave(); bool gone = await Until(() => !a.talk.Hears(b.net.myPlayerId), 10); Say($"left: voice gone {gone}"); if (!gone) code = 2;
             await a.Leave(); await Task.Delay(1500); await a.Create(true); await Until(() => a.talk.Ready, 20); Say($"public server: voice ready {a.talk.Ready}, microphone starts muted {a.talk.Muted}"); if (!a.talk.Ready || !a.talk.Muted) code = 2;
         }

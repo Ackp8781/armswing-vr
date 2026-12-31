@@ -29,6 +29,10 @@ public class Game : MonoBehaviour
     public readonly Locomotion loco = new Locomotion();
     public readonly Online online = new Online();
     Others others;
+    public Burst burst;
+    public Grasp grasp;
+    public Mimic mimic;
+    bool told;
     public Feel feel;
     readonly bool[] triggers = new bool[2];
     bool menuWasDown;
@@ -46,8 +50,9 @@ public class Game : MonoBehaviour
     {
         others = new Others(otherApe);
         feel = new Feel(loco, lamps);
+        mimic = new Mimic(online.net, online.talk, loco, playerApe, others, burst, grasp, System.Environment.TickCount);
         menu.Begin(online);
-        online.Joined += () => { loco.Teleport(StartSpot(online.net.MyNumber)); Sounds.Play("notice", null, 0.5f, 0.6f); Buzz.Both(0.4f, 0.2f); };
+        online.Joined += () => { mimic.Joined(); if (!told) { told = true; grasp.Tell("SOMETHING HERE COPIES PEOPLE", Parrot.Allowed ? "It can repeat what you say. Menu: MIMIC VOICE" : "", 9); } loco.Teleport(StartSpot(online.net.MyNumber)); Sounds.Play("notice", null, 0.5f, 0.6f); Buzz.Both(0.4f, 0.2f); };
         _ = online.SignIn();
         playerApe.TuckNeck();
         updateLabel.text = "";
@@ -66,15 +71,18 @@ public class Game : MonoBehaviour
         Headset(ref loco.headLocal, ref headTurn);
         if (!waiting) Buttons();
         for (int i = 0; i < 2; i++) if (waiting) hands[i] = null; else ReadHand(i);
-        loco.Step(Mathf.Min(dt, 0.05f), hands);
-        PoseAvatar(playerApe, loco, headTurn, hands, handTurns, dt);
+        mimic.Step(dt, t, headTurn, hands, handTurns, menu.Open, !waiting); // the body may listen to somebody else
+        if (mimic.Now != Mimic.State.Dead) loco.Step(Mathf.Min(dt, 0.05f), mimic.hands);
+        mimic.Moved(dt);
+        PoseAvatar(playerApe, loco, mimic.head, mimic.hands, mimic.turns, dt);
         PlaceCamera();
-        online.net.Step(dt, playerApe.Read(loco.turn * headTurn));
+        online.net.Step(dt, playerApe.Read(loco.turn * mimic.head));
         others.Step(online.net, loco.Head, online.talk);
         online.talk.Step(dt, loco.Head, loco.turn * headTurn);
         if (!waiting) settled += dt;
         if (settled > 2 && online.needsName && !menu.Open && !menu.later) menu.Toggle(loco, headTurn); // first time: choose a name
         menu.Step(loco, hands, handTurns, triggers, dt);
+        burst.Step(dt, t, loco.Head, loco.turn * headTurn * G.Forward);
         playground.Step(dt, t, loco.Head);
         mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
         feel.Step(dt, t, loco.Head, online);
@@ -123,7 +131,7 @@ public class Game : MonoBehaviour
     void PlaceCamera()
     {
         Headset(ref loco.headLocal, ref headTurn);
-        G.Place(cam.transform, loco.Head, loco.turn * headTurn);
+        G.Place(cam.transform, loco.Head + (mimic?.Lag ?? Vector3.zero), loco.turn * headTurn);
     }
 
     static bool Read<T>(InputDevice d, string control, out T value) where T : struct

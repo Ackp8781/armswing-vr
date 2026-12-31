@@ -57,13 +57,16 @@ public class Net : INetworkHandler
 {
     public const int MaxPlayers = 8;
     const float SendEvery = 0.05f, Fine = 500; // positions travel in steps of 2 mm
-    const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5;
+    const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5, Taken = 6, Changed = 7;
 
     public readonly Dictionary<byte, Peer> peers = new Dictionary<byte, Peer>();
     public bool Running { get; private set; }
     public bool Ready { get; private set; }     // the host is listening, or this client has its number
     public byte MyNumber { get; private set; }
     public string myName = "", myPlayerId = "";
+    public event Action TakenOver;              // the host says: a mimic has your body now
+    public event Action<byte, Vector3, float> Turned; // whose body became the monster, where on the ground, and which way it looks
+    public bool Hosting => host && Ready;
     public event Action Lost;                   // the connection to the host broke
 
     NetworkDriver driver;
@@ -72,6 +75,7 @@ public class Net : INetworkHandler
     NetworkConnection toHost;
     readonly List<(NetworkConnection link, byte number)> links = new List<(NetworkConnection, byte)>(); // host only; number 0 until it says hello
     float sendIn, clock;
+    readonly HashSet<byte> marked = new HashSet<byte>(); // host only: taken players, the only ones who may become the monster, once each
 
     // ---- called by the session when a server is created or joined
     public async Task StartAsync(NetworkConfiguration c)
@@ -119,7 +123,7 @@ public class Net : INetworkHandler
             driver.Dispose();
         }
         Running = Ready = host = false; MyNumber = 0; toHost = default;
-        links.Clear(); peers.Clear();
+        links.Clear(); peers.Clear(); marked.Clear();
     }
 
     // Call once per frame. mine: my own stance now.
@@ -152,6 +156,35 @@ public class Net : INetworkHandler
     }
 
     public float Clock => clock;
+
+    // Host only: gives a mimic the body of this player. Nobody else hears about it.
+    public void Take(byte number)
+    {
+        int i = links.FindIndex(l => l.number == number);
+        if (!Hosting || number == 0 || i < 0 || driver.BeginSend(sure, links[i].link, out var w) != 0) return;
+        w.WriteByte(Taken); w.WriteByte(number); driver.EndSend(w);
+        marked.Add(number);
+    }
+
+    // Tells everybody that the monster comes out of your body.
+    public void SendTurned(Vector3 at, float yaw)
+    {
+        if (!Ready) return;
+        if (host) { foreach (var l in links) if (l.number != 0) SendTurned(l.link, 0, at, yaw); }
+        else SendTurned(toHost, MyNumber, at, yaw);
+    }
+
+    void SendTurned(NetworkConnection to, byte number, Vector3 at, float yaw)
+    {
+        if (driver.BeginSend(sure, to, out var w) != 0) return;
+        w.WriteByte(Changed); w.WriteByte(number); Place(ref w, new Pose3(at, G.Turn(G.Up, yaw))); driver.EndSend(w);
+    }
+
+    static bool ReadTurned(ref DataStreamReader r, out Vector3 at, out float yaw)
+    {
+        var p = Place(ref r); at = p.p; Vector3 way = p.q * G.Back; yaw = Mathf.Atan2(way.x, way.z);
+        return !r.HasFailedReads;
+    }
 
     void SayHello()
     {
@@ -187,6 +220,13 @@ public class Net : INetworkHandler
                 peers[number].Add(clock, sent, s);
                 foreach (var l in links) if (l.number != 0 && l.number != number) SendMoved(l.link, number, sent, s);
             }
+            else if (kind == Changed && number != 0 && marked.Remove(number))
+            {
+                r.ReadByte();
+                if (!ReadTurned(ref r, out var at, out float yaw)) return;
+                foreach (var l in links) if (l.number != 0 && l.number != number) SendTurned(l.link, number, at, yaw);
+                Turned?.Invoke(number, at, yaw);
+            }
             return;
         }
         byte who = r.ReadByte();
@@ -198,6 +238,8 @@ public class Net : INetworkHandler
             if (!r.HasFailedReads) peers[who] = new Peer { name = name, playerId = id };
         }
         else if (kind == Left) peers.Remove(who);
+        else if (kind == Taken && who == MyNumber) TakenOver?.Invoke();
+        else if (kind == Changed && who != MyNumber) { if (ReadTurned(ref r, out var at, out float yaw)) Turned?.Invoke(who, at, yaw); }
         else if (kind == Moved && peers.TryGetValue(who, out var peer) && ReadMoved(ref r, out float sent, out var s)) peer.Add(clock, sent, s);
     }
 
@@ -208,7 +250,7 @@ public class Net : INetworkHandler
         byte number = links[i].number;
         links.RemoveAt(i);
         if (number == 0) return;
-        peers.Remove(number);
+        peers.Remove(number); marked.Remove(number);
         foreach (var l in links)
             if (l.number != 0 && driver.BeginSend(sure, l.link, out var w) == 0) { w.WriteByte(Left); w.WriteByte(number); driver.EndSend(w); }
     }

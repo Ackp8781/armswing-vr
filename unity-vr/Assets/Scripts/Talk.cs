@@ -21,7 +21,7 @@ public class Talk
     readonly Func<IVivoxService> find;
     IVivoxService service;
     string want = "", now = "";          // the voice channel you should be in, and the one you are in
-    bool open, working, hushed, switching;
+    bool open, working, hushed, switching, possessed;
     bool? sending;                       // what the voice service was last told; null: not known
     float sent;
     readonly Dictionary<string, VivoxParticipant> here = new Dictionary<string, VivoxParticipant>(); // by player id
@@ -33,6 +33,7 @@ public class Talk
     public bool Ready => now != "" && now == want;
     public event Action Changed;
     public bool silentTest;              // for the online check: never opens the real microphone or speaker of this computer
+    public IVivoxService Service => service; // for the online check
 
     public Talk(Func<IVivoxService> find) { this.find = find; }
 
@@ -112,11 +113,15 @@ public class Talk
     void Apply()
     {
         if (service == null || !service.IsLoggedIn) return;
-        if (Closed) service.MuteInputDevice(); else service.UnmuteInputDevice();
+        if (Closed || possessed) service.MuteInputDevice(); else service.UnmuteInputDevice();
         _ = Send();
     }
 
     bool Closed => Muted || Refused || hushed || !Ready;
+    public bool Open => !Closed;         // the others can hear you, or what speaks for you
+
+    // A mimic speaks for you: your own microphone is closed, but what it says is sent.
+    public bool Possessed { get => possessed; set { if (possessed == value) return; possessed = value; Apply(); } }
 
     // Muted counts twice: the microphone is closed, and nothing is sent to the server either.
     async Task Send()
@@ -176,6 +181,6 @@ public class Talk
         service.Set3DPosition(at, at, G.U(turn * G.Forward), G.U(turn * G.Up), now);
     }
 
-    // For the online check: speaks a sound file instead of the microphone.
-    public void Say(string file) { if (file == null) service.StopAudioInjection(); else service.StartAudioInjection(file); }
+    // Speaks a sound file (one channel, 48000 samples a second) instead of the microphone, see Parrot.cs. null: be silent.
+    public void Say(string file) { if (service == null || !service.IsLoggedIn) return; if (file == null) service.StopAudioInjection(); else service.StartAudioInjection(file); }
 }

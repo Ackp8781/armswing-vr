@@ -288,9 +288,10 @@ public class Menu : MonoBehaviour
     void Inside()
     {
         Say("SERVER CODE", 5, 18, 3.8f, Dim, -1, 0, true);
-        Say(online.code, 5, 25.5f, 9, Good, -1, 62);
+        Say(online.code, 5, 25.5f, 9, Good, -1, 37);
         Say(online.isPublic ? "Public: anyone can join from the list" : "Private: only with the code, or as a friend", 5, 33, 3.2f, Dim, -1, 70);
         Press("LEAVE SERVER", W - 40, 13.5f, 37, 10, () => _ = online.Leave());
+        Press(Parrot.Allowed ? "MIMIC VOICE: ON" : "MIMIC VOICE: OFF", 43, 13.5f, 35, 10, () => { Parrot.Allowed = !Parrot.Allowed; Click(!Parrot.Allowed); stale = true; }, !Parrot.Allowed, 3.2f);
         var talk = online.talk;
         void Click(bool off) { Sounds.Play(off ? "lampoff" : "lampon", G.U(transform.position), 0.5f, 1, 3); Buzz.Both(0.3f, 0.05f); }
         if (talk.Refused) Say("No microphone permission", W - 3, 30, 3, Dim, 1, 42);

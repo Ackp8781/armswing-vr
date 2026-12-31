@@ -4,7 +4,7 @@ using UnityEngine;
 // Shows a monkey with a name above it for every other player in the server.
 public class Others
 {
-    class Body { public Ape ape; public TextMesh label; public readonly float[] high = new float[2], fall = new float[2]; }
+    class Body { public Ape ape; public TextMesh label; public float hidden; public readonly float[] high = new float[2], fall = new float[2]; }
     readonly Ape model;
     readonly Dictionary<Peer, Body> bodies = new Dictionary<Peer, Body>();
     readonly List<Peer> gone = new List<Peer>();
@@ -12,6 +12,10 @@ public class Others
     public Others(Ape model) => this.model = model;
     public int Count => bodies.Count;
     public Ape Find(Peer p) => bodies.TryGetValue(p, out var b) ? b.ape : null;
+
+    // A body that broke open is not to be seen until its owner has a new one.
+    public void Hide(Peer p, float seconds) { if (bodies.TryGetValue(p, out var b)) { b.hidden = seconds; b.ape.gameObject.SetActive(false); } }
+    public bool Hidden(Peer p) => bodies.TryGetValue(p, out var b) && b.hidden > 0;
 
     static readonly Color Quiet = new Color(0.95f, 0.88f, 0.75f), Speaking = new Color(0.74f, 0.95f, 0.36f);
 
@@ -30,6 +34,7 @@ public class Others
         {
             if (!p.Read(net.Clock, out var s)) continue;
             if (!bodies.TryGetValue(p, out var b)) { bodies[p] = b = Make(p); Sounds.Play("join", s.neck.p, 0.5f, 0.6f, 6); Buzz.Both(0.25f, 0.1f); }
+            if (b.hidden > 0) { if ((b.hidden -= Time.deltaTime) > 0) continue; b.ape.gameObject.SetActive(true); Sounds.Play("join", s.neck.p, 0.5f, 0.6f, 6); }
             b.ape.Show(s);
             Taps(b, s, eye);
             Vector3 at = G.U(s.neck.p + new Vector3(0, 0.5f, 0)), away = at - G.U(eye);
