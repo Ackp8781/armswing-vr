@@ -198,12 +198,9 @@ public static class SceneMaker
         pane.SetTexture("_Dirt", Picture("glass"));
         it.glass = Thing("Glass", Save(PaneMesh(Loading.Blow), "loading_glass"), it.transform, 3, pane);
         it.glass.transform.localPosition = new Vector3(0, 1.6f, Loading.Pane);
-        it.crack = Sound("crack"); it.smash = Sound("smash");
         foreach (var g in it.GetComponentsInChildren<Transform>(true)) g.gameObject.layer = Loading.Layer;
         EditorSceneManager.SaveScene(scene, LoadingPath);
     }
-
-    static AudioClip Sound(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Sounds/" + name + ".wav");
 
     // A lamp that hangs from above: the cable is fixed at 0 and the bulb is at its other end. The colours are how much light falls on it.
     static Mesh LampMesh()
@@ -281,7 +278,7 @@ public static class SceneMaker
         return mesh;
     }
 
-    // Picture and sound settings that suit the headset.
+    // Picture settings that suit the headset.
     static void Import()
     {
         AssetDatabase.Refresh();
@@ -313,14 +310,6 @@ public static class SceneMaker
             }
             if (name == "skyline") { t.maxTextureSize = 4096; t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 4096, format = TextureImporterFormat.ASTC_6x6 }); }
             t.SaveAndReimport();
-        }
-        // short sounds that have to come at once
-        foreach (var id in AssetDatabase.FindAssets("t:AudioClip", new[] { "Assets/Sounds" }))
-        {
-            var s = (AudioImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(id));
-            var how = s.defaultSampleSettings;
-            how.loadType = AudioClipLoadType.DecompressOnLoad; how.compressionFormat = AudioCompressionFormat.Vorbis; how.quality = 0.7f; how.preloadAudioData = true;
-            s.defaultSampleSettings = how; s.SaveAndReimport();
         }
     }
 
@@ -584,7 +573,6 @@ public static class SceneMaker
         var splash = Paint("Game/Drops", "blood_drops", null); splash.SetTexture("_Veins", Picture("veins"));
         it.drops = Show("Blood in the air", Save(DropMesh(p), "burst_drops"), splash, root.transform, Vector3.zero).GetComponent<Renderer>();
         it.stain = Show("Blood on the ground", null, Paint("Game/Stain", "blood_stain", "stain"), root.transform, Vector3.zero).GetComponent<MeshFilter>();
-        it.voice = root.AddComponent<AudioSource>(); it.voice.clip = Sound("burst"); it.voice.playOnAwake = false; it.voice.spatialBlend = 1; it.voice.minDistance = 2.2f; it.voice.maxDistance = 60; it.voice.dopplerLevel = 0;
         it.move = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/Models/burst_move.bytes"); it.mood = game.mood; it.lamps = Spots(Lamps).Select(G.U).Append(FlickerLamp).ToArray();
         root.SetActive(false);
         return it;

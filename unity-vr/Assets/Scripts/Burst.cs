@@ -18,7 +18,6 @@ public class Burst : MonoBehaviour
     public SkinnedMeshRenderer skin; public Mesh shut, torn; // the skin moves as one until it tears
     public Renderer face, gore, drops, monster, rings;
     public MeshFilter stain;
-    public AudioSource voice;
     public Mood mood;
     public Vector3[] lamps;                        // in map coordinates
 
@@ -125,13 +124,11 @@ public class Burst : MonoBehaviour
         }
         var paint = ape.GetComponentInChildren<SkinnedMeshRenderer>(true).sharedMaterial; fur = paint.color;
         Show(0);
-        if (Application.isPlaying) voice.Play();
     }
 
     public void Stop()
     {
         Now = -1; mood.guestPower = 0;
-        if (Application.isPlaying) voice.Stop();
         gameObject.SetActive(false);
     }
 

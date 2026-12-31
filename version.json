@@ -1,9 +1,13 @@
 {
-  "code": 33,
-  "name": "1.14.0",
+  "code": 34,
+  "name": "1.15.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "New scene: the shapeshifter. The monkey that keeps you company is not what it seems. Play alone and touch it, or stay with it and keep looking at it: it breaks open, and the monster climbs out of it with half of its face still on. Very bloody",
+  "notes": "All sound effects are gone: the glass on the loading screen and the shapeshifter are silent now",
   "history": [
+    {
+      "name": "1.15.0",
+      "notes": "All sound effects are gone: the glass on the loading screen and the shapeshifter are silent now"
+    },
     {
       "name": "1.14.0",
       "notes": "New scene: the shapeshifter. The monkey that keeps you company is not what it seems. Play alone and touch it, or stay with it and keep looking at it: it breaks open, and the monster climbs out of it with half of its face still on. Very bloody"
@@ -79,10 +83,6 @@
     {
       "name": "1.4.8",
       "notes": "New map: a huge abandoned playground at night. Climb everything, ride the slides and find the ten orbs"
-    },
-    {
-      "name": "1.4.7",
-      "notes": "Arms are now joined to the body and bend at the shoulder and elbow. Look down to see your chest"
     }
   ]
 }

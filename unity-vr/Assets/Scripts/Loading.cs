@@ -13,7 +13,6 @@ public class Loading : MonoBehaviour
     public Renderer cover, glass;           // the cover is black, all around your head, and hides the playground until the glass is broken
     public Transform lamp;                  // turns round the end of its cable
     public Monster monster;
-    public AudioClip crack, smash;
 
     public const int Layer = 30;            // everything here is on this layer, so the playground can be left out while nobody sees it
     public const float Shortest = 6;        // the bar takes at least this many seconds
@@ -163,7 +162,6 @@ public class Loading : MonoBehaviour
         if (t > BarAt + 0.4f) Shown = Mathf.Max(Shown, Mathf.Min(real, Shown + dt / Shortest));
 
         // the lamp fails every five seconds, and once more as soon as everything is loaded
-        float was = End;
         if (dark < 0) lit += dt;
         if (End > 0) End += dt;
         else if (dark < 0)
@@ -223,8 +221,6 @@ public class Loading : MonoBehaviour
         block.SetVector(HitId, new Vector4(Blow.x, Blow.y, End < Hit1 ? 0 : 0.27f * Mathf.Min(1, (End - Hit1) / 0.07f) + 0.12f * G.Smooth(Hit1 + 0.1f, Hit2, End), 0));
         block.SetFloat(BrokenId, Mathf.Max(0, End - Hit2));
         glass.SetPropertyBlock(block);
-        if (was < Hit1 && End >= Hit1 && End < Hit2 - 0.1f) Play(crack);
-        if (was < Hit2 && End >= Hit2) Play(smash);
 
         cover.transform.position = G.U(rig.Apply(eye));
         block.Clear(); block.SetColor(TintId, new Color(0, 0, 0, 1 - G.Smooth(Map, Full, End)));
@@ -242,7 +238,4 @@ public class Loading : MonoBehaviour
         float k = Mathf.InverseLerp(Acts[i - 1].x, Acts[i].x, s);
         return Vector4.Lerp(Acts[i - 1], Acts[i], Acts[i].x is Hit1 or Hit2 ? k * k : k * k * (3 - 2 * k));
     }
-
-    // The sound stays when the loading screen is gone, so the last pieces can still be heard falling.
-    void Play(AudioClip sound) { if (Application.isPlaying) AudioSource.PlayClipAtPoint(sound, glass.transform.position, 0.75f); }
 }
