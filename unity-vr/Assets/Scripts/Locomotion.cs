@@ -1,0 +1,195 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+// Hand-push movement. Your body has no legs. Press a hand onto the ground or any equipment and push:
+// the planted hand stays put in the world, so the body moves the other way.
+// Let go mid-push and you keep the momentum, so you can run, jump and climb.
+public class Locomotion
+{
+    public const float HeadRadius = 0.25f;     // size of the body ball in metres
+    public const float Gravity = 9.8f;         // m/s2
+    public const float FlingBoost = 1.6f;      // take-off speed compared with arm speed
+    public const float MaxFling = 7f;          // top speed in m/s
+    public const float GroundFriction = 6f;    // slows you on the ground
+    public const float ReleaseDist = 0.015f;   // how far a hand lifts off a surface before it lets go
+    public const float JumpMinSpeed = 0.9f;    // upward push in m/s that counts as a jump
+    public const int HistoryFrames = 8;        // recent push speeds kept for the take-off
+    public const float HandRadius = 0.05f;     // a hand touches things this far from its centre
+    public const float GrabReach = 0.012f;     // and grabs a wall that is this much further away
+    public const float SlideFriction = 0.25f;  // slides and roofs are slippery
+    public const float Fence = 60f;            // the fence stands this far from the middle on all four sides
+    public const float FenceTop = 5.3f;
+    public const float Edge = Fence - 0.6f;    // your head can never get closer to the fence line than this, at any height
+
+    public Vector3 origin;                     // the player's own space in the world
+    public Quaternion turn = Quaternion.identity;
+    public Vector3 headLocal = new Vector3(0, 1.6f, 0);
+    public Vector3 velocity;
+    public readonly Vector3?[] anchors = new Vector3?[2];
+    public readonly Vector3[] normals = { Vector3.up, Vector3.up };
+    public readonly float[] skins = new float[2];   // how far a planted hand's centre is from the surface
+    public float bodyYaw;
+
+    readonly float[] deepest = new float[2];
+    readonly Vector3?[] lastArm = new Vector3?[2];
+    readonly Vector3?[] freeSpots = new Vector3?[2]; // last place where each hand was clear of everything
+    readonly List<Vector3> history = new List<Vector3>();
+    Vector3? lastHead;
+
+    public Vector3 Head => origin + turn * headLocal;
+    public Vector3 ToWorld(Vector3 local) => origin + turn * local;
+
+    // Puts the player somewhere else at once.
+    public void Teleport(Vector3 p)
+    {
+        origin = p; velocity = Vector3.zero; lastHead = null;
+        Forget();
+    }
+
+    void Forget()
+    {
+        history.Clear();
+        for (int i = 0; i < 2; i++) { anchors[i] = null; lastArm[i] = null; freeSpots[i] = null; }
+    }
+
+    // Turns around the head, not the origin, so the player does not slide.
+    public void SnapTurn(float angle)
+    {
+        Vector3 head = Head;
+        var r = G.Turn(G.Up, angle);
+        origin = head + r * (origin - head);
+        turn = r * turn;
+        Forget(); // the turn moves the hands too; do not read that as an arm push
+        bodyYaw += angle;
+    }
+
+    // What a hand meets on its way from the last clear spot: a surface of the playground or the ground.
+    bool Touch(int i, Vector3 hand, out World.Hit hit)
+    {
+        hit = default;
+        if (freeSpots[i] == null) freeSpots[i] = Head;
+        // Nothing beyond the fence can be held, so nobody can pull themselves over the top.
+        if (hand.y > FenceTop - 0.15f && Mathf.Max(Mathf.Abs(hand.x), Mathf.Abs(hand.z)) > Fence - 0.15f) return false;
+        if (World.Sweep(freeSpots[i].Value, hand, HandRadius, out hit) && hit.at.y > 0) { hit.skin = HandRadius; return true; }
+        if (hand.y < 0)
+        {
+            hit = new World.Hit { at = new Vector3(hand.x, 0, hand.z), n = Vector3.up, skin = 0 };
+            return true;
+        }
+        freeSpots[i] = hand;
+        if (!World.Touch(hand, HandRadius + GrabReach, out var n, out _)) return false;
+        hit = new World.Hit { at = hand, n = n, skin = HandRadius };
+        return true;
+    }
+
+    // hands: positions in the player's own space, or null while a controller is not tracked.
+    public void Step(float dt, Vector3?[] hands)
+    {
+        if (dt <= 0) return;
+        Vector3 shift = Vector3.zero, armPush = Vector3.zero;
+        int planted = 0;
+        bool launch = false;
+        // In the air: fall first, so a take-off moves the body before hands are checked.
+        if (anchors[0] == null && anchors[1] == null)
+        {
+            velocity.y -= Gravity * dt;
+            origin += velocity * dt;
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            if (hands[i] == null) { anchors[i] = null; lastArm[i] = null; freeSpots[i] = null; continue; }
+            Vector3 handWorld = ToWorld(hands[i].Value), arm = turn * hands[i].Value;
+            // Speed of the arm itself. Body speed is left out, so a landing is not a push.
+            Vector3 armSpeed = lastArm[i] != null ? (arm - lastArm[i].Value) / dt : Vector3.zero;
+            lastArm[i] = arm;
+            // A hand that is already leaving the surface must not grab it again.
+            if (anchors[i] == null && Touch(i, handWorld, out var hit) && Vector3.Dot(armSpeed + velocity, hit.n) <= 0.05f)
+            {
+                anchors[i] = hit.at; normals[i] = hit.n; skins[i] = hit.skin;
+                deepest[i] = Vector3.Dot(arm, hit.n);
+                freeSpots[i] = hit.at + hit.n * 0.01f;
+            }
+            if (anchors[i] == null) continue;
+            float depth = Vector3.Dot(arm, normals[i]);
+            deepest[i] = Mathf.Min(deepest[i], depth);
+            if (depth - deepest[i] > ReleaseDist) { anchors[i] = null; launch = true; continue; }
+            Vector3 push = anchors[i].Value - handWorld;
+            // A hand can push you off a surface but never pull you back onto it.
+            float along = Vector3.Dot(push, normals[i]);
+            if (along < 0) push -= normals[i] * along;
+            shift += push; armPush -= armSpeed; planted++;
+        }
+        if (planted > 0)
+        {
+            origin += shift / planted;
+            history.Add(armPush / planted);
+            if (history.Count > HistoryFrames) history.RemoveAt(0);
+            velocity = Vector3.zero;
+            // The push is ending: arms slow down while the body still has speed. Take off now,
+            // with the speed from the strong part of the push.
+            Vector3 best = BestPush();
+            float now = Vector3.Dot(history[history.Count - 1], best.normalized);
+            if (best.y > JumpMinSpeed && now < best.magnitude * 0.5f) { TakeOff(best); anchors[0] = anchors[1] = null; }
+        }
+        else
+        {
+            if (launch) TakeOff(BestPush());
+            history.Clear();
+        }
+        BodyCollide(dt);
+    }
+
+    // Average of the fastest half of the recent pushes, so one late slow frame cannot kill a jump.
+    Vector3 BestPush()
+    {
+        if (history.Count == 0) return Vector3.zero;
+        var sorted = new List<Vector3>(history);
+        sorted.Sort((a, b) => b.sqrMagnitude.CompareTo(a.sqrMagnitude));
+        int count = Mathf.Max(1, sorted.Count / 2);
+        Vector3 sum = Vector3.zero;
+        for (int i = 0; i < count; i++) sum += sorted[i];
+        return sum / count;
+    }
+
+    void TakeOff(Vector3 push)
+    {
+        velocity = Vector3.ClampMagnitude(push * FlingBoost, MaxFling);
+        history.Clear();
+    }
+
+    // The body is only a head, like a ball with arms. Gravity pulls it down until a
+    // hand or the head touches something, so you rest on your hands, not your legs.
+    void BodyCollide(float dt)
+    {
+        Vector3 start = Head, head = start;
+        // never pass through a wall, however fast
+        if (lastHead != null && Vector3.Distance(lastHead.Value, head) < 3 && World.Sweep(lastHead.Value, head, HeadRadius * 0.6f, out var hit)) head = hit.at;
+        float up = 0;
+        bool touched = false;
+        for (int k = 0; k < 4; k++)
+        {
+            Vector3 n = Vector3.up;
+            float depth = HeadRadius - head.y;
+            if (depth <= 0 && (!World.Touch(head, HeadRadius, out n, out depth) || depth <= 0.0005f)) break;
+            head += n * depth;
+            touched = true;
+            up = Mathf.Max(up, n.y);
+            float into = Vector3.Dot(velocity, n);
+            if (into < 0) velocity -= n * into;
+        }
+        // The barrier goes on above the fence: it stops you and takes away your outward speed.
+        for (int axis = 0; axis < 3; axis += 2)
+            if (Mathf.Abs(head[axis]) > Edge)
+            {
+                head[axis] = Mathf.Sign(head[axis]) * Edge;
+                if (velocity[axis] * head[axis] > 0) velocity[axis] = 0;
+            }
+        origin += head - start;
+        lastHead = head;
+        if (!touched) return;
+        // slopes are slides; flat floors stop you
+        float grip = up > 0.3f && up < 0.97f ? SlideFriction : GroundFriction;
+        float f = 1 - Mathf.Min(1, grip * dt);
+        velocity.x *= f; velocity.z *= f;
+    }
+}

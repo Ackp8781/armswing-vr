@@ -1,0 +1,263 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+// Builds the whole scene from the models and pictures: menu Game > Rebuild scene.
+public static class SceneMaker
+{
+    public const string ScenePath = "Assets/Playground.unity";
+    const string Made = "Assets/Generated";
+    static readonly Color Night = new Color(0.06f, 0.09f, 0.135f), Lamp = new Color(1, 0.72f, 0.38f, 0.26f);
+    static readonly Vector3 FlickerLamp = new Vector3(-11.82f, 5.75f, -14.21f); // this lamp is not in the baked light
+
+    // Glowing bulbs of the lamps that never fail
+    static readonly float[,] Lamps = { { -4.8f, 5.8f, 2 }, { 5.96f, 5.8f, -10.4f }, { 25.8f, 5.8f, 3 }, { 4, 5.8f, 29.2f }, { -26.96f, 5.8f, 8.6f },
+        { 17.41f, 5.8f, 27.13f }, { 4.96f, 5.8f, 51.6f }, { -6.4f, 5.8f, -37.96f }, { 35.04f, 5.8f, -38.4f }, { -41.6f, 5.8f, -42.04f },
+        { 42.2f, 5.8f, 14 }, { -40.04f, 5.8f, -4.4f }, { -38.04f, 5.8f, 32.6f }, { 34.04f, 5.8f, 37.4f }, { 42.04f, 5.8f, -13.4f } };
+    // Both fort towers, the HELP blocks, dome, monkey bars, doll, pipe, teddy, spinner and gate,
+    // then the net top, elephant, caterpillar, carousel roof, a playhouse, the highest stump and a hill
+    static readonly float[,] Orbs = { { -4.5f, 3.9f, -22 }, { 4.5f, 6.3f, -22 }, { -17.55f, 8.7f, -20 }, { 17, 5.2f, -5 }, { -10.5f, 3.6f, 10 },
+        { -23.5f, 4.0f, 16.2f }, { 22.4f, 1.5f, -20 }, { -5, 4.8f, 21 }, { 10, 1.2f, 8 }, { 0, 1.2f, 55.9f },
+        { 0, 9.6f, -46 }, { 46, 3.8f, -44 }, { 47.75f, 0.9f, -0.1f }, { -46, 7.1f, 2 }, { -46, 1.2f, -47 }, { 33.6f, 2.8f, 44.2f }, { 47, 2.0f, 42 } };
+    // Pairs of eyes between the trees outside the fence; they close when you come near
+    static readonly float[,] Eyes = { { -65, 2.3f, -12 }, { -16, 2.5f, -66 }, { 18, 2.1f, -65 }, { 66, 2.6f, 5 }, { -66, 2.2f, 30 }, { 22, 2.4f, 65 }, { 65, 2.3f, -40 }, { -30, 2.2f, 66 } };
+
+    static IEnumerable<Vector3> Spots(float[,] a) { for (int i = 0; i < a.GetLength(0); i++) yield return G.U(new Vector3(a[i, 0], a[i, 1], a[i, 2])); }
+
+    static T Save<T>(T thing, string name) where T : Object
+    {
+        AssetDatabase.CreateAsset(thing, Made + "/" + name + (thing is Mesh ? ".mesh" : ".mat"));
+        return thing;
+    }
+
+    static Texture2D Picture(string name) => AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Textures/" + name + ".png");
+
+    static Material Paint(string shader, string name, string picture)
+    {
+        var m = new Material(Shader.Find(shader));
+        if (picture != null) m.mainTexture = Picture(picture);
+        return Save(m, name);
+    }
+
+    static GameObject Show(string name, Mesh mesh, Material mat, Transform parent, Vector3 at)
+    {
+        var g = new GameObject(name);
+        g.transform.SetParent(parent, false);
+        g.transform.localPosition = at;
+        g.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var r = g.AddComponent<MeshRenderer>();
+        r.sharedMaterial = mat;
+        Plain(r);
+        return g;
+    }
+
+    static void Plain(Renderer r)
+    {
+        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        r.receiveShadows = false;
+        r.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off;
+        r.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
+    }
+
+    static Material Sprite(string name, string picture, Color c, bool add, bool fog, bool flat = false)
+    {
+        var m = Paint("Game/Sprite", name, picture);
+        m.color = c;
+        m.SetFloat("_Dst", add ? 1 : 10); m.SetFloat("_Fogged", fog ? 1 : 0); m.SetFloat("_Flat", flat ? 1 : 0);
+        return m;
+    }
+
+    [MenuItem("Game/Rebuild scene")]
+    public static void Make()
+    {
+        AssetDatabase.DeleteAsset(Made);
+        AssetDatabase.CreateFolder("Assets", "Generated");
+        Import();
+        var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        RenderSettings.fog = false; // the shaders do their own fog
+        RenderSettings.skybox = null;
+        RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+
+        var game = new GameObject("Game").AddComponent<Game>();
+        game.playground = Playground();
+        var orbMesh = Resources.GetBuiltinResource<Mesh>("New-Sphere.fbx");
+        var gold = Paint("Game/Monkey", "orb", null);
+        gold.color = new Color(1, 0.8f, 0.1f); gold.SetFloat("_Glow", 2);
+        game.orbs = Spots(Orbs).Select((p, i) => { var o = Show("Orb" + i, orbMesh, gold, null, p); o.transform.localScale = Vector3.one * 0.5f; return o.transform; }).ToArray();
+
+        var fur = Paint("Game/Monkey", "monkey_body", "body");
+        var face = Paint("Game/Monkey", "monkey_face", "face");
+        var model = new Glb("Assets/Models/ape.glb.bytes");
+        var parts = model.Nodes.Where(n => n.mesh >= 0).ToDictionary(n => n.name, n => Save(model.Build(n), "ape_" + n.name));
+        parts["Skin"].bindposes = model.Bones().Select(b => Rest(b).inverse).ToArray();
+        game.playerApe = Monkey("Player monkey", parts, model.Bones(), fur, face);
+        game.buddyApe = Monkey("Buddy", parts, model.Bones(), fur, face);
+
+        var cam = new GameObject("Head camera") { tag = "MainCamera" }.AddComponent<Camera>();
+        cam.gameObject.AddComponent<AudioListener>();
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = Night;
+        cam.nearClipPlane = 0.05f; cam.farClipPlane = 400;
+        cam.transform.position = new Vector3(0, 1.6f, 0);
+        cam.allowHDR = false;
+        game.cam = cam;
+        game.scoreLabel = Label("Score", cam.transform, new Vector3(0, -0.25f, 0.8f), 48, Color.white);
+        game.updateLabel = Label("Update notice", cam.transform, new Vector3(0, -0.35f, 0.8f), 36, new Color(1, 0.85f, 0.2f));
+        game.versionCode = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/version_code.txt");
+
+        EditorSceneManager.SaveScene(scene, ScenePath);
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        AssetDatabase.SaveAssets();
+        Debug.Log("[game] scene built");
+    }
+
+    // Picture settings that suit the headset.
+    static void Import()
+    {
+        AssetDatabase.Refresh();
+        foreach (var id in AssetDatabase.FindAssets("t:Texture2D", new[] { "Assets/Textures" }))
+        {
+            var path = AssetDatabase.GUIDToAssetPath(id);
+            var t = (TextureImporter)AssetImporter.GetAtPath(path);
+            bool sprite = path.EndsWith("glow.png") || path.EndsWith("moon.png"), one = sprite || path.Contains("face") || path.EndsWith("body.png") || path.EndsWith("icon.png");
+            t.npotScale = TextureImporterNPOTScale.None;
+            t.mipmapEnabled = true; t.anisoLevel = 4; t.filterMode = FilterMode.Trilinear;
+            t.wrapMode = one ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
+            t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 1024, format = TextureImporterFormat.ASTC_4x4 });
+            t.SaveAndReimport();
+        }
+    }
+
+    static TextMesh Label(string name, Transform parent, Vector3 at, int size, Color c)
+    {
+        var g = new GameObject(name);
+        g.transform.SetParent(parent, false);
+        g.transform.localPosition = at;
+        var t = g.AddComponent<TextMesh>();
+        t.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        t.fontSize = size; t.characterSize = 0.01f; t.anchor = TextAnchor.MiddleCenter; t.color = c;
+        var r = g.GetComponent<MeshRenderer>();
+        r.sharedMaterial = t.font.material;
+        Plain(r);
+        return t;
+    }
+
+    static Playground Playground()
+    {
+        var root = new GameObject("Playground");
+        var p = root.AddComponent<Playground>();
+        var model = new Glb("Assets/Models/playground.glb.bytes");
+        var looks = new Dictionary<string, Material>();
+        var moving = new Dictionary<string, Transform>();
+        foreach (var n in model.Nodes)
+        {
+            if (n.mesh < 0) continue;
+            var mesh = Save(model.Build(n), n.name);
+            var words = n.name.Split('_');
+            if (words[0] == "Collide")
+            {
+                var solid = new GameObject("Solid shapes") { isStatic = true };
+                solid.transform.SetParent(root.transform, false);
+                solid.AddComponent<MeshCollider>().sharedMesh = mesh;
+                continue;
+            }
+            string look = words.Length > 2 && words[2] == "face" ? "face_" + words[1] : words[1];
+            if (!looks.TryGetValue(look, out var mat))
+            {
+                mat = Paint("Game/Map", "map_" + look, look == "grass" || look == "glow" ? null : look == "sand" || look == "hill" ? "ground" : look);
+                if (look == "grass") mat.SetFloat("_Cull", 0);
+                looks[look] = mat;
+            }
+            if (words[0] == "Map") { Show(n.name, mesh, mat, root.transform, model.Place(n)).isStatic = true; continue; }
+            // all meshes of one moving piece share a pivot
+            if (!moving.TryGetValue(words[0], out var pivot))
+            {
+                pivot = new GameObject(words[0]).transform;
+                pivot.SetParent(root.transform, false);
+                pivot.localPosition = model.Place(n);
+                moving[words[0]] = pivot;
+            }
+            Show(n.name, mesh, mat, pivot, Vector3.zero);
+        }
+        p.swings = moving.Where(m => m.Key.StartsWith("Swing")).OrderBy(m => m.Key).Select(m => m.Value).ToArray();
+        p.spinner = moving["Spinner"];
+        p.balloons = moving["Balloons"];
+        const float F = Locomotion.Fence, T = Locomotion.FenceTop;
+        foreach (float side in new[] { -1f, 1f })
+            foreach (bool along in new[] { true, false })
+            {
+                var g = new GameObject("Fence wall") { isStatic = true };
+                g.transform.SetParent(root.transform, false);
+                // thick, and all of the thickness is on the outside
+                float away = side * (F + 0.95f);
+                g.transform.localPosition = along ? new Vector3(0, T / 2, away) : new Vector3(away, T / 2, 0);
+                g.AddComponent<BoxCollider>().size = along ? new Vector3(2 * F + 4, T, 2) : new Vector3(2, T, 2 * F + 4);
+            }
+
+        var quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+        GameObject Glow(string name, Material m, Vector3 at, float w, float h, Transform parent)
+        {
+            var g = Show(name, quad, m, parent, at);
+            g.transform.localScale = new Vector3(w, h, 1);
+            return g;
+        }
+        Glow("Moon", Sprite("moon", "moon", Color.white, false, false), G.U(new Vector3(0.42f, 0.50f, -0.76f).normalized * 230), 26, 26, root.transform);
+        var lamp = Sprite("lamp_glow", "glow", Lamp, true, true);
+        foreach (var at in Spots(Lamps)) Glow("Lamp glow", lamp, at, 3.4f, 3.4f, root.transform);
+        var bulb = Glow("Dying lamp", lamp, G.U(FlickerLamp), 3.4f, 3.4f, root.transform);
+        var pool = Glow("Dying lamp light", Sprite("lamp_pool", "glow", new Color(0.5f, 0.31f, 0.14f, 0.6f), true, true, true), G.U(new Vector3(FlickerLamp.x, 0.03f, FlickerLamp.z)), 11, 11, root.transform);
+        pool.transform.localRotation = Quaternion.Euler(90, 0, 0);
+        p.flicker = new[] { bulb, pool };
+        var eye = Sprite("eye", "glow", new Color(1, 0.9f, 0.6f), true, false);
+        p.eyes = Spots(Eyes).Select(at =>
+        {
+            var pair = new GameObject("Eyes").transform;
+            pair.SetParent(root.transform, false);
+            pair.localPosition = at;
+            pair.localRotation = Quaternion.LookRotation(new Vector3(-at.x, 0, -at.z));
+            foreach (float side in new[] { -0.16f, 0.16f }) Glow("Eye", eye, new Vector3(side, 0, 0), 0.24f, 0.2f, pair);
+            return pair;
+        }).ToArray();
+        return p;
+    }
+
+    // Where a bone is in the resting model, in Unity space.
+    static Matrix4x4 Rest(string bone)
+    {
+        float side = bone.EndsWith("L") ? 1 : -1;
+        Vector3 s = Ape.Mirror(Ape.Shoulder, side), e = Ape.Mirror(Ape.Elbow, side), h = Ape.Mirror(Ape.HandJoint, side);
+        if (bone.StartsWith("Upper")) return Matrix4x4.TRS(G.U(s), G.U(Ape.Frame(s, e, G.Forward)), Vector3.one);
+        if (bone.StartsWith("Fore")) return Matrix4x4.TRS(G.U(e), G.U(Ape.Frame(e, h, G.Forward)), Vector3.one);
+        return Matrix4x4.identity;
+    }
+
+    static Ape Monkey(string name, Dictionary<string, Mesh> parts, string[] bones, Material fur, Material face)
+    {
+        var root = new GameObject(name);
+        var ape = root.AddComponent<Ape>();
+        var b = bones.ToDictionary(x => x, x =>
+        {
+            var t = new GameObject(x).transform;
+            t.SetParent(root.transform, false);
+            var m = Rest(x);
+            t.SetPositionAndRotation(m.GetPosition(), m.rotation);
+            return t;
+        });
+        var skin = new GameObject("Skin").AddComponent<SkinnedMeshRenderer>();
+        skin.transform.SetParent(root.transform, false);
+        skin.sharedMesh = parts["Skin"]; skin.sharedMaterial = fur;
+        skin.bones = bones.Select(x => b[x]).ToArray();
+        skin.rootBone = b["Body"];
+        skin.localBounds = new Bounds(Vector3.zero, Vector3.one * 5); // the arms reach far outside the resting shape
+        Plain(skin);
+        ape.body = b["Body"]; ape.neckBone = b["Neck"];
+        ape.upper = new[] { b["UpperL"], b["UpperR"] };
+        ape.fore = new[] { b["ForeL"], b["ForeR"] };
+        ape.head = Show("Head", parts["Head"], fur, root.transform, Vector3.zero).transform;
+        Show("Face", parts["Face"], face, ape.head, Vector3.zero);
+        ape.hands = new[] { "HandL", "HandR" }.Select(x => Show(x, parts[x], fur, root.transform, Vector3.zero).transform).ToArray();
+        return ape;
+    }
+}
