@@ -21,7 +21,10 @@ Shader "Game/Shadow"
             Mid vert(Input v)
             {
                 Mid o; UNITY_SETUP_INSTANCE_ID(v); UNITY_INITIALIZE_OUTPUT(Mid, o); UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
-                float3 at = mul(unity_ObjectToWorld, v.at).xyz; o.high = max(0, at.y); at -= MOON * (o.high / MOON.y); at.y = 0.035; o.at = at;
+                float3 at = mul(unity_ObjectToWorld, v.at).xyz; o.high = max(0, at.y); at -= MOON * (o.high / MOON.y);
+                // the moon map knows how high the ground is where this ray of light meets it
+                float ground = dot(tex2Dlod(_MoonMap, float4(at.xz / 128 + 0.5, 0, 0)).rg, float2(65280, 255) * (16.0 / 65535)); if (ground > 0.45) ground = 0;
+                at += MOON * (ground / MOON.y); at.y = ground + 0.035; o.high = max(0, o.high - ground); o.at = at;
                 o.pos = mul(UNITY_MATRIX_VP, float4(at, 1)); return o;
             }
             half4 frag(Mid i) : SV_Target

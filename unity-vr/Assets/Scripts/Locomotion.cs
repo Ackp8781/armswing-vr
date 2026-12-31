@@ -177,11 +177,13 @@ public class Locomotion
             Vector3 n = Vector3.up;
             float depth = HeadRadius - head.y;
             if (depth <= 0 && (!World.Touch(head, HeadRadius, out n, out depth) || depth <= 0.0005f)) break;
-            head += n * depth;
+            // on gentle bumps you are only lifted, so you neither creep downhill nor lose speed going up
+            bool gentle = n.y > 0.97f;
+            head += gentle ? Vector3.up * (depth / n.y) : n * depth;
             touched = true;
             up = Mathf.Max(up, n.y);
             float into = Vector3.Dot(velocity, n);
-            if (into < 0) velocity -= n * into;
+            if (gentle) velocity.y = Mathf.Max(0, velocity.y); else if (into < 0) velocity -= n * into;
         }
         // The barrier goes on above the fence: it stops you and takes away your outward speed.
         for (int axis = 0; axis < 3; axis += 2)

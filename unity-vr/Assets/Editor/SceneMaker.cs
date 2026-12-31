@@ -104,6 +104,7 @@ public static class SceneMaker
         NoSky();
 
         var game = new GameObject("Game").AddComponent<Game>();
+        Bumps.Level(G.U(new Vector3(FlickerLamp.x, 0, FlickerLamp.z))); // the monster stands there
         game.playground = Playground();
         game.mood = game.gameObject.AddComponent<Mood>();
         game.mood.glows = Glows();
@@ -346,8 +347,11 @@ public static class SceneMaker
         foreach (var n in model.Nodes)
         {
             if (n.mesh < 0) continue;
-            var mesh = Save(model.Build(n), n.name);
-            var words = n.name.Split('_');
+            var words = n.name.Split('_'); string kind = words.Length > 1 ? words[1] : "";
+            var made = model.Build(n); // still flat
+            if (words[0] == "Collide") Bumps.Without(made, model.Nodes.Where(h => h.mesh >= 0 && h.name.StartsWith("Map_hill")).Select(h => model.Build(h)));
+            if (kind == "ground") Bumps.Ground(made); else if (kind is "grass" or "hill") Bumps.Lift(made);
+            var mesh = Save(made, n.name);
             if (words[0] == "Collide")
             {
                 var solid = new GameObject("Solid shapes") { isStatic = true };
@@ -364,7 +368,7 @@ public static class SceneMaker
                 mat.SetFloat("_Ground", look == "grass" ? 2 : look is "ground" or "sand" or "hill" ? 1 : 0);
                 looks[look] = mat;
             }
-            if (words[0] == "Map") { Show(n.name, mesh, mat, root.transform, model.Place(n)).isStatic = true; continue; }
+            if (words[0] == "Map") { var g = Show(n.name, mesh, mat, root.transform, model.Place(n)); g.isStatic = true; if (kind is "ground" or "hill") g.AddComponent<MeshCollider>().sharedMesh = mesh; continue; }
             // all meshes of one moving piece share a pivot
             if (!moving.TryGetValue(words[0], out var pivot))
             {
@@ -406,8 +410,7 @@ public static class SceneMaker
         lamp.SetFloat("_Lamp", 1);
         foreach (var at in Spots(Lamps)) { Glow("Lamp glow", lamp, at, 5, 5, root.transform); Show("Lamp beam", cone, beam, root.transform, at); }
         var bulb = Glow("Dying lamp", lamp, G.U(FlickerLamp), 5, 5, root.transform);
-        var pool = Glow("Dying lamp light", Sprite("lamp_pool", "glow", new Color(0.5f, 0.31f, 0.14f, 0.6f), true, true, true, true), G.U(new Vector3(FlickerLamp.x, 0.03f, FlickerLamp.z)), 11, 11, root.transform);
-        pool.transform.localRotation = Quaternion.Euler(90, 0, 0);
+        var pool = Show("Dying lamp light", Save(Bumps.Drape(G.U(FlickerLamp), 11, 0.03f), "lamp_pool"), Sprite("lamp_pool", "glow", new Color(0.5f, 0.31f, 0.14f, 0.6f), true, true, true, true), root.transform, Vector3.zero);
         p.flicker = new[] { bulb, pool, Show("Dying lamp beam", cone, beam, root.transform, G.U(FlickerLamp)) };
         var eye = Sprite("eye", "glow", new Color(1, 0.9f, 0.6f), true, false);
         p.eyes = Spots(Eyes).Select(at =>

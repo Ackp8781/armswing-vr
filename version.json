@@ -1,9 +1,13 @@
 {
-  "code": 31,
-  "name": "1.12.0",
+  "code": 32,
+  "name": "1.13.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "Tall grass behind the fence, all the way round. It is higher than the boards and sways in the wind",
+  "notes": "The ground is a little bumpy everywhere, and you feel it with your hands. Lying still, you no longer creep down gentle slopes",
   "history": [
+    {
+      "name": "1.13.0",
+      "notes": "The ground is a little bumpy everywhere, and you feel it with your hands. Lying still, you no longer creep down gentle slopes"
+    },
     {
       "name": "1.12.0",
       "notes": "Tall grass behind the fence, all the way round. It is higher than the boards and sways in the wind"
@@ -79,10 +83,6 @@
     {
       "name": "1.4.6",
       "notes": "Whole monkey now matches its face: painted fur, cream shoulders, skin hands with nails"
-    },
-    {
-      "name": "1.4.5",
-      "notes": "New painted monkey face: pale fur, big dark eyes and a soft muzzle"
     }
   ]
 }

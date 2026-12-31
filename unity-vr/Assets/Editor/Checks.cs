@@ -35,7 +35,7 @@ public static class Checks
         Gait(); Climb(); Rest();
         Ride("straight slide", V(-4.5, 3.7, -20), V(0, 0, 1));
         Ride("spiral slide", V(7, 5.95, -22), V(0.6, 0, -1));
-        Throws(); Escape(); Follow(); Clip();
+        Throws(); Escape(); Follow(); Bumpy(); Clip();
         Say("done");
     }
 
@@ -91,7 +91,7 @@ public static class Checks
 
     static void Rest()
     {
-        foreach (var (name, at, want) in new[] { ("low deck", V(-4.5, 4.4, -22), 3.45f), ("high deck", V(4.5, 6.8, -22), 5.85f), ("bridge", V(0, 6, -22), 4.64f), ("HELP top", V(-17.55, 9, -20), 8.25f), ("spinner", V(8.5, 2, 8), 0.73f), ("ground", V(0, 1, 0), 0.25f) })
+        foreach (var (name, at, want) in new[] { ("low deck", V(-4.5, 4.4, -22), 3.45f), ("high deck", V(4.5, 6.8, -22), 5.85f), ("bridge", V(0, 6, -22), 4.64f), ("HELP top", V(-17.55, 9, -20), 8.25f), ("spinner", V(8.5, 2, 8), 0.73f), ("ground", V(0, 1, 0), 0.25f + World.FloorUnder(V(0, 1, 0))) })
         {
             Put(at);
             for (int f = 0; f < 200; f++) m.Step(Dt, None);
@@ -109,6 +109,23 @@ public static class Checks
             if (m.Head.y < 0.75f) { secs = f * Dt; break; }
         }
         Say($"{name}: down in {secs:F1} s, top speed {top:F1}, ends at {m.Head}");
+    }
+
+    // The bumps: what you touch is what you see, nobody creeps down them, and nobody falls through.
+    static void Bumpy()
+    {
+        var r = new Random(9); float off = 0, creep = 0, low = 9; int n = 0;
+        for (int k = 0; k < 4000; k++)
+        {
+            Vector3 u = new Vector3(Rnd(r, -59, 59), 0.5f, Rnd(r, -59, 59));
+            if (Physics.Raycast(u, Vector3.down, out var hit, 2, 1) && hit.collider.name == "Map_ground_22") { off = Mathf.Max(off, Mathf.Abs(hit.point.y - Bumps.Height(u.x, u.z))); n++; }
+            if (k >= 60) continue;
+            Put(G.U(u)); for (int f = 0; f < 100; f++) m.Step(Dt, None);
+            Vector3 a = m.Head; if (a.y > 0.6f) continue;
+            for (int f = 0; f < 216; f++) m.Step(Dt, None);
+            creep = Mathf.Max(creep, Vector3.Distance(a, m.Head)); low = Mathf.Min(low, m.Head.y - Bumps.Height(m.Head.x, -m.Head.z));
+        }
+        Say($"bumps: touched and drawn differ by {off * 1000:F1} mm at most in {n} places, lying still you move {creep * 100:F1} cm in 3 s at most, lowest head above the ground {low:F2}");
     }
 
     // wild throws with flailing hands
@@ -197,7 +214,7 @@ public static class Checks
             ("swing", new[] { -11, 1.0, -1, -18, 2.5, -5 }), ("dome", new[] { 9, 1.0, 0, 17, 2, -5 }), ("pipe", new[] { 20, 1.4, -11, 24, 2.6, -20 }), ("top", new[] { 4.5, 6.9, -20.6, -2, 1, 4 }),
             ("rabbit", new[] { 6.4, 1.3, 18.2, 7, 1.5, 20 }), ("duck", new[] { 10.8, 1.3, 20.6, 10.5, 1.6, 22.5 }), ("frog", new[] { 3.9, 1.1, 20.8, 4.2, 1.1, 22.6 }), ("clown", new[] { 0, 2.4, 49, 0, 3.6, 57 }),
             ("eleph", new[] { 42, 2.2, -38, 45, 3.4, -43 }), ("worm", new[] { 43.5, 1.4, 15, 47, 1.9, 7 }), ("house", new[] { -38, 1.4, -40, -44, 1.6, -48 }), ("net", new[] { 9, 1.4, -34, 6, 3.5, -46 }),
-            ("carou", new[] { -36, 1.4, 6, -46, 2.4, 2 }), ("hills", new[] { 30, 1.4, 34, 45, 1.6, 44 }), ("fence", new[] { -52, 1.4, 48, -60, 2.2, 53 }), ("corner", new[] { -54, 1.4, -52, -61, 2.4, -61 }), ("edge", new[] { 57.5, 1.4, 10, 61, 2.0, 22 }), ("high", new[] { 52, 34, 70, 0, 0, 2.0 }) };
+            ("carou", new[] { -36, 1.4, 6, -46, 2.4, 2 }), ("hills", new[] { 30, 1.4, 34, 45, 1.6, 44 }), ("fence", new[] { -52, 1.4, 48, -60, 2.2, 53 }), ("corner", new[] { -54, 1.4, -52, -61, 2.4, -61 }), ("edge", new[] { 57.5, 1.4, 10, 61, 2.0, 22 }), ("bumps", new[] { 4, 0.9, 38, 14, 0, 30 }), ("bumps2", new[] { -30, 1.0, 30, -22, 0.1, 38 }), ("high", new[] { 52, 34, 70, 0, 0, 2.0 }) };
         var cam = game.cam; cam.fieldOfView = 75;
         foreach (var (name, v) in views)
         {
@@ -311,7 +328,7 @@ public static class Checks
             var skin = ape.GetComponentInChildren<SkinnedMeshRenderer>();
             skin.BakeMesh(mesh, true); mesh.GetVertices(list);
             float low = 0; int at = -1;
-            for (int i = 0; i < list.Count; i++) { float d = floor - skin.transform.TransformPoint(list[i]).y; if (d > low) { low = d; at = i; } }
+            for (int i = 0; i < list.Count; i++) { var p = skin.transform.TransformPoint(list[i]); float d = (floor > 0 ? floor : Bumps.Height(p.x, p.z)) - p.y; if (d > low) { low = d; at = i; } }
             if (low > 0.006f) { string bone = skin.bones[skin.sharedMesh.boneWeights[at].boneIndex0].name; parts[bone] = parts.GetValueOrDefault(bone) + 1; }
             return low;
         }
