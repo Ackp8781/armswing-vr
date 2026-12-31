@@ -31,6 +31,7 @@ public class Talk
     public bool Refused { get; private set; }  // the headset does not let the game use the microphone
     public bool Failed { get; private set; }
     public bool Ready => now != "" && now == want;
+    public string Channel => now;
     public event Action Changed;
     public bool silentTest;              // for the online check: never opens the real microphone or speaker of this computer
     public IVivoxService Service => service; // for the online check

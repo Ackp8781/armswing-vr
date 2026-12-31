@@ -1,9 +1,13 @@
 {
-  "code": 45,
-  "name": "1.25.0",
+  "code": 46,
+  "name": "1.26.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "A better mimic: it moves the way you move, talks as often as you do and as loud as your real voice, and answers when somebody has spoken. It can scream and fly at a player with its arms stretched out. Do not let it touch you",
+  "notes": "The mimic understands what you say. Ask it something and it answers with things the player really said. Ask whether it is a mimic, and you will be sorry. Works in many languages, best in English. Everything is understood on your own headset, no voice is stored or sent for it. The game loads 32 MB for this once, after you join a server",
   "history": [
+    {
+      "name": "1.26.0",
+      "notes": "The mimic understands what you say. Ask it something and it answers with things the player really said. Ask whether it is a mimic, and you will be sorry. Works in many languages, best in English. Everything is understood on your own headset, no voice is stored or sent for it. The game loads 32 MB for this once, after you join a server"
+    },
     {
       "name": "1.25.0",
       "notes": "A better mimic: it moves the way you move, talks as often as you do and as loud as your real voice, and answers when somebody has spoken. It can scream and fly at a player with its arms stretched out. Do not let it touch you"
@@ -79,10 +83,6 @@
     {
       "name": "1.8.1",
       "notes": "The game is called Pokol now. Installs over Arm Swing VR and keeps your name and friends"
-    },
-    {
-      "name": "1.8.0",
-      "notes": "A loading screen: the monster comes closer each time its lamp goes out, until the playground opens. Pull a trigger to skip it once everything is loaded"
     }
   ]
 }

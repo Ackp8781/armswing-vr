@@ -57,8 +57,8 @@ public static class MimicCheck
         bool first = true; UnityEngine.Object Copy(UnityEngine.Object o) => first ? o : UnityEngine.Object.Instantiate(o, o is Grasp g ? g.transform.parent : null);
         var it = new Player(game, 4, Copy); first = false; var friend = new Player(game, 5, Copy);
         friend.grasp.gameObject.SetActive(false); friend.ape.gameObject.SetActive(false);
-        friend.net.Open(new NetworkSettings(), true, NetworkEndpoint.LoopbackIpv4, default); it.net.Open(new NetworkSettings(), false, NetworkEndpoint.LoopbackIpv4, NetworkEndpoint.LoopbackIpv4.WithPort(friend.net.Port));
-        friend.mimic.Joined(); it.mimic.Joined(); friend.mimic.firstWait = 1e9f; friend.mimic.untilNextForCheck = 1e9f;
+        friend.net.myPlayerId = "friend"; it.net.myPlayerId = "it"; friend.net.Open(new NetworkSettings(), true, NetworkEndpoint.LoopbackIpv4, default); it.net.Open(new NetworkSettings(), false, NetworkEndpoint.LoopbackIpv4, NetworkEndpoint.LoopbackIpv4.WithPort(friend.net.Port));
+        friend.mimic.Joined(); it.mimic.Joined();  friend.mimic.firstWait = 1e9f; friend.mimic.untilNextForCheck = 1e9f;
         float t = 0; Vector3 stand = V(9, 0, -9); friend.loco.Teleport(stand); friend.hands[0] = V(-0.25, 0.85, -0.25); friend.hands[1] = V(0.25, 0.85, -0.25); it.loco.Teleport(V(0, 0, 2));
         void Play(float seconds, Action each = null) { for (float end = t + seconds; t < end; t += Dt) { friend.Step(t); it.Step(t); each?.Invoke(); if (++frame % 3 == 0) System.Threading.Thread.Sleep(1); } }
 
@@ -124,7 +124,7 @@ public static class MimicCheck
         int demons = 0, faces = 0; Action<string, Vector3, float> ear = (name, at, loud) => { if (name == "demon") demons++; if (name == "caught") faces++; }; Sounds.Heard += ear;
         it.hands[0] = V(-0.25, 0.85, -0.25); it.hands[1] = V(0.25, 0.85, -0.25); it.loco.Teleport(V(-3, 0, 6)); friend.loco.Teleport(V(9, 0, -9)); play(1, null);
         it.mimic.monster = 0; it.mimic.shortestStay = it.mimic.longestStay = 60; friend.net.Take(it.net.MyNumber); play(3, null);
-        it.mimic.Attack(friend.net.MyNumber); float t = 0, high = 0, fast = 0, touch = -1; Vector3 h = it.loco.Head; bool a = false, b = false;
+        it.mimic.Understood("friend", "Do you want to play?"); bool calm = !it.mimic.Screams; it.mimic.Understood("friend", "Wait, are you a mimic?"); Say($"a question: calm {calm}; asked whether it is a mimic: screams {it.mimic.Screams}"); float t = 0, high = 0, fast = 0, touch = -1; Vector3 h = it.loco.Head; bool a = false, b = false;
         play(9, () =>
         {
             t += Dt; if (it.mimic.Screams) { high = Mathf.Max(high, it.loco.Head.y); fast = Mathf.Max(fast, Vector3.Distance(it.loco.Head, h) / Dt); } h = it.loco.Head;

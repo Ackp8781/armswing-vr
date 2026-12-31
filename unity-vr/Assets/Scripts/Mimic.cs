@@ -22,7 +22,7 @@ public class Mimic
     public float Control { get; private set; }     // how much of the body is yours right now, 0 to 1
     public float Will { get; private set; }        // how far you have shaken it off
     public readonly Vector3?[] hands = new Vector3?[2]; public readonly Quaternion[] turns = { Quaternion.identity, Quaternion.identity }; public Quaternion head = Quaternion.identity; // of the body, in your own space
-    public readonly Habits habits; public readonly Parrot parrot;
+    public readonly Habits habits; public readonly Parrot parrot; public readonly Ears ears;
     public Vector3 Lag { get; private set; }       // how far your eyes are behind the head, so that a jerk of the body is soft for you
     Vector3 lastHead;
     public string Goal { get; private set; } = "";
@@ -38,14 +38,14 @@ public class Mimic
     public Mimic(Net net, Talk talk, Locomotion loco, Ape ape, Others others, Burst burst, Grasp grasp, int seed)
     {
         this.net = net; this.talk = talk; this.loco = loco; this.ape = ape; this.others = others; this.burst = burst; this.grasp = grasp;
-        dice = new System.Random(seed); habits = new Habits(seed); parrot = new Parrot(talk);
+        dice = new System.Random(seed); habits = new Habits(seed); parrot = new Parrot(talk); ears = new Ears(talk) { Said = Understood };
         net.TakenOver += Take; net.Turned += Turned; net.Screamed += Screamed; net.Caught += Caught;
     }
 
     float Between(float a, float b) => a + (b - a) * (float)dice.NextDouble();
 
     // A new server: nothing from the last one is kept.
-    public void Joined() { Free(false); here = 0; untilNext = firstWait; parrot.Forget(); }
+    public void Joined() { Free(false); here = 0; untilNext = firstWait; parrot.Forget(); ears.Forget(); }
 
     // ---------------------------------------------------------------- found out
 
@@ -58,6 +58,33 @@ public class Mimic
         Screams = true; prey = who; flight = 0; speedNow = Vector3.zero; carries = false; struggle = 0; Control = 0; parrot.Stop(); talk.Possessed = true; Goal = "scream";
         net.SendScream(who); Shriek(ape);
         grasp.Tell("IT HAS BEEN FOUND OUT", "", 5); Buzz.Both(1, 0.8f);
+    }
+
+    // ---------------------------------------------------------------- what it understands
+
+    const float Hearing = 9;                       // metres
+    static readonly string[] nobody = new string[0]; readonly List<(float far, string id)> close = new List<(float, string)>();
+    IEnumerable<string> Near()
+    {
+        close.Clear();
+        foreach (var p in net.peers.Values) if (!string.IsNullOrEmpty(p.playerId) && !others.Hidden(p) && p.Read(net.Clock, out var s)) { float far = Vector3.Distance(s.neck.p, loco.Head); if (far < Hearing) close.Add((far, p.playerId)); }
+        close.Sort((a, b) => a.far.CompareTo(b.far));
+        foreach (var c in close) yield return c.id;
+    }
+
+    // Somebody near has said this.
+    Words.Kind asked; string askedText; float listens;
+    public void Understood(string playerId, string text)
+    {
+        if (Now != State.Taken || Screams) return;
+        foreach (var p in net.peers) if (p.Value.playerId == playerId)
+        {
+            var kind = Words.Of(text); listens = 0;
+            if (kind == Words.Kind.Accuse) { Attack(p.Key); return; }
+            if (kind is Words.Kind.Question or Words.Kind.YesNo or Words.Kind.Greeting) { asked = kind; askedText = text; friend = p.Value; retarget = Between(8, 14); sayIn = Between(0.1f, 0.4f); answered = true; }
+            else sayIn = Mathf.Min(sayIn, 0.4f);
+            return;
+        }
     }
 
     // The nearest one, when nobody in particular has asked.
@@ -172,6 +199,7 @@ public class Mimic
         here += dt; Fate(dt);
         able = can && !menu && !burst.Busy && (real[0] != null || real[1] != null);
         parrot.Step(dt, Now == State.You || Now == State.Taken && Control > 0.6f);
+        ears.Step(dt, Now == State.Taken && !Screams ? Near() : nobody, parrot);
         if (Now != State.You && net.peers.Count == 0) Free(false);
         for (int i = 0; i < 2; i++) { hands[i] = real[i]; turns[i] = realTurns[i]; }
         head = headTurn;
@@ -322,11 +350,18 @@ public class Mimic
         // it does not interrupt, unless somebody goes on and on
         heard = talking ? heard + dt : 0;
         if (talking && heard < 9) { answered = false; sayIn = Mathf.Max(sayIn, 0.3f); }
-        else if (wasTalking && !answered) { answered = true; if (dice.NextDouble() < 0.95) sayIn = Between(0.25f, 0.9f); }
+        else if (wasTalking && !answered) 
+        {
+            answered = true; if (dice.NextDouble() < 0.95) sayIn = Between(0.25f, 0.9f);
+            // it waits until it has understood that, but not for ever
+            if (ears.Ready && far < Hearing) { listens = 4.5f; }
+        }
+        if (talking) listens = 0; else if (listens > 0) { listens -= dt; return; }
         wasTalking = talking;
         if (talking && heard < 9 || (sayIn -= dt) > 0) return;
         heard = 0;
-        if (far > 28 || parrot.Speak() == 0) sayIn = 1;
+        if (far > 28 || parrot.Speak(asked, askedText) == 0) sayIn = 1;
+        asked = Words.Kind.Nothing; askedText = null;
     }
 
     // The monster comes out of the body, if there is a friend to see it and room for it.

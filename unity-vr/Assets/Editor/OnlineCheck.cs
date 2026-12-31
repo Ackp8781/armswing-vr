@@ -146,6 +146,46 @@ public static class OnlineCheck
         }
     }
 
+    // The whole way: one player asks aloud, the voice service carries it, the other headset writes it down and finds an answer. WAVS: a folder with NAME_kind.wav, me_*.wav is what the taken player said before. MODEL: ears.bin
+    public static void RunEars() => Begin(PlayEars);
+    static async void PlayEars()
+    {
+        int code = 1; Ears ears = null; Parrot parrot = null; string heard = null; double worst = 0;
+        EditorApplication.CallbackFunction step = () =>
+        {
+            float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f); a?.net.Step(dt, Stand(0)); b?.net.Step(dt, Stand(2)); a?.talk.Step(dt, new Vector3(0, 1, 0), Quaternion.identity); b?.talk.Step(dt, new Vector3(2, 1, 0), Quaternion.identity);
+            var w = System.Diagnostics.Stopwatch.StartNew(); ears?.Step(dt, new[] { a.net.myPlayerId }, parrot); worst = Math.Max(worst, w.Elapsed.TotalMilliseconds);
+        };
+        float[] Sound(string f, out int rate) { var x = System.IO.File.ReadAllBytes(f); int at = 12; rate = BitConverter.ToInt32(x, 24); while (System.Text.Encoding.ASCII.GetString(x, at, 4) != "data") at += 8 + BitConverter.ToInt32(x, at + 4); at += 8; var r = new float[(x.Length - at) / 2]; for (int i = 0; i < r.Length; i++) r[i] = BitConverter.ToInt16(x, at + i * 2) / 32768f; return r; }
+        try
+        {
+            string run = Guid.NewGuid().ToString("N").Substring(0, 8), dir = Environment.GetEnvironmentVariable("WAVS");
+            a = new Online(UnityServices.CreateServices("a" + run), "a" + run); b = new Online(UnityServices.CreateServices("b" + run), "b" + run); a.talk.silentTest = b.talk.silentTest = true;
+            new GameObject("Listener").AddComponent<AudioListener>(); EditorApplication.update += step; await Task.WhenAll(a.SignIn(), b.SignIn()); await a.Create(false); await Until(() => a.talk.Ready, 25); await b.JoinCode(a.code);
+            if (!await Until(() => b.talk.Ready && b.talk.Hears(a.net.myPlayerId), 25)) return;
+            typeof(Unity.Services.Vivox.VivoxService).GetProperty("Instance").SetValue(null, b.talk.Service);
+            parrot = new Parrot(b.talk);
+            foreach (var f in System.IO.Directory.GetFiles(dir, "me_*.wav").OrderBy(f => f)) { var x = Sound(f, out int rate); foreach (float v in x) parrot.Hear(v, rate); for (int i = 0; i < rate; i++) parrot.Hear(0, rate); }
+            var e = new Ears(b.talk) { Said = (who, text) => heard = text }; await e.Load(Environment.GetEnvironmentVariable("MODEL")); ears = e; Say($"model loaded {e.Ready}; {parrot.Count} phrases of the player");
+            bool known = await Until(() => !parrot.Unread(out _), 30); Say($"all phrases read {known}"); code = 0; int right = 0, all = 0;
+            foreach (var f in System.IO.Directory.GetFiles(dir, "*_*.wav").Where(f => !System.IO.Path.GetFileName(f).StartsWith("me_")).OrderBy(f => f))
+            {
+                string name = System.IO.Path.GetFileNameWithoutExtension(f), want = name.Split('_')[1]; heard = null; var x = Sound(f, out int rate); a.talk.Say(f); await Task.Delay((int)(1000f * x.Length / rate)); a.talk.Say(null); float from = Time.realtimeSinceStartup;
+                await Until(() => heard != null, 6); var kind = Words.Of(heard ?? ""); bool ok = kind.ToString().ToLower() == want; all++; if (ok) right++; string answer = "";
+                if (kind is Words.Kind.Question or Words.Kind.YesNo or Words.Kind.Greeting) { parrot.Speak(kind, heard); answer = $", answers \"{parrot.LastText?.Trim()}\""; await Task.Delay(300); parrot.Stop(); }
+                Say($"{(ok ? "right" : "WRONG")} {name}: {kind} after {Time.realtimeSinceStartup - from:F1} s, \"{heard?.Trim()}\"{answer}");
+            }
+            Say($"{right} of {all} understood; languages {e.Languages}; the game never waited longer than {worst:F1} ms"); if (right < all * 0.7f) code = 2;
+        }
+        catch (Exception e) { Debug.LogException(e); code = 1; }
+        finally
+        {
+            ears?.Forget(); ears = null;
+            foreach (var o in new[] { a, b }) try { if (o != null && o.signedIn) { await o.Leave(); await o.Auth.DeleteAccountAsync(); Say("test player deleted"); } } catch (Exception e) { Say("could not delete a test player: " + e.Message); }
+            EditorApplication.update -= step; Say("ears " + (code == 0 ? "work" : "FAILED")); EditorApplication.Exit(code);
+        }
+    }
+
     // Takes the sound of one player as it arrives, before distance makes it quieter.
     class Tapped : MonoBehaviour
     {

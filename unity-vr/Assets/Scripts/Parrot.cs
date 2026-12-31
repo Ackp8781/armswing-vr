@@ -30,7 +30,7 @@ public class Parrot
 
     readonly Talk talk;
     readonly System.Random dice = new System.Random();
-    readonly List<short[]> phrases = new List<short[]>(); readonly List<int> said = new List<int>();
+    readonly List<short[]> phrases = new List<short[]>(); readonly List<string> texts = new List<string>(); readonly List<int> said = new List<int>(); // texts: what the phrases say, null as long as nobody has listened to them (Ears.cs)
     Ear ear; int read; AudioSource own; AudioClip clip;
     readonly List<float> take = new List<float>(); float silent, noise = 0.002f, loudFor; float[] piece; int filled;
     float left; string file;
@@ -47,7 +47,7 @@ public class Parrot
 
     public Parrot(Talk talk) => this.talk = talk;
 
-    public void Forget() { Stop(); phrases.Clear(); said.Clear(); take.Clear(); silent = loudFor = 0; pauses.Clear(); sinceLast = -1; last = -1; usual = 0; Voice = false; Deaf(); }
+    public void Forget() { Stop(); phrases.Clear(); texts.Clear(); said.Clear(); take.Clear(); silent = loudFor = 0; pauses.Clear(); sinceLast = -1; last = -1; usual = 0; Voice = false; Deaf(); }
 
     void Deaf() { if (ear == null) return; if (Application.isPlaying) UnityEngine.Object.Destroy(ear.gameObject); else UnityEngine.Object.DestroyImmediate(ear.gameObject); ear = null; }
 
@@ -115,20 +115,40 @@ public class Parrot
         }
         // what would be too loud is bent, not cut off
         var kept = new short[p.Length]; for (int i = 0; i < p.Length; i++) { float x = p[i] * gain, a = Mathf.Abs(x); if (a > 0.6f) x = Mathf.Sign(x) * (0.6f + 0.36f * (float)Math.Tanh((a - 0.6f) / 0.36f)); kept[i] = (short)(x * 32000); }
-        phrases.Add(kept);
-        if (phrases.Count > Most) { phrases.RemoveAt(0); last--; for (int i = said.Count - 1; i >= 0; i--) if (--said[i] < 0) said.RemoveAt(i); }
+        phrases.Add(kept); texts.Add(null);
+        if (phrases.Count > Most) { phrases.RemoveAt(0); texts.RemoveAt(0); last--; for (int i = said.Count - 1; i >= 0; i--) if (--said[i] < 0) said.RemoveAt(i); }
+    }
+
+    // For Ears.cs: a phrase whose words are not known yet, the newest first, and what it turned out to say.
+    public bool Unread(out short[] phrase) { int i = texts.LastIndexOf(null); phrase = i < 0 ? null : phrases[i]; return i >= 0; }
+    public void Read(short[] phrase, string text) { int i = phrases.IndexOf(phrase); if (i >= 0) texts[i] = text ?? ""; }
+    public string LastText => last >= 0 && last < texts.Count ? texts[last] : null;
+
+    // Of all you have said, what answers this best. It is always something you really said.
+    int Answer(Words.Kind kind, string question)
+    {
+        int found = -1; float best = -1e9f;
+        for (int i = 0; i < phrases.Count; i++)
+        {
+            int ago = said.LastIndexOf(i); // the same again only when nothing else fits, and never twice in a row
+            float fit = Words.Fits(texts[i], kind, question) + 0.8f * (float)dice.NextDouble() - (ago < 0 ? 0 : ago == said.Count - 1 ? 6 : 1.5f) - 0.12f * phrases[i].Length / Rate;
+            if (fit > best) { best = fit; found = i; }
+        }
+        return found;
     }
 
     // Says something you said before, not one of the last few again. Returns how long it takes; 0 when it knows nothing.
-    public float Speak()
+    // kind and question: what it answers, when somebody has asked something.
+    public float Speak(Words.Kind kind = Words.Kind.Nothing, string question = null)
     {
         if (phrases.Count == 0 || !talk.Open || !Allowed) return 0;
         Stop();
         // often it goes on with what you said after that, the way a talk goes on
         int i = last + 1;
         if (last < 0 || i >= phrases.Count || said.Contains(i) || dice.NextDouble() < 0.45) do i = dice.Next(phrases.Count); while (said.Contains(i) && said.Count < phrases.Count);
+        if (kind is not (Words.Kind.Nothing or Words.Kind.Other)) i = Answer(kind, question);
         last = i;
-        said.Add(i); while (said.Count > phrases.Count / 2) said.RemoveAt(0);
+        said.Remove(i); said.Add(i); while (said.Count > phrases.Count / 2) said.RemoveAt(0);
         // now and then a little too low. Somebody who listens well could notice
         float pitch = dice.NextDouble() < 0.08 ? 0.95f : 1; var p = phrases[i]; int n = (int)(p.Length / pitch);
         file = Path.Combine(Application.temporaryCachePath, "mimic" + dice.Next(1000000) + ".wav");

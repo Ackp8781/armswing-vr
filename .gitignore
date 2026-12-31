@@ -12,3 +12,7 @@ model-src/burst/scene.npz
 model-src/burst/blood.npz
 model-src/burst/tex/
 model-src/burst/pack/
+
+# only for the checks on this computer, the game does not need them: from the same release of whisper.unity (1.4.0)
+unity-vr/Packages/com.whisper.unity/Plugins/Windows/
+unity-vr/Packages/com.whisper.unity/Plugins/Windows.meta
