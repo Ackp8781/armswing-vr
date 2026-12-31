@@ -1,0 +1,22 @@
+partdown 3
+part "Worm teeth" {
+  material "PLA"
+  color "#cdbb98"
+  made by print
+  // Teeth and eye glints
+  sketch s1 on xz(58 mm) { outline = polygon([[-110 mm, 188 mm], [-101 mm, 130 mm], [-83 mm, 137 mm], [-74 mm, 188 mm]]) }
+  e1 = extrude(s1, 26 mm)
+  sketch s2 on xz(58 mm) { outline = polygon([[-66 mm, 216 mm], [-57 mm, 164 mm], [-39 mm, 171 mm], [-30 mm, 216 mm]]) }
+  e2 = extrude(s2, 27 mm)
+  sketch s3 on xz(58 mm) { outline = polygon([[-18 mm, 218 mm], [-9 mm, 150 mm], [9 mm, 157 mm], [18 mm, 218 mm]]) }
+  e3 = extrude(s3, 26 mm)
+  sketch s4 on xz(58 mm) { outline = polygon([[30 mm, 216 mm], [39 mm, 168 mm], [57 mm, 175 mm], [66 mm, 216 mm]]) }
+  e4 = extrude(s4, 27 mm)
+  sketch s5 on xz(58 mm) { outline = polygon([[74 mm, 188 mm], [83 mm, 126 mm], [101 mm, 133 mm], [110 mm, 188 mm]]) }
+  e5 = extrude(s5, 26 mm)
+  sketch s6 on xy(322 mm) { outline = polygon([[-90 mm, -112 mm], [-72 mm, -112 mm], [-72 mm, -94 mm], [-90 mm, -94 mm]]) }
+  e6 = extrude(s6, 18 mm)
+  sketch s7 on xy(322 mm) { outline = polygon([[106 mm, -112 mm], [124 mm, -112 mm], [124 mm, -94 mm], [106 mm, -94 mm]]) }
+  e7 = extrude(s7, 18 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

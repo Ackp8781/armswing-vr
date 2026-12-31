@@ -1,6 +1,6 @@
 # Builds the playground game model from the Claude 3D Builds parts: places every piece, maps the
 # painted textures along the grain, and bakes moonlight, lamp light and shadows into the corners.
-# blender --background --python playground_to_glb.py -- STL_DIR layout.json playground.glb
+# blender --background --python play.py -- STL_DIR layout.json playground.glb
 import bpy, bmesh, sys, os, json, time
 import numpy as np
 from mathutils import Vector
@@ -10,8 +10,8 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 J=json.load(open(lay)); rng=np.random.default_rng(3); D=np.pi/180
 lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4); enc=lambda c:np.where(c<=.0031308,c*12.92,1.055*np.clip(c,1e-9,None)**(1/2.4)-.055)
 rgb=lambda h:lin(np.array([int(h[i:i+2],16)/255 for i in (1,3,5)]))
-METRES=dict(wood=1.5,paint=1.8,stone=2.4,fur=1.1,glow=1,ground=2.4,sand=2)      # size of one texture tile
-MAXEDGE=dict(fence_bars=9,tree_a=2.6,tree_b=2.6,swing_chains=9,broken_swing=9,balloon_strings=9,dome_red=2,dome_blue=2)
+METRES=dict(wood=1.5,paint=1.8,stone=2.4,fur=1.1,glow=1,ground=2.4,sand=2,hill=2.4)      # size of one texture tile
+MAXEDGE=dict(fence_bars=9,fence_boards=9,net_ropes=9,house_walls=2,tree_a=3.5,tree_b=3.5,tree_c=9,tree_d=9,swing_chains=9,broken_swing=9,balloon_strings=9,dome_red=2,dome_blue=2)
 #                                                            # corners closer than this carry the light
 def part(name):
     look=J['parts'][name]['look']; bpy.ops.wm.stl_import(filepath=os.path.join(stl,name+'.stl')); o=bpy.context.selected_objects[0]
@@ -31,18 +31,20 @@ def part(name):
         if not long: break
         bmesh.ops.subdivide_edges(bm,edges=long,cuts=1); bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>3])
     P=np.array([[v.co for v in f.verts] for f in bm.faces]); U=np.array([[l[uv].uv for l in f.loops] for f in bm.faces]); bm.free(); return solid,P,U
-CACHE={n:part(n) for n in J['parts']}; USE={}
+CACHE={n:part(n) for n in J['parts'] if not J['parts'][n]['modelOnly']}; USE={}
 for o in J['layout']:
-    for p in J['pieces'][o['piece']]: USE[p]=USE.get(p,0)+len(CACHE[p][1])
+    for p in J['pieces'][o['piece']]:
+        if p in CACHE: USE[p]=USE.get(p,0)+len(CACHE[p][1])
 print('LINES',sorted(USE.items(),key=lambda q:-q[1])[:14])
 def turn(P,o):
     a=o['turn']*D; c,s=np.cos(a),np.sin(a); return np.stack([P[...,0]*c+P[...,2]*s+o['x'],P[...,1]+o['y'],-P[...,0]*s+P[...,2]*c+o['z']],-1)
 MOVE={'swing':'Swing','swing_broken':'Swing','spinner':'Spinner','balloons':'Balloons'}
 items=[]; collide=[]; shade=[]; n=0       # items: node, look, tris, uvs, tint, pivot, far
 for o in J['layout']:
-    pc=o['piece']; node=None; far=max(abs(o['x']),abs(o['z']))>40
+    pc=o['piece']; node=None; far=max(abs(o['x']),abs(o['z']))>62
     if pc in MOVE: node=MOVE[pc]+(str(n) if MOVE[pc]=='Swing' else ''); n+=MOVE[pc]=='Swing'
     for p in J['pieces'][pc]:
+        if p not in CACHE: continue
         info=J['parts'][p]; solid,P,U=CACHE[p]; W=turn(P,o); S=turn(solid,o)
         if info['solid'] and not far: collide.append(S)
         if node is None and pc!='fence' and p!='lamp_bulb' and not far: shade.append(S)
@@ -51,15 +53,17 @@ for o in J['layout']:
         elif node is None: tint=tint*(.86+.28*rng.random())
         items.append((node,p if info['look']=='face' else info['look'],W,U,tint,(o['x'],o['y'],o['z']),far))
 # ---- ground with a worn path from the gate to the middle, and dead grass
-R=62; c=np.concatenate([np.arange(-R,-37,3.),np.arange(-37,37.1,1.25),np.arange(40,R+1,3.)]); gx,gz=np.meshgrid(c,c); K=len(c); q=np.arange(K*K).reshape(K,K)
+R=88; c=np.concatenate([np.arange(-R,-61,4.),np.linspace(-60,60,81),np.arange(64,R+1,4.)]); gx,gz=np.meshgrid(c,c); K=len(c); q=np.arange(K*K).reshape(K,K)
 G=np.stack([gx,0*gx,gz],-1).reshape(-1,3); a,b,d,e=q[:-1,:-1].ravel(),q[:-1,1:].ravel(),q[1:,1:].ravel(),q[1:,:-1].ravel(); GT=np.concatenate([np.stack([a,d,b],1),np.stack([a,e,d],1)]); GP=G[GT]
 items.append((None,'ground',GP,GP[...,[0,2]]/METRES['ground'],None,None,False))
 def path_amount(p):
-    x,z=p[...,0],p[...,2]; w=np.sin(z*.31)*.7; d=np.where(z>-14,np.abs(x-w),9); ring=np.abs(np.hypot(x,z-6)-13); return np.clip(1.6-np.minimum(d,ring)*.75,0,1)
-tuft=[]
-while len(tuft)<1500:
-    x,z=rng.uniform(-37,37,2)
-    if path_amount(np.array([x,0,z]))>.15 or (abs(x)<2 and -15<z<6): continue
+    x,z=p[...,0],p[...,2]; w=np.sin(z*.31)*.7; d=np.where((z>-14)&(z<58),np.abs(x-w),9); q=np.hypot(x,z); ring=np.minimum(np.abs(np.hypot(x,z-6)-13),np.abs(q-41+np.sin(np.arctan2(z,x)*5)*.8)); side=np.where((np.abs(x)>12)&(np.abs(x)<41),np.abs(z-np.sin(x*.27)*.8),9); return np.clip(1.6-np.minimum(np.minimum(d,ring),side)*.75,0,1)
+tuft=[]; SIZE=dict(mat_long=(7,3.8),mat_square=(5.6,5.6),mat_small=(4.2,3),hill=(8.8,8),carousel=(4.9,4.9),sandbox=(5,5),elephant=(2,2),house=(2,1.6))
+cover=[(o['x'],o['z'],np.cos(o['turn']*D),np.sin(o['turn']*D),*SIZE[o['piece']]) for o in J['layout'] if o['piece'] in SIZE]
+def covered(x,z): return any(abs((x-a)*c-(z-b)*s)<w and abs((x-a)*s+(z-b)*c)<d for a,b,c,s,w,d in cover)
+while len(tuft)<2700:
+    x,z=rng.uniform(-60,60,2)
+    if path_amount(np.array([x,0,z]))>.15 or (abs(x)<2 and -15<z<6) or covered(x,z): continue
     for _ in range(3):
         t=rng.uniform(0,6.28); w=.05+.04*rng.random(); h=.16+.34*rng.random(); l=rng.normal(0,.12,2); s=np.array([np.cos(t)*w,0,np.sin(t)*w]); m=np.array([x+rng.normal(0,.1),-.01,z+rng.normal(0,.1)]); tuft.append([m-s,m+s,m+[l[0],h,l[1]]])
 tuft=np.array(tuft); items.append((None,'grass',tuft,np.tile([[0,0],[.1,0],[.05,.3]],(len(tuft),1,1)),rgb('#6f6a42'),None,False))
@@ -68,13 +72,13 @@ allS=np.concatenate(shade); V=allS.reshape(-1,3); bvh=BVHTree.FromPolygons([tupl
 MOON=np.array([.42,.50,-.76]); MOON/=np.linalg.norm(MOON); MOONC=np.array([.36,.50,.78])*1.15; SKY=np.array([.16,.215,.32])*1.15; LAMPC=np.array([1.,.60,.27])*62
 FLICKER=2
 lamps=[(np.array([x+1.2*np.sin(t*D),5.7,z+1.2*np.cos(t*D)])) for i,(x,z,t) in enumerate(J['lamps']) if i!=FLICKER]
-hemi=[]
+lampA=np.array(lamps); hemi=[]
 for i in range(14): u=(i+.5)/14; r=np.sqrt(u); f=i*2.39996; hemi.append((r*np.cos(f),r*np.sin(f),np.sqrt(1-u)))
 hemi=np.array(hemi); rays=0
 def light(P,N,far):                                                       # one value per point
     global rays; L=np.zeros((len(P),3)); ray=bvh.ray_cast
     for i in range(len(P)):
-        p,nn=P[i],N[i]; o=p+nn*.025; vo=Vector(o); up=.5+.5*nn[1]; ao=1.
+        p,nn=P[i],N[i]; near=lampA[((lampA-p)**2).sum(1)<361]; o=p+nn*.025; vo=Vector(o); up=.5+.5*nn[1]; ao=1.
         if not far:
             t=np.cross(nn,(0,1,0) if abs(nn[1])<.9 else (1,0,0)); t/=np.linalg.norm(t); b=np.cross(nn,t); hits=0.
             for d in hemi@np.stack([t,b,nn]):
@@ -86,7 +90,7 @@ def light(P,N,far):                                                       # one 
             ao=1-hits/len(hemi); rays+=len(hemi)
         c=SKY*(.35+.65*up)*(.18+.82*ao); m=nn@MOON
         if m>0 and (far or ray(vo,Vector(MOON),60)[3] is None): c=c+MOONC*m
-        for l in lamps:
+        for l in near:
             d=l-o; r=np.sqrt(d@d); w=(nn@d)/r
             if r>19 or w<-.15: continue
             k=np.clip((w+.15)/1.15,0,1)/(7+r*r)*np.clip(1-r/19,0,1)**1.2*np.clip(.25+1.3*d[1]/r,.12,1)
@@ -103,14 +107,15 @@ for node,look,P,U,tint,piv,far in items:
     if look=='glow': col=np.tile([1.,.86,.55],(len(pt),1))
     else:
         L=light(pt[first],nn[first],far)[inv]
-        if look=='ground': g=path_amount(pt)[:,None]; t=rgb('#5d6040')*(1-g)+rgb('#8a7556')*g
+        if look=='ground': g=path_amount(pt)[:,None]; t=rgb('#6f7448')*(1-g)+rgb('#a08863')*g
+        elif look=='hill': t=np.tile(rgb('#6f7448'),(len(pt),1))
         elif look=='grass': t=np.where(pt[:,1:2]>.02,tint*1.25,tint*.45)
         elif look.startswith('face') or look.endswith('_face'): t=np.ones((len(pt),3))
         else:                                                             # dirt creeps up from the ground
             w=np.exp(-np.clip(pt[:,1:2],0,None)/.55)*.55; t=np.tile(tint,(len(pt),1))*(1-w)+rgb('#3d3226')*w
         col=L*t
     if node: name=f'{node}_{look}'
-    else: m=P.mean(1).mean(0); name=f'Map_{look}_{int(np.clip((m[0]+36)//24,0,2))}{int(np.clip((m[2]+36)//24,0,2))}' if not far else f'Map_{look}_far'
+    else: m=P.mean(1).mean(0); name=f'Map_{look}_{int(np.clip((m[0]+60)//24,0,4))}{int(np.clip((m[2]+60)//24,0,4))}' if not far else f'Map_{look}_far'
     groups.setdefault(name,(piv if node else (0,0,0),look,[],[],[],[])); g=groups[name]
     for l,v in zip(g[2:],(P,U,col.reshape(-1,3,3),N)): l.append(v)
 z=lambda p:np.stack([p[...,0],-p[...,2],p[...,1]],-1)                      # game axes to Blender axes

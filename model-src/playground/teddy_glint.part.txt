@@ -1,0 +1,10 @@
+partdown 3
+part "Teddy glint" {
+  material "PLA"
+  color "#cdbb98"
+  made by print
+  // Glint in the good eye
+  sketch s1 on xy(329 mm) { outline = polygon([[-41 mm, -139 mm], [-36 mm, -139 mm], [-36 mm, -130 mm], [-41 mm, -130 mm]]) }
+  e1 = extrude(s1, 5 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

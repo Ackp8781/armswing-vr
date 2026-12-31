@@ -1,0 +1,20 @@
+partdown 3
+part "Doll lips" {
+  material "PLA"
+  color "#8e3a30"
+  made by print
+  // Small mouth and cheeks
+  sketch s1 on xz(184 mm) { outline = polygon([[0 mm, 18 mm], [27 mm, 31 mm], [9 mm, 41 mm], [0 mm, 36 mm], [-9 mm, 41 mm], [-27 mm, 31 mm]]) }
+  e1 = extrude(s1, 9 mm)
+  sketch s2_0 on xz(183 mm) { outline = polygon([[-94.73 mm, 39.29 mm], [-84.45 mm, 48.49 mm], [-84.45 mm, 61.51 mm], [-94.73 mm, 70.71 mm], [-109.27 mm, 70.71 mm], [-119.55 mm, 61.51 mm], [-119.55 mm, 48.49 mm], [-109.27 mm, 39.29 mm]]) }
+  sketch s2_1 on xz(188.4 mm) { outline = polygon([[-96.18 mm, 42.44 mm], [-87.96 mm, 49.8 mm], [-87.96 mm, 60.2 mm], [-96.18 mm, 67.56 mm], [-107.82 mm, 67.56 mm], [-116.04 mm, 60.2 mm], [-116.04 mm, 49.8 mm], [-107.82 mm, 42.44 mm]]) }
+  e2_1 = loft([s2_0, s2_1])
+  sketch s2_2 on xz(190 mm) { outline = polygon([[-99.46 mm, 49.5 mm], [-95.86 mm, 52.72 mm], [-95.86 mm, 57.28 mm], [-99.46 mm, 60.5 mm], [-104.54 mm, 60.5 mm], [-108.14 mm, 57.28 mm], [-108.14 mm, 52.72 mm], [-104.54 mm, 49.5 mm]]) }
+  e2_2 = loft([s2_1, s2_2])
+  sketch s3_0 on xz(183 mm) { outline = polygon([[109.27 mm, 39.29 mm], [119.55 mm, 48.49 mm], [119.55 mm, 61.51 mm], [109.27 mm, 70.71 mm], [94.73 mm, 70.71 mm], [84.45 mm, 61.51 mm], [84.45 mm, 48.49 mm], [94.73 mm, 39.29 mm]]) }
+  sketch s3_1 on xz(188.4 mm) { outline = polygon([[107.82 mm, 42.44 mm], [116.04 mm, 49.8 mm], [116.04 mm, 60.2 mm], [107.82 mm, 67.56 mm], [96.18 mm, 67.56 mm], [87.96 mm, 60.2 mm], [87.96 mm, 49.8 mm], [96.18 mm, 42.44 mm]]) }
+  e3_1 = loft([s3_0, s3_1])
+  sketch s3_2 on xz(190 mm) { outline = polygon([[104.54 mm, 49.5 mm], [108.14 mm, 52.72 mm], [108.14 mm, 57.28 mm], [104.54 mm, 60.5 mm], [99.46 mm, 60.5 mm], [95.86 mm, 57.28 mm], [95.86 mm, 52.72 mm], [99.46 mm, 49.5 mm]]) }
+  e3_2 = loft([s3_1, s3_2])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,16 @@
+partdown 3
+part "House boards" {
+  material "Pine"
+  color "#3a2a22"
+  made by print
+  // Boards nailed over one window, and the door hanging open
+  frame f1 = place(origin: [184 mm, -70 mm, 115 mm], z: [0, 0.95203, 0.30601], x: [-1, 0, 0])
+  sketch s2 on f1 { outline = polygon([[-3.5 mm, -11 mm], [3.5 mm, -11 mm], [3.5 mm, 11 mm], [-3.5 mm, 11 mm]]) }
+  e2 = extrude(s2, 147.05 mm)
+  frame f3 = place(origin: [184 mm, -70 mm, 168 mm], z: [0, 0.94595, -0.32432], x: [-1, 0, 0])
+  sketch s4 on f3 { outline = polygon([[-3.5 mm, -10 mm], [3.5 mm, -10 mm], [3.5 mm, 10 mm], [-3.5 mm, 10 mm]]) }
+  e4 = extrude(s4, 148 mm)
+  sketch s5 on xz(152 mm) { outline = polygon([[66 mm, 4 mm], [150 mm, 4 mm], [158 mm, 180 mm], [70 mm, 186 mm]]) }
+  e5 = extrude(s5, 14 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

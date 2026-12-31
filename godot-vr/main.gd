@@ -3,7 +3,7 @@ extends Node3D
 # Press your hands on the ground or anything in the playground and push to move, jump and climb.
 # Right thumbstick left/right snap-turns 30 degrees.
 
-const VERSION_CODE := 14  # keep in step with version/code in export_presets.cfg
+const VERSION_CODE := 15  # keep in step with version/code in export_presets.cfg
 const UPDATE_URL := "https://ackp8781.github.io/armswing-vr/version.json"
 const HEAD_RADIUS := 0.25    # size of the body ball in metres
 const GRAVITY := 9.8          # m/s2
@@ -19,7 +19,9 @@ const STEP_TIME := 0.17       # seconds a buddy hand is in the air
 const HAND_RADIUS := 0.05     # a hand touches things this far from its centre
 const GRAB_REACH := 0.012     # and grabs a wall that is this much further away
 const SLIDE_FRICTION := 0.25  # slides and roofs are slippery
-const EDGE := 35.3            # you stay inside the fence
+const FENCE := 60.0           # the fence stands this far from the middle on all four sides
+const FENCE_TOP := 5.3
+const EDGE := FENCE - 0.6     # your head can never get closer to the fence line than this, at any height
 const MOON_DIR := Vector3(0.42, 0.50, -0.76)  # towards the moon; same as in playground_to_glb.py
 const NIGHT := Color(0.06, 0.09, 0.135)
 const FLICKER_LAMP := Vector3(-11.82, 5.75, -14.21)  # this lamp is not in the baked light
@@ -167,7 +169,7 @@ func _build_world() -> void:
 	pool.rotation.x = -PI / 2
 	flicker.append(pool)
 	# pairs of eyes between the trees outside the fence; they close when you come near
-	for p in [Vector3(-41, 1.5, -12), Vector3(-16, 1.9, -42), Vector3(18, 1.3, -41), Vector3(42, 2.2, 5), Vector3(-42, 1.2, 20), Vector3(20, 1.7, 41)]:
+	for p in [Vector3(-65, 2.3, -12), Vector3(-16, 2.5, -66), Vector3(18, 2.1, -65), Vector3(66, 2.6, 5), Vector3(-66, 2.2, 30), Vector3(22, 2.4, 65), Vector3(65, 2.3, -40), Vector3(-30, 2.2, 66)]:
 		var pair := Node3D.new()
 		add_child(pair)
 		pair.look_at_from_position(p, Vector3(0, p.y, 0))
@@ -186,10 +188,14 @@ func _build_world() -> void:
 		orbs.append(om)
 
 # Glowing bulbs of the lamps that never fail
-const LAMPS := [Vector3(-4.8, 5.8, 2), Vector3(5.96, 5.8, -10.4), Vector3(22.8, 5.8, 3), Vector3(4, 5.8, 29.2), Vector3(-26.96, 5.8, 8.6), Vector3(17.41, 5.8, 27.13)]
-# Both fort towers, the HELP blocks, dome, monkey bars, doll, pipe, teddy, spinner and gate
+const LAMPS := [Vector3(-4.8, 5.8, 2), Vector3(5.96, 5.8, -10.4), Vector3(25.8, 5.8, 3), Vector3(4, 5.8, 29.2), Vector3(-26.96, 5.8, 8.6),
+	Vector3(17.41, 5.8, 27.13), Vector3(4.96, 5.8, 51.6), Vector3(-6.4, 5.8, -37.96), Vector3(35.04, 5.8, -38.4), Vector3(-41.6, 5.8, -42.04),
+	Vector3(42.2, 5.8, 14), Vector3(-40.04, 5.8, -4.4), Vector3(-38.04, 5.8, 32.6), Vector3(34.04, 5.8, 37.4), Vector3(42.04, 5.8, -13.4)]
+# Both fort towers, the HELP blocks, dome, monkey bars, doll, pipe, teddy, spinner and gate,
+# then the net top, elephant, caterpillar, carousel roof, a playhouse, the highest stump and a hill
 const ORBS := [Vector3(-4.5, 3.9, -22), Vector3(4.5, 6.3, -22), Vector3(-17.55, 8.7, -20), Vector3(17, 5.2, -5), Vector3(-10.5, 3.6, 10),
-	Vector3(-23.5, 4.0, 16.2), Vector3(22.4, 1.5, -20), Vector3(-5, 4.8, 21), Vector3(10, 1.2, 8), Vector3(0, 1.2, 32)]
+	Vector3(-23.5, 4.0, 16.2), Vector3(22.4, 1.5, -20), Vector3(-5, 4.8, 21), Vector3(10, 1.2, 8), Vector3(0, 1.2, 55.9),
+	Vector3(0, 9.6, -46), Vector3(46, 3.8, -44), Vector3(47.75, 0.9, -0.1), Vector3(-46, 7.1, 2), Vector3(-46, 1.2, -47), Vector3(33.6, 2.8, 44.2), Vector3(47, 2.0, 42)]
 
 func _sprite(picture: String, size: Vector2, color: Color, pos: Vector3, add: bool) -> MeshInstance3D:
 	var quad := QuadMesh.new(); quad.size = size
@@ -239,8 +245,10 @@ func _build_playground() -> void:
 	for side in [-1.0, 1.0]:
 		for along in [true, false]:
 			var fence := BoxShape3D.new()
-			fence.size = Vector3(72, 3.6, 0.2) if along else Vector3(0.2, 3.6, 72)
-			_add_solid(fence, Vector3(0, 1.8, side * 36) if along else Vector3(side * 36, 1.8, 0))
+			# thick, and all of the thickness is on the outside
+			var out: float = side * (FENCE + 0.95)
+			fence.size = Vector3(2 * FENCE + 4, FENCE_TOP, 2) if along else Vector3(2, FENCE_TOP, 2 * FENCE + 4)
+			_add_solid(fence, Vector3(0, FENCE_TOP / 2, out) if along else Vector3(out, FENCE_TOP / 2, 0))
 
 func _add_solid(shape: Shape3D, pos: Vector3) -> void:
 	var body := StaticBody3D.new()
@@ -259,7 +267,7 @@ func _map_material(look: String) -> StandardMaterial3D:
 	if look == "grass":
 		m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	elif look != "glow":
-		m.albedo_texture = load("res://models/map/%s.png" % ("ground" if look == "sand" else look))
+		m.albedo_texture = load("res://models/map/%s.png" % ("ground" if look in ["sand", "hill"] else look))
 	return m
 
 # Swings creak on their own, the merry-go-round turns slowly and one lamp is dying.
@@ -285,7 +293,7 @@ func _build_player() -> void:
 	camera.position.y = 1.6
 	origin.add_child(camera)
 	score_label = Label3D.new()
-	score_label.text = "Orbs: 0/10"
+	score_label.text = "Orbs: 0/%d" % ORBS.size()
 	score_label.position = Vector3(0, -0.25, -0.8)
 	score_label.pixel_size = 0.001
 	score_label.font_size = 48
@@ -337,6 +345,9 @@ func _sweep(from: Vector3, to: Vector3, radius: float) -> Variant:
 func _touch(i: int, hand: Vector3) -> Variant:
 	if free_spots[i] == null:
 		free_spots[i] = camera.global_position
+	# Nothing beyond the fence can be held, so nobody can pull themselves over the top.
+	if hand.y > FENCE_TOP - 0.15 and maxf(absf(hand.x), absf(hand.z)) > FENCE - 0.15:
+		return null
 	var hit: Variant = _sweep(free_spots[i], hand, HAND_RADIUS)
 	if hit != null and hit.at.y > 0.0:
 		hit.skin = HAND_RADIUS
@@ -500,8 +511,12 @@ func _body_collide(dt: float) -> void:
 		var into := velocity.dot(n)
 		if into < 0:
 			velocity -= n * into
-	head.x = clampf(head.x, -EDGE, EDGE)
-	head.z = clampf(head.z, -EDGE, EDGE)
+	# The barrier goes on above the fence: it stops you and takes away your outward speed.
+	for axis in [0, 2]:
+		if absf(head[axis]) > EDGE:
+			head[axis] = signf(head[axis]) * EDGE
+			if velocity[axis] * head[axis] > 0.0:
+				velocity[axis] = 0.0
 	origin.global_position += head - start
 	last_head = head
 	if touched:
@@ -579,6 +594,7 @@ func _update_buddy(dt: float) -> void:
 		var chest := buddy_pos + Vector3(0, 0.6, 0)
 		if _sweep(chest, chest + way * 0.9, 0.3) == null:
 			buddy_pos += way * buddy_speed * dt
+			buddy_pos = buddy_pos.clamp(Vector3(-EDGE, 0, -EDGE), Vector3(EDGE, 0, EDGE))
 			clear = true
 			break
 	if not clear:
@@ -646,4 +662,4 @@ func _update_orbs() -> void:
 		if near:
 			o.visible = false
 			score += 1
-			score_label.text = "Orbs: %d/10" % score
+			score_label.text = "Orbs: %d/%d" % [score, ORBS.size()]

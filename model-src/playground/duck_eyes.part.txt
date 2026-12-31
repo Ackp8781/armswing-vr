@@ -3,12 +3,24 @@ part "Duck eyes" {
   material "PLA"
   color "#14100f"
   made by print
-  // Empty eyes
-  frame f1 = place(origin: [-17 mm, -85 mm, 188 mm], z: [-0.22237, -0.96362, 0.14825], x: [0.97439, -0.22486, 0])
-  sketch s2 on f1 { outline = polygon([[4.5 mm, -7.79 mm], [9 mm, 0 mm], [4.5 mm, 7.79 mm], [-4.5 mm, 7.79 mm], [-9 mm, 0 mm], [-4.5 mm, -7.79 mm]]) }
-  e2 = extrude(s2, 13.49 mm)
-  frame f3 = place(origin: [17 mm, -85 mm, 188 mm], z: [0.22237, -0.96362, 0.14825], x: [0.97439, 0.22486, 0])
-  sketch s4 on f3 { outline = polygon([[4.5 mm, -7.79 mm], [9 mm, 0 mm], [4.5 mm, 7.79 mm], [-4.5 mm, 7.79 mm], [-9 mm, 0 mm], [-4.5 mm, -7.79 mm]]) }
-  e4 = extrude(s4, 13.49 mm)
+  // Big dark eyes, angry brows and nostrils
+  sketch s1_0 on xz(101 mm) { outline = polygon([[-13.56 mm, 178.76 mm], [-8.69 mm, 184.17 mm], [-8.69 mm, 191.83 mm], [-13.56 mm, 197.24 mm], [-20.44 mm, 197.24 mm], [-25.31 mm, 191.83 mm], [-25.31 mm, 184.17 mm], [-20.44 mm, 178.76 mm]]) }
+  sketch s1_1 on xz(108.2 mm) { outline = polygon([[-14.24 mm, 180.61 mm], [-10.35 mm, 184.94 mm], [-10.35 mm, 191.06 mm], [-14.24 mm, 195.39 mm], [-19.76 mm, 195.39 mm], [-23.65 mm, 191.06 mm], [-23.65 mm, 184.94 mm], [-19.76 mm, 180.61 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  sketch s1_2 on xz(111 mm) { outline = polygon([[-15.79 mm, 184.77 mm], [-14.09 mm, 186.66 mm], [-14.09 mm, 189.34 mm], [-15.79 mm, 191.23 mm], [-18.21 mm, 191.23 mm], [-19.91 mm, 189.34 mm], [-19.91 mm, 186.66 mm], [-18.21 mm, 184.77 mm]]) }
+  e1_2 = loft([s1_1, s1_2])
+  sketch s2 on xz(102 mm) { outline = polygon([[-5.23 mm, 202.11 mm], [-27.23 mm, 210.11 mm], [-28.77 mm, 205.89 mm], [-6.77 mm, 197.89 mm]]) }
+  e2 = extrude(s2, 6 mm)
+  sketch s3 on xy(166 mm) { outline = polygon([[-6.5 mm, -126 mm], [-3.5 mm, -126 mm], [-3.5 mm, -116 mm], [-6.5 mm, -116 mm]]) }
+  e3 = extrude(s3, 3 mm)
+  sketch s4_0 on xz(101 mm) { outline = polygon([[20.44 mm, 178.76 mm], [25.31 mm, 184.17 mm], [25.31 mm, 191.83 mm], [20.44 mm, 197.24 mm], [13.56 mm, 197.24 mm], [8.69 mm, 191.83 mm], [8.69 mm, 184.17 mm], [13.56 mm, 178.76 mm]]) }
+  sketch s4_1 on xz(108.2 mm) { outline = polygon([[19.76 mm, 180.61 mm], [23.65 mm, 184.94 mm], [23.65 mm, 191.06 mm], [19.76 mm, 195.39 mm], [14.24 mm, 195.39 mm], [10.35 mm, 191.06 mm], [10.35 mm, 184.94 mm], [14.24 mm, 180.61 mm]]) }
+  e4_1 = loft([s4_0, s4_1])
+  sketch s4_2 on xz(111 mm) { outline = polygon([[18.21 mm, 184.77 mm], [19.91 mm, 186.66 mm], [19.91 mm, 189.34 mm], [18.21 mm, 191.23 mm], [15.79 mm, 191.23 mm], [14.09 mm, 189.34 mm], [14.09 mm, 186.66 mm], [15.79 mm, 184.77 mm]]) }
+  e4_2 = loft([s4_1, s4_2])
+  sketch s5 on xz(102 mm) { outline = polygon([[6.77 mm, 197.89 mm], [28.77 mm, 205.89 mm], [27.23 mm, 210.11 mm], [5.23 mm, 202.11 mm]]) }
+  e5 = extrude(s5, 6 mm)
+  sketch s6 on xy(166 mm) { outline = polygon([[3.5 mm, -126 mm], [6.5 mm, -126 mm], [6.5 mm, -116 mm], [3.5 mm, -116 mm]]) }
+  e6 = extrude(s6, 3 mm)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

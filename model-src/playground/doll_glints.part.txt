@@ -1,0 +1,12 @@
+partdown 3
+part "Doll glints" {
+  material "PLA"
+  color "#cdbb98"
+  made by print
+  // A glint in each eye
+  sketch s1 on xy(118 mm) { outline = polygon([[-57 mm, -203 mm], [-49 mm, -203 mm], [-49 mm, -192 mm], [-57 mm, -192 mm]]) }
+  e1 = extrude(s1, 8 mm)
+  sketch s2 on xy(118 mm) { outline = polygon([[67 mm, -203 mm], [75 mm, -203 mm], [75 mm, -192 mm], [67 mm, -192 mm]]) }
+  e2 = extrude(s2, 8 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

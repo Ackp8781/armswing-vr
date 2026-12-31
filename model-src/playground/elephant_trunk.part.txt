@@ -1,0 +1,29 @@
+partdown 3
+part "Elephant trunk" {
+  material "PLA"
+  color "#77808a"
+  made by print
+  // The trunk is a slide
+  frame f1 = place(origin: [0 mm, -147.36 mm, 297.43 mm], z: [0, -0.87909, -0.47666], x: [1, 0, 0])
+  sketch s2 on f1 { outline = polygon([[-60 mm, -5 mm], [60 mm, -5 mm], [60 mm, 5 mm], [-60 mm, 5 mm]]) }
+  e2 = extrude(s2, 514.89 mm)
+  frame f3 = place(origin: [-58 mm, -147.36 mm, 317.43 mm], z: [0, -0.87909, -0.47666], x: [1, 0, 0])
+  sketch s4 on f3 { outline = polygon([[-5 mm, -23 mm], [5 mm, -23 mm], [5 mm, 23 mm], [-5 mm, 23 mm]]) }
+  e4 = extrude(s4, 514.89 mm)
+  frame f5 = place(origin: [58 mm, -147.36 mm, 317.43 mm], z: [0, -0.87909, -0.47666], x: [1, 0, 0])
+  sketch s6 on f5 { outline = polygon([[-5 mm, -23 mm], [5 mm, -23 mm], [5 mm, 23 mm], [-5 mm, 23 mm]]) }
+  e6 = extrude(s6, 514.89 mm)
+  frame f7 = place(origin: [0 mm, -597.01 mm, 52.22 mm], z: [0, -0.9972, -0.07479], x: [1, 0, 0])
+  sketch s8 on f7 { outline = polygon([[-60 mm, -5 mm], [60 mm, -5 mm], [60 mm, 5 mm], [-60 mm, 5 mm]]) }
+  e8 = extrude(s8, 163.45 mm)
+  frame f9 = place(origin: [-58 mm, -597.01 mm, 72.22 mm], z: [0, -0.9972, -0.07479], x: [1, 0, 0])
+  sketch s10 on f9 { outline = polygon([[-5 mm, -23 mm], [5 mm, -23 mm], [5 mm, 23 mm], [-5 mm, 23 mm]]) }
+  e10 = extrude(s10, 163.45 mm)
+  frame f11 = place(origin: [58 mm, -597.01 mm, 72.22 mm], z: [0, -0.9972, -0.07479], x: [1, 0, 0])
+  sketch s12 on f11 { outline = polygon([[-5 mm, -23 mm], [5 mm, -23 mm], [5 mm, 23 mm], [-5 mm, 23 mm]]) }
+  e12 = extrude(s12, 163.45 mm)
+  frame f13 = place(origin: [0 mm, -420 mm, -10 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s14 on f13 { outline = polygon([[6.07 mm, -12.61 mm], [13.65 mm, -3.12 mm], [10.95 mm, 8.73 mm], [0 mm, 14 mm], [-10.95 mm, 8.73 mm], [-13.65 mm, -3.12 mm], [-6.07 mm, -12.61 mm]]) }
+  e14 = extrude(s14, 150 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

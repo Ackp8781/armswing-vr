@@ -1,0 +1,11 @@
+partdown 3
+part "Carousel deck" {
+  material "Pine"
+  color "#cdbb98"
+  made by print
+  // Round deck of a carousel that no longer turns
+  frame f1 = place(origin: [0 mm, 0 mm, -8 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s2 on f1 { outline = polygon([[106.81 mm, -467.97 mm], [299.28 mm, -375.28 mm], [432.47 mm, -208.26 mm], [480 mm, 0 mm], [432.47 mm, 208.26 mm], [299.28 mm, 375.28 mm], [106.81 mm, 467.97 mm], [-106.81 mm, 467.97 mm], [-299.28 mm, 375.28 mm], [-432.47 mm, 208.26 mm], [-480 mm, 0 mm], [-432.47 mm, -208.26 mm], [-299.28 mm, -375.28 mm], [-106.81 mm, -467.97 mm]]) }
+  e2 = extrude(s2, 53 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

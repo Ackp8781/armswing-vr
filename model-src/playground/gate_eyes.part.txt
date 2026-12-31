@@ -1,0 +1,26 @@
+partdown 3
+part "Gate eyes" {
+  material "PLA"
+  color "#14100f"
+  made by print
+  // Bulging dark eyes and angry brows
+  sketch s1_0 on xz(39 mm) { outline = polygon([[-149.55 mm, 414.84 mm], [-124.55 mm, 435.91 mm], [-115 mm, 470 mm], [-124.55 mm, 504.09 mm], [-149.55 mm, 525.16 mm], [-180.45 mm, 525.16 mm], [-205.45 mm, 504.09 mm], [-215 mm, 470 mm], [-205.45 mm, 435.91 mm], [-180.45 mm, 414.84 mm]]) }
+  sketch s1_1 on xz(60 mm) { outline = polygon([[-152.64 mm, 425.87 mm], [-132.64 mm, 442.73 mm], [-125 mm, 470 mm], [-132.64 mm, 497.27 mm], [-152.64 mm, 514.13 mm], [-177.36 mm, 514.13 mm], [-197.36 mm, 497.27 mm], [-205 mm, 470 mm], [-197.36 mm, 442.73 mm], [-177.36 mm, 425.87 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  sketch s1_2 on xz(72 mm) { outline = polygon([[-159.59 mm, 450.69 mm], [-150.84 mm, 458.07 mm], [-147.5 mm, 470 mm], [-150.84 mm, 481.93 mm], [-159.59 mm, 489.31 mm], [-170.41 mm, 489.31 mm], [-179.16 mm, 481.93 mm], [-182.5 mm, 470 mm], [-179.16 mm, 458.07 mm], [-170.41 mm, 450.69 mm]]) }
+  e1_2 = loft([s1_1, s1_2])
+  sketch s2 on xz(30 mm) { outline = polygon([[-56.35 mm, 566.71 mm], [-174.35 mm, 623.71 mm], [-185.65 mm, 600.29 mm], [-67.65 mm, 543.29 mm]]) }
+  e2 = extrude(s2, 26 mm)
+  sketch s3 on xz(30 mm) { outline = polygon([[-177.03 mm, 619.79 mm], [-264.03 mm, 601.79 mm], [-259.97 mm, 582.21 mm], [-172.97 mm, 600.21 mm]]) }
+  e3 = extrude(s3, 25 mm)
+  sketch s4_0 on xz(39 mm) { outline = polygon([[180.45 mm, 414.84 mm], [205.45 mm, 435.91 mm], [215 mm, 470 mm], [205.45 mm, 504.09 mm], [180.45 mm, 525.16 mm], [149.55 mm, 525.16 mm], [124.55 mm, 504.09 mm], [115 mm, 470 mm], [124.55 mm, 435.91 mm], [149.55 mm, 414.84 mm]]) }
+  sketch s4_1 on xz(60 mm) { outline = polygon([[177.36 mm, 425.87 mm], [197.36 mm, 442.73 mm], [205 mm, 470 mm], [197.36 mm, 497.27 mm], [177.36 mm, 514.13 mm], [152.64 mm, 514.13 mm], [132.64 mm, 497.27 mm], [125 mm, 470 mm], [132.64 mm, 442.73 mm], [152.64 mm, 425.87 mm]]) }
+  e4_1 = loft([s4_0, s4_1])
+  sketch s4_2 on xz(72 mm) { outline = polygon([[170.41 mm, 450.69 mm], [179.16 mm, 458.07 mm], [182.5 mm, 470 mm], [179.16 mm, 481.93 mm], [170.41 mm, 489.31 mm], [159.59 mm, 489.31 mm], [150.84 mm, 481.93 mm], [147.5 mm, 470 mm], [150.84 mm, 458.07 mm], [159.59 mm, 450.69 mm]]) }
+  e4_2 = loft([s4_1, s4_2])
+  sketch s5 on xz(30 mm) { outline = polygon([[67.65 mm, 543.29 mm], [185.65 mm, 600.29 mm], [174.35 mm, 623.71 mm], [56.35 mm, 566.71 mm]]) }
+  e5 = extrude(s5, 26 mm)
+  sketch s6 on xz(30 mm) { outline = polygon([[172.97 mm, 600.21 mm], [259.97 mm, 582.21 mm], [264.03 mm, 601.79 mm], [177.03 mm, 619.79 mm]]) }
+  e6 = extrude(s6, 25 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

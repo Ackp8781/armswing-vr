@@ -1,0 +1,10 @@
+partdown 3
+part "Frog face" {
+  material "PLA"
+  color "#cdbb98"
+  made by print
+  // Flat pale face
+  sketch s1 on xz(80 mm) { outline = polygon([[-28 mm, 86 mm], [28 mm, 86 mm], [44 mm, 102 mm], [44 mm, 122 mm], [32 mm, 136 mm], [-32 mm, 136 mm], [-44 mm, 122 mm], [-44 mm, 102 mm]]) }
+  e1 = extrude(s1, 20 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

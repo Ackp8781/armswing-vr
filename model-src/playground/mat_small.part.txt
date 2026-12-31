@@ -1,0 +1,10 @@
+partdown 3
+part "Mat small" {
+  material "Concrete"
+  color "#b08a3c"
+  made by print
+  // Rubber safety mat
+  sketch s1 on xy(-6 mm) { outline = polygon([[-420 mm, -300 mm], [420 mm, -300 mm], [420 mm, 300 mm], [-420 mm, 300 mm]]) }
+  e1 = extrude(s1, 9 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

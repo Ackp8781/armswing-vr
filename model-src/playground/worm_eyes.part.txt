@@ -1,0 +1,22 @@
+partdown 3
+part "Worm eyes" {
+  material "PLA"
+  color "#14100f"
+  made by print
+  // Huge eyes
+  sketch s1_0 on xz(73 mm) { outline = polygon([[-82.27 mm, 263.02 mm], [-58.16 mm, 285 mm], [-52.7 mm, 318.68 mm], [-68.43 mm, 348.3 mm], [-98 mm, 360 mm], [-127.57 mm, 348.3 mm], [-143.3 mm, 318.68 mm], [-137.84 mm, 285 mm], [-113.73 mm, 263.02 mm]]) }
+  sketch s1_1 on xz(91.6 mm) { outline = polygon([[-85.41 mm, 272.41 mm], [-66.13 mm, 290 mm], [-61.76 mm, 316.95 mm], [-74.35 mm, 340.64 mm], [-98 mm, 350 mm], [-121.65 mm, 340.64 mm], [-134.24 mm, 316.95 mm], [-129.87 mm, 290 mm], [-110.59 mm, 272.41 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  sketch s1_2 on xz(102 mm) { outline = polygon([[-92.49 mm, 293.56 mm], [-84.06 mm, 301.25 mm], [-82.14 mm, 313.04 mm], [-87.65 mm, 323.41 mm], [-98 mm, 327.5 mm], [-108.35 mm, 323.41 mm], [-113.86 mm, 313.04 mm], [-111.94 mm, 301.25 mm], [-103.51 mm, 293.56 mm]]) }
+  e1_2 = loft([s1_1, s1_2])
+  sketch s2 on xz(70 mm) { outline = polygon([[-34.79 mm, 378.89 mm], [-148.79 mm, 398.89 mm], [-151.21 mm, 385.11 mm], [-37.21 mm, 365.11 mm]]) }
+  e2 = extrude(s2, 14 mm)
+  sketch s3_0 on xz(73 mm) { outline = polygon([[113.73 mm, 263.02 mm], [137.84 mm, 285 mm], [143.3 mm, 318.68 mm], [127.57 mm, 348.3 mm], [98 mm, 360 mm], [68.43 mm, 348.3 mm], [52.7 mm, 318.68 mm], [58.16 mm, 285 mm], [82.27 mm, 263.02 mm]]) }
+  sketch s3_1 on xz(91.6 mm) { outline = polygon([[110.59 mm, 272.41 mm], [129.87 mm, 290 mm], [134.24 mm, 316.95 mm], [121.65 mm, 340.64 mm], [98 mm, 350 mm], [74.35 mm, 340.64 mm], [61.76 mm, 316.95 mm], [66.13 mm, 290 mm], [85.41 mm, 272.41 mm]]) }
+  e3_1 = loft([s3_0, s3_1])
+  sketch s3_2 on xz(102 mm) { outline = polygon([[103.51 mm, 293.56 mm], [111.94 mm, 301.25 mm], [113.86 mm, 313.04 mm], [108.35 mm, 323.41 mm], [98 mm, 327.5 mm], [87.65 mm, 323.41 mm], [82.14 mm, 313.04 mm], [84.06 mm, 301.25 mm], [92.49 mm, 293.56 mm]]) }
+  e3_2 = loft([s3_1, s3_2])
+  sketch s4 on xz(70 mm) { outline = polygon([[37.21 mm, 365.11 mm], [151.21 mm, 385.11 mm], [148.79 mm, 398.89 mm], [34.79 mm, 378.89 mm]]) }
+  e4 = extrude(s4, 14 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

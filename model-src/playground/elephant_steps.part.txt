@@ -1,0 +1,30 @@
+partdown 3
+part "Elephant steps" {
+  material "Pine"
+  color "#7a5a3e"
+  made by print
+  // Steps up the back
+  sketch s1 on xy(18 mm) { outline = polygon([[-70 mm, 352 mm], [70 mm, 352 mm], [70 mm, 386 mm], [-70 mm, 386 mm]]) }
+  e1 = extrude(s1, 12 mm)
+  sketch s2 on xy(54 mm) { outline = polygon([[-70 mm, 326 mm], [70 mm, 326 mm], [70 mm, 360 mm], [-70 mm, 360 mm]]) }
+  e2 = extrude(s2, 12 mm)
+  sketch s3 on xy(90 mm) { outline = polygon([[-70 mm, 300 mm], [70 mm, 300 mm], [70 mm, 334 mm], [-70 mm, 334 mm]]) }
+  e3 = extrude(s3, 12 mm)
+  sketch s4 on xy(126 mm) { outline = polygon([[-70 mm, 274 mm], [70 mm, 274 mm], [70 mm, 308 mm], [-70 mm, 308 mm]]) }
+  e4 = extrude(s4, 12 mm)
+  sketch s5 on xy(162 mm) { outline = polygon([[-70 mm, 248 mm], [70 mm, 248 mm], [70 mm, 282 mm], [-70 mm, 282 mm]]) }
+  e5 = extrude(s5, 12 mm)
+  sketch s6 on xy(198 mm) { outline = polygon([[-70 mm, 222 mm], [70 mm, 222 mm], [70 mm, 256 mm], [-70 mm, 256 mm]]) }
+  e6 = extrude(s6, 12 mm)
+  sketch s7 on xy(234 mm) { outline = polygon([[-70 mm, 196 mm], [70 mm, 196 mm], [70 mm, 230 mm], [-70 mm, 230 mm]]) }
+  e7 = extrude(s7, 12 mm)
+  sketch s8 on xy(270 mm) { outline = polygon([[-70 mm, 170 mm], [70 mm, 170 mm], [70 mm, 204 mm], [-70 mm, 204 mm]]) }
+  e8 = extrude(s8, 12 mm)
+  frame f9 = place(origin: [-72 mm, 400 mm, 0 mm], z: [0, -0.59829, 0.80128], x: [1, 0, 0])
+  sketch s10 on f9 { outline = polygon([[-4 mm, -15 mm], [4 mm, -15 mm], [4 mm, 15 mm], [-4 mm, 15 mm]]) }
+  e10 = extrude(s10, 374.4 mm)
+  frame f11 = place(origin: [72 mm, 400 mm, 0 mm], z: [0, -0.59829, 0.80128], x: [1, 0, 0])
+  sketch s12 on f11 { outline = polygon([[-4 mm, -15 mm], [4 mm, -15 mm], [4 mm, 15 mm], [-4 mm, 15 mm]]) }
+  e12 = extrude(s12, 374.4 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,24 @@
+partdown 3
+part "Fence boards" {
+  material "Pine"
+  color "#7a5a3e"
+  made by print
+  // Rough boards along the bottom
+  sketch s1 on xy(-6 mm) { outline = polygon([[-399 mm, 8 mm], [-303 mm, 8 mm], [-303 mm, 14 mm], [-399 mm, 14 mm]]) }
+  e1 = extrude(s1, 134 mm)
+  sketch s2 on xy(-6 mm) { outline = polygon([[-299 mm, 11 mm], [-203 mm, 11 mm], [-203 mm, 17 mm], [-299 mm, 17 mm]]) }
+  e2 = extrude(s2, 143 mm)
+  sketch s3 on xy(-6 mm) { outline = polygon([[-199 mm, 8 mm], [-103 mm, 8 mm], [-103 mm, 14 mm], [-199 mm, 14 mm]]) }
+  e3 = extrude(s3, 152 mm)
+  sketch s4 on xy(-6 mm) { outline = polygon([[-99 mm, 11 mm], [-3 mm, 11 mm], [-3 mm, 17 mm], [-99 mm, 17 mm]]) }
+  e4 = extrude(s4, 161 mm)
+  sketch s5 on xy(-6 mm) { outline = polygon([[1 mm, 8 mm], [97 mm, 8 mm], [97 mm, 14 mm], [1 mm, 14 mm]]) }
+  e5 = extrude(s5, 134 mm)
+  sketch s6 on xy(-6 mm) { outline = polygon([[101 mm, 11 mm], [197 mm, 11 mm], [197 mm, 17 mm], [101 mm, 17 mm]]) }
+  e6 = extrude(s6, 143 mm)
+  sketch s7 on xy(-6 mm) { outline = polygon([[201 mm, 8 mm], [297 mm, 8 mm], [297 mm, 14 mm], [201 mm, 14 mm]]) }
+  e7 = extrude(s7, 152 mm)
+  sketch s8 on xy(-6 mm) { outline = polygon([[301 mm, 11 mm], [397 mm, 11 mm], [397 mm, 17 mm], [301 mm, 17 mm]]) }
+  e8 = extrude(s8, 161 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

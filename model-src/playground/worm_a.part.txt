@@ -1,0 +1,10 @@
+partdown 3
+part "Worm a" {
+  material "PLA"
+  color "#66793f"
+  made by print
+  // One hoop of the caterpillar tunnel
+  sketch s1 on xz(-82 mm) { outline = polygon([[-145 mm, -6 mm], [-145 mm, 108.75 mm], [-79.75 mm, 171.1 mm], [79.75 mm, 171.1 mm], [145 mm, 108.75 mm], [145 mm, -6 mm], [190 mm, -6 mm], [190 mm, 142.5 mm], [104.5 mm, 224.2 mm], [-104.5 mm, 224.2 mm], [-190 mm, 142.5 mm], [-190 mm, -6 mm]]) }
+  e1 = extrude(s1, 164 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

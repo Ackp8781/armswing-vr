@@ -1,0 +1,10 @@
+partdown 3
+part "Rabbit face" {
+  material "PLA"
+  color "#cdbb98"
+  made by print
+  // Flat pale face
+  sketch s1 on xz(92 mm) { outline = polygon([[-20 mm, 146 mm], [20 mm, 146 mm], [37 mm, 164 mm], [37 mm, 196 mm], [22 mm, 216 mm], [-22 mm, 216 mm], [-37 mm, 196 mm], [-37 mm, 164 mm]]) }
+  e1 = extrude(s1, 20 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

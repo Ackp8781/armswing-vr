@@ -1,0 +1,10 @@
+partdown 3
+part "Worm face" {
+  material "PLA"
+  color "#cdbb98"
+  made by print
+  // Flat painted face, cut round the mouth
+  sketch s1 on xz(56 mm) { outline = polygon([[-120 mm, 0 mm], [-120 mm, 150 mm], [-70 mm, 205 mm], [70 mm, 205 mm], [120 mm, 150 mm], [120 mm, 0 mm], [220 mm, 0 mm], [244 mm, 200 mm], [192 mm, 376 mm], [104 mm, 422 mm], [-104 mm, 422 mm], [-192 mm, 376 mm], [-244 mm, 200 mm], [-220 mm, 0 mm]]) }
+  e1 = extrude(s1, 20 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

@@ -1,0 +1,10 @@
+partdown 3
+part "Mat long" {
+  material "Concrete"
+  color "#4b7a78"
+  made by print
+  // Rubber safety mat
+  sketch s1 on xy(-6 mm) { outline = polygon([[-700 mm, -380 mm], [700 mm, -380 mm], [700 mm, 380 mm], [-700 mm, 380 mm]]) }
+  e1 = extrude(s1, 9 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

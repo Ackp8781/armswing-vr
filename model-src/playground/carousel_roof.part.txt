@@ -1,0 +1,13 @@
+partdown 3
+part "Carousel roof" {
+  material "PLA"
+  color "#8e3a30"
+  made by print
+  // Striped roof, faded to one red
+  sketch s1_0 on xy(405 mm) { outline = polygon([[117.94 mm, -516.71 mm], [330.45 mm, -414.37 mm], [477.51 mm, -229.96 mm], [530 mm, 0 mm], [477.51 mm, 229.96 mm], [330.45 mm, 414.37 mm], [117.94 mm, 516.71 mm], [-117.94 mm, 516.71 mm], [-330.45 mm, 414.37 mm], [-477.51 mm, 229.96 mm], [-530 mm, 0 mm], [-477.51 mm, -229.96 mm], [-330.45 mm, -414.37 mm], [-117.94 mm, -516.71 mm]]) }
+  sketch s1_1 on xy(440 mm) { outline = polygon([[117.94 mm, -516.71 mm], [330.45 mm, -414.37 mm], [477.51 mm, -229.96 mm], [530 mm, 0 mm], [477.51 mm, 229.96 mm], [330.45 mm, 414.37 mm], [117.94 mm, 516.71 mm], [-117.94 mm, 516.71 mm], [-330.45 mm, 414.37 mm], [-477.51 mm, 229.96 mm], [-530 mm, 0 mm], [-477.51 mm, -229.96 mm], [-330.45 mm, -414.37 mm], [-117.94 mm, -516.71 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  sketch s1_2 on xy(640 mm) { outline = polygon([[13.35 mm, -58.5 mm], [37.41 mm, -46.91 mm], [54.06 mm, -26.03 mm], [60 mm, 0 mm], [54.06 mm, 26.03 mm], [37.41 mm, 46.91 mm], [13.35 mm, 58.5 mm], [-13.35 mm, 58.5 mm], [-37.41 mm, 46.91 mm], [-54.06 mm, 26.03 mm], [-60 mm, 0 mm], [-54.06 mm, -26.03 mm], [-37.41 mm, -46.91 mm], [-13.35 mm, -58.5 mm]]) }
+  e1_2 = loft([s1_1, s1_2])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

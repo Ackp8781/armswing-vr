@@ -1,0 +1,10 @@
+partdown 3
+part "Ground slab" {
+  material "PLA"
+  color "#5d6040"
+  made by print
+  // The ground of the whole playground
+  sketch s1 on xy(-30 mm) { outline = polygon([[-6000 mm, -6000 mm], [6000 mm, -6000 mm], [6000 mm, 6000 mm], [-6000 mm, 6000 mm]]) }
+  e1 = extrude(s1, 30 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

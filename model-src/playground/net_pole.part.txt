@@ -1,0 +1,13 @@
+partdown 3
+part "Net pole" {
+  material "PLA"
+  color "#7b4a30"
+  made by print
+  // Tall middle pole
+  frame f1 = place(origin: [0 mm, 0 mm, -10 mm], z: [0, 0, 1], x: [0, -1, 0])
+  frame f3 = place(origin: [0 mm, 0 mm, 900 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s2 on f1 { outline = polygon([[5.36 mm, -12.93 mm], [12.93 mm, -5.36 mm], [12.93 mm, 5.36 mm], [5.36 mm, 12.93 mm], [-5.36 mm, 12.93 mm], [-12.93 mm, 5.36 mm], [-12.93 mm, -5.36 mm], [-5.36 mm, -12.93 mm]]) }
+  sketch q2 on f3 { outline = polygon([[3.44 mm, -8.31 mm], [8.31 mm, -3.44 mm], [8.31 mm, 3.44 mm], [3.44 mm, 8.31 mm], [-3.44 mm, 8.31 mm], [-8.31 mm, 3.44 mm], [-8.31 mm, -3.44 mm], [-3.44 mm, -8.31 mm]]) }
+  e2 = loft([s2, q2])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

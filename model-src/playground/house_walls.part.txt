@@ -1,0 +1,28 @@
+partdown 3
+part "House walls" {
+  material "Pine"
+  color "#cdbb98"
+  made by print
+  // Plank house with a doorway and windows
+  sketch s1 on xz(138 mm) { outline = polygon([[-180 mm, -6 mm], [-60 mm, -6 mm], [-60 mm, 190 mm], [60 mm, 190 mm], [60 mm, -6 mm], [180 mm, -6 mm], [180 mm, 240 mm], [0 mm, 380 mm], [-180 mm, 240 mm]]) }
+  e1 = extrude(s1, 12 mm)
+  sketch s2 on xz(-150 mm) { outline = polygon([[-180 mm, -6 mm], [180 mm, -6 mm], [180 mm, 240 mm], [0 mm, 380 mm], [-180 mm, 240 mm]]) }
+  e2 = extrude(s2, 12 mm)
+  sketch s3 on xy(-6 mm) { outline = polygon([[-180 mm, -139 mm], [-168 mm, -139 mm], [-168 mm, 139 mm], [-180 mm, 139 mm]]) }
+  e3 = extrude(s3, 101 mm)
+  sketch s4 on xy(185 mm) { outline = polygon([[-180 mm, -139 mm], [-168 mm, -139 mm], [-168 mm, 139 mm], [-180 mm, 139 mm]]) }
+  e4 = extrude(s4, 55 mm)
+  sketch s5 on xy(94 mm) { outline = polygon([[-180 mm, -139 mm], [-168 mm, -139 mm], [-168 mm, -50 mm], [-180 mm, -50 mm]]) }
+  e5 = extrude(s5, 92 mm)
+  sketch s6 on xy(94 mm) { outline = polygon([[-180 mm, 50 mm], [-168 mm, 50 mm], [-168 mm, 139 mm], [-180 mm, 139 mm]]) }
+  e6 = extrude(s6, 92 mm)
+  sketch s7 on xy(-6 mm) { outline = polygon([[168 mm, -139 mm], [180 mm, -139 mm], [180 mm, 139 mm], [168 mm, 139 mm]]) }
+  e7 = extrude(s7, 101 mm)
+  sketch s8 on xy(185 mm) { outline = polygon([[168 mm, -139 mm], [180 mm, -139 mm], [180 mm, 139 mm], [168 mm, 139 mm]]) }
+  e8 = extrude(s8, 55 mm)
+  sketch s9 on xy(94 mm) { outline = polygon([[168 mm, -139 mm], [180 mm, -139 mm], [180 mm, -50 mm], [168 mm, -50 mm]]) }
+  e9 = extrude(s9, 92 mm)
+  sketch s10 on xy(94 mm) { outline = polygon([[168 mm, 50 mm], [180 mm, 50 mm], [180 mm, 139 mm], [168 mm, 139 mm]]) }
+  e10 = extrude(s10, 92 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

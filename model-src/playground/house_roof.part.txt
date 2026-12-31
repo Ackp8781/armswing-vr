@@ -1,0 +1,14 @@
+partdown 3
+part "House roof" {
+  material "PLA"
+  color "#4b7a78"
+  made by print
+  // Sagging roof
+  frame f1 = place(origin: [-222 mm, 0 mm, 214 mm], z: [0.78823, 0, 0.61538], x: [0, 1, 0])
+  sketch s2 on f1 { outline = polygon([[-175 mm, -6 mm], [175 mm, -6 mm], [175 mm, 6 mm], [-175 mm, 6 mm]]) }
+  e2 = extrude(s2, 289.25 mm)
+  frame f3 = place(origin: [222 mm, 0 mm, 214 mm], z: [-0.78823, 0, 0.61538], x: [0, -1, 0])
+  sketch s4 on f3 { outline = polygon([[-175 mm, -6 mm], [175 mm, -6 mm], [175 mm, 6 mm], [-175 mm, 6 mm]]) }
+  e4 = extrude(s4, 289.25 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

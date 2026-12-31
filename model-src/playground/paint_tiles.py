@@ -41,7 +41,6 @@ def clown(im,d,s,k):
     for sx in (-1,1):
         a,b=q(sx*165,470); soft(im,(a-88,b-105,a+88,b+105),(74,122,122),10,k,235); poly_soft(im,[(a-20,b-60),(a+20,b-60),(a+7,b-215),(a-7,b-215)],(126,44,36),4,k); poly_soft(im,[(a-26,b+40),(a+26,b+40),(a+5,b+215),(a-5,b+215)],(126,44,36),6,k); eye(im,a,b,52,k)
         c,e=q(sx*268,250); soft(im,(c-62,e-62,c+62,e+62),(176,74,62),16,k,220)
-        poly_soft(im,[q(sx*70,595),q(sx*120,625),q(sx*245,560),q(sx*235,545),q(sx*122,603)],(48,28,26),3,k)
     lip=[q(*p) for p in [(-215,0),(-215,205),(-250,300),(-235,318),(-135,318),(0,306),(135,318),(235,318),(250,300),(215,205),(215,0)]]; poly_soft(im,lip,(134,40,34),5,k)
     poly_soft(im,[q(*p) for p in [(-180,0),(-180,195),(-116,275),(116,275),(180,195),(180,0)]],(48,14,14),5,k)
 face('face_gate',724,688,(214,198,168),clown,True,False)
@@ -68,6 +67,22 @@ def bear(im,d,s,k):
     pts=[q(x,262-6*np.cos(x/54*np.pi/2)+2*abs(x)/54) for x in range(-54,55,6)]; d.line([(x*k,y*k) for x,y in pts],fill=(44,24,22),width=8*k)
     for x,y in pts[1::2]: d.line([((x-3)*k,(y-17)*k),((x+3)*k,(y+17)*k)],fill=(44,24,22),width=5*k)
 face('face_teddy',576,402,(170,136,100),bear,False,True)
+# spring animals, elephant and caterpillar: x0, x1, z0, z1 of the flat face, then what is on it
+def animal(name,x0,x1,z0,z1,f,base,pale,eyes,mouth,cheeks):
+    W,H=round((x1-x0)*f),round((z1-z0)*f); q=lambda x,z:((x-x0)*f,(z1-z)*f)
+    def draw(im,d,s,k):
+        mx,mz,mr,mh=pale[:4]; a,b=q(mx,mz); soft(im,(a-mr*f,b-mh*f,a+mr*f,b+mh*f),pale[4],mr*f*.22,k,235)
+        for ex,ez,er in eyes:
+            for sx in (-1,1): a,b=q(sx*ex,ez); eye(im,a,b,er*f,k,False); poly_soft(im,[(a-er*f*.25,b+er*f),(a+er*f*.25,b+er*f),(a+er*f*.1,b+er*f*2.5),(a-er*f*.1,b+er*f*2.5)],(74,36,32),er*f*.08,k,190)
+        for cx,cz,cr in cheeks:
+            for sx in (-1,1): a,b=q(sx*cx,cz); soft(im,(a-cr*f,b-cr*f,a+cr*f,b+cr*f),(186,96,84),cr*f*.35,k,190)
+        if mouth: poly_soft(im,[q(*p) for p in mouth],(66,22,22),f*.6,k)
+    face(name,W,H,base,draw,True,False)
+animal('face_rabbit',-37,37,146,216,6,(196,180,152),(0,166,24,20,(236,216,196)),[(18,190,10)],[(-14,161),(0,166),(14,161),(9,149),(-9,149)],[(27,168,7)])
+animal('face_duck',-33,33,142,210,6,(206,170,86),(0,162,26,18,(238,214,150)),[(17,188,9)],[(-18,160),(18,160),(13,146),(-13,146)],[(25,168,6)])
+animal('face_frog',-44,44,86,136,6,(150,166,104),(0,104,36,15,(214,210,160)),[],[(-37,116),(-25,106),(0,103),(25,106),(37,116),(24,97),(0,93),(-24,97)],[(36,110,6)])
+animal('face_elephant',-215,215,250,540,1.6,(132,138,146),(0,470,110,60,(168,170,172)),[(132,390,32)],None,[(170,300,30)])
+animal('face_worm',-244,244,0,422,1.5,(150,166,96),(0,250,200,130,(214,208,150)),[(98,310,46)],[(-150,0),(-150,165),(-85,238),(85,238),(150,165),(150,0)],[(185,200,34)])
 # soft round glow and the moon, both with a clear edge
 yy,xx=np.mgrid[0:128,0:128]/64.-.992; R=np.hypot(xx,yy); g=np.clip(1-R,0,1)**2.2
 Image.fromarray(np.dstack([np.full((128,128,3),255),g*255]).astype('u1')).save(f'{out}/glow.png')

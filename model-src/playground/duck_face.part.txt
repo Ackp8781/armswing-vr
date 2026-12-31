@@ -1,0 +1,10 @@
+partdown 3
+part "Duck face" {
+  material "PLA"
+  color "#b08a3c"
+  made by print
+  // Flat pale face
+  sketch s1 on xz(84 mm) { outline = polygon([[-18 mm, 142 mm], [18 mm, 142 mm], [33 mm, 158 mm], [33 mm, 192 mm], [20 mm, 210 mm], [-20 mm, 210 mm], [-33 mm, 192 mm], [-33 mm, 158 mm]]) }
+  e1 = extrude(s1, 20 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

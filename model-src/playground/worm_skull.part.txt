@@ -1,0 +1,40 @@
+partdown 3
+part "Worm skull" {
+  material "PLA"
+  color "#66793f"
+  made by print
+  // Caterpillar head with feelers
+  sketch s1 on xz(-80 mm) { outline = polygon([[-120 mm, -6 mm], [-120 mm, 150 mm], [-70 mm, 205 mm], [70 mm, 205 mm], [120 mm, 150 mm], [120 mm, -6 mm], [235 mm, -6 mm], [262 mm, 200 mm], [205 mm, 390 mm], [110 mm, 440 mm], [-110 mm, 440 mm], [-205 mm, 390 mm], [-262 mm, 200 mm], [-235 mm, -6 mm]]) }
+  e1 = extrude(s1, 140 mm)
+  frame f2 = place(origin: [-88.29 mm, 10.34 mm, 416.57 mm], z: [-0.44544, -0.08909, 0.89087], x: [0.19612, -0.98058, 0])
+  frame f4 = place(origin: [-140 mm, 0 mm, 520 mm], z: [-0.44544, -0.08909, 0.89087], x: [0.19612, -0.98058, 0])
+  sketch s3 on f2 { outline = polygon([[5.5 mm, -9.53 mm], [11 mm, 0 mm], [5.5 mm, 9.53 mm], [-5.5 mm, 9.53 mm], [-11 mm, 0 mm], [-5.5 mm, -9.53 mm]]) }
+  sketch q3 on f4 { outline = polygon([[4.75 mm, -8.23 mm], [9.5 mm, 0 mm], [4.75 mm, 8.23 mm], [-4.75 mm, 8.23 mm], [-9.5 mm, 0 mm], [-4.75 mm, -8.23 mm]]) }
+  e3 = loft([s3, q3])
+  frame f5 = place(origin: [-137.14 mm, 0.76 mm, 518.48 mm], z: [-0.8589, -0.22904, 0.45808], x: [0.25766, -0.96623, 0])
+  frame f7 = place(origin: [-215 mm, -20 mm, 560 mm], z: [-0.8589, -0.22904, 0.45808], x: [0.25766, -0.96623, 0])
+  sketch s6 on f5 { outline = polygon([[4.75 mm, -8.23 mm], [9.5 mm, 0 mm], [4.75 mm, 8.23 mm], [-4.75 mm, 8.23 mm], [-9.5 mm, 0 mm], [-4.75 mm, -8.23 mm]]) }
+  sketch q6 on f7 { outline = polygon([[4 mm, -6.93 mm], [8 mm, 0 mm], [4 mm, 6.93 mm], [-4 mm, 6.93 mm], [-8 mm, 0 mm], [-4 mm, -6.93 mm]]) }
+  e6 = loft([s6, q6])
+  sketch s8_0 on xy(540 mm) { outline = polygon([[-215.93 mm, -34.61 mm], [-208.35 mm, -25.12 mm], [-211.05 mm, -13.27 mm], [-222 mm, -8 mm], [-232.95 mm, -13.27 mm], [-235.65 mm, -25.12 mm], [-228.07 mm, -34.61 mm]]) }
+  sketch s8_1 on xy(562 mm) { outline = polygon([[-210.72 mm, -45.43 mm], [-196.65 mm, -27.79 mm], [-201.67 mm, -5.79 mm], [-222 mm, 4 mm], [-242.33 mm, -5.79 mm], [-247.35 mm, -27.79 mm], [-233.28 mm, -45.43 mm]]) }
+  e8_1 = loft([s8_0, s8_1])
+  sketch s8_2 on xy(586 mm) { outline = polygon([[-215.93 mm, -34.61 mm], [-208.35 mm, -25.12 mm], [-211.05 mm, -13.27 mm], [-222 mm, -8 mm], [-232.95 mm, -13.27 mm], [-235.65 mm, -25.12 mm], [-228.07 mm, -34.61 mm]]) }
+  e8_2 = loft([s8_1, s8_2])
+  frame f9 = place(origin: [88.29 mm, 10.34 mm, 416.57 mm], z: [0.44544, -0.08909, 0.89087], x: [0.19612, 0.98058, 0])
+  frame f11 = place(origin: [140 mm, 0 mm, 520 mm], z: [0.44544, -0.08909, 0.89087], x: [0.19612, 0.98058, 0])
+  sketch s10 on f9 { outline = polygon([[5.5 mm, -9.53 mm], [11 mm, 0 mm], [5.5 mm, 9.53 mm], [-5.5 mm, 9.53 mm], [-11 mm, 0 mm], [-5.5 mm, -9.53 mm]]) }
+  sketch q10 on f11 { outline = polygon([[4.75 mm, -8.23 mm], [9.5 mm, 0 mm], [4.75 mm, 8.23 mm], [-4.75 mm, 8.23 mm], [-9.5 mm, 0 mm], [-4.75 mm, -8.23 mm]]) }
+  e10 = loft([s10, q10])
+  frame f12 = place(origin: [137.14 mm, 0.76 mm, 518.48 mm], z: [0.8589, -0.22904, 0.45808], x: [0.25766, 0.96623, 0])
+  frame f14 = place(origin: [215 mm, -20 mm, 560 mm], z: [0.8589, -0.22904, 0.45808], x: [0.25766, 0.96623, 0])
+  sketch s13 on f12 { outline = polygon([[4.75 mm, -8.23 mm], [9.5 mm, 0 mm], [4.75 mm, 8.23 mm], [-4.75 mm, 8.23 mm], [-9.5 mm, 0 mm], [-4.75 mm, -8.23 mm]]) }
+  sketch q13 on f14 { outline = polygon([[4 mm, -6.93 mm], [8 mm, 0 mm], [4 mm, 6.93 mm], [-4 mm, 6.93 mm], [-8 mm, 0 mm], [-4 mm, -6.93 mm]]) }
+  e13 = loft([s13, q13])
+  sketch s15_0 on xy(540 mm) { outline = polygon([[228.07 mm, -34.61 mm], [235.65 mm, -25.12 mm], [232.95 mm, -13.27 mm], [222 mm, -8 mm], [211.05 mm, -13.27 mm], [208.35 mm, -25.12 mm], [215.93 mm, -34.61 mm]]) }
+  sketch s15_1 on xy(562 mm) { outline = polygon([[233.28 mm, -45.43 mm], [247.35 mm, -27.79 mm], [242.33 mm, -5.79 mm], [222 mm, 4 mm], [201.67 mm, -5.79 mm], [196.65 mm, -27.79 mm], [210.72 mm, -45.43 mm]]) }
+  e15_1 = loft([s15_0, s15_1])
+  sketch s15_2 on xy(586 mm) { outline = polygon([[228.07 mm, -34.61 mm], [235.65 mm, -25.12 mm], [232.95 mm, -13.27 mm], [222 mm, -8 mm], [211.05 mm, -13.27 mm], [208.35 mm, -25.12 mm], [215.93 mm, -34.61 mm]]) }
+  e15_2 = loft([s15_1, s15_2])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

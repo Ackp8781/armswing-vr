@@ -3,12 +3,26 @@ part "Rabbit eyes" {
   material "PLA"
   color "#14100f"
   made by print
-  // Empty eyes
-  sketch s1 on xz(92 mm) { outline = polygon([[-29 mm, 176 mm], [-20 mm, 168 mm], [-11 mm, 176 mm], [-12 mm, 190 mm], [-28 mm, 190 mm]]) }
-  e1 = extrude(s1, 16 mm)
-  sketch s2 on xz(92 mm) { outline = polygon([[11 mm, 176 mm], [20 mm, 168 mm], [29 mm, 176 mm], [28 mm, 190 mm], [12 mm, 190 mm]]) }
-  e2 = extrude(s2, 16 mm)
-  sketch s3 on xz(92 mm) { outline = polygon([[-5 mm, 160 mm], [0 mm, 154 mm], [5 mm, 160 mm], [4 mm, 165 mm], [-4 mm, 165 mm]]) }
-  e3 = extrude(s3, 16 mm)
+  // Big dark eyes and the mouth
+  sketch s1_0 on xz(109 mm) { outline = polygon([[-14.17 mm, 178.91 mm], [-8.76 mm, 185.41 mm], [-8.76 mm, 194.59 mm], [-14.17 mm, 201.09 mm], [-21.83 mm, 201.09 mm], [-27.24 mm, 194.59 mm], [-27.24 mm, 185.41 mm], [-21.83 mm, 178.91 mm]]) }
+  sketch s1_1 on xz(116.2 mm) { outline = polygon([[-14.94 mm, 181.13 mm], [-10.61 mm, 186.33 mm], [-10.61 mm, 193.67 mm], [-14.94 mm, 198.87 mm], [-21.06 mm, 198.87 mm], [-25.39 mm, 193.67 mm], [-25.39 mm, 186.33 mm], [-21.06 mm, 181.13 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  sketch s1_2 on xz(119 mm) { outline = polygon([[-16.66 mm, 186.12 mm], [-14.77 mm, 188.39 mm], [-14.77 mm, 191.61 mm], [-16.66 mm, 193.88 mm], [-19.34 mm, 193.88 mm], [-21.23 mm, 191.61 mm], [-21.23 mm, 188.39 mm], [-19.34 mm, 186.12 mm]]) }
+  e1_2 = loft([s1_1, s1_2])
+  sketch s2 on xz(110 mm) { outline = polygon([[-8.61 mm, 213.91 mm], [-30.61 mm, 206.91 mm], [-29.39 mm, 203.09 mm], [-7.39 mm, 210.09 mm]]) }
+  e2 = extrude(s2, 6 mm)
+  sketch s3 on xz(110 mm) { outline = polygon([[-0.59 mm, 165.38 mm], [-14.59 mm, 159.38 mm], [-13.41 mm, 156.62 mm], [0.59 mm, 162.62 mm]]) }
+  e3 = extrude(s3, 5 mm)
+  sketch s4_0 on xz(109 mm) { outline = polygon([[21.83 mm, 178.91 mm], [27.24 mm, 185.41 mm], [27.24 mm, 194.59 mm], [21.83 mm, 201.09 mm], [14.17 mm, 201.09 mm], [8.76 mm, 194.59 mm], [8.76 mm, 185.41 mm], [14.17 mm, 178.91 mm]]) }
+  sketch s4_1 on xz(116.2 mm) { outline = polygon([[21.06 mm, 181.13 mm], [25.39 mm, 186.33 mm], [25.39 mm, 193.67 mm], [21.06 mm, 198.87 mm], [14.94 mm, 198.87 mm], [10.61 mm, 193.67 mm], [10.61 mm, 186.33 mm], [14.94 mm, 181.13 mm]]) }
+  e4_1 = loft([s4_0, s4_1])
+  sketch s4_2 on xz(119 mm) { outline = polygon([[19.34 mm, 186.12 mm], [21.23 mm, 188.39 mm], [21.23 mm, 191.61 mm], [19.34 mm, 193.88 mm], [16.66 mm, 193.88 mm], [14.77 mm, 191.61 mm], [14.77 mm, 188.39 mm], [16.66 mm, 186.12 mm]]) }
+  e4_2 = loft([s4_1, s4_2])
+  sketch s5 on xz(110 mm) { outline = polygon([[7.39 mm, 210.09 mm], [29.39 mm, 203.09 mm], [30.61 mm, 206.91 mm], [8.61 mm, 213.91 mm]]) }
+  e5 = extrude(s5, 6 mm)
+  sketch s6 on xz(110 mm) { outline = polygon([[-0.59 mm, 162.62 mm], [13.41 mm, 156.62 mm], [14.59 mm, 159.38 mm], [0.59 mm, 165.38 mm]]) }
+  e6 = extrude(s6, 5 mm)
+  sketch s7 on xy(162 mm) { outline = polygon([[-1.5 mm, -115 mm], [1.5 mm, -115 mm], [1.5 mm, -110 mm], [-1.5 mm, -110 mm]]) }
+  e7 = extrude(s7, 10 mm)
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
 }

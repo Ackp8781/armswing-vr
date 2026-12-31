@@ -1,0 +1,18 @@
+partdown 3
+part "Gate pupils" {
+  material "PLA"
+  color "#ffdf9a"
+  made by print
+  // Pinprick pupils that glow in the dark
+  sketch s1_0 on xz(67 mm) { outline = polygon([[-153 mm, 455.61 mm], [-148 mm, 466 mm], [-153 mm, 476.39 mm], [-163 mm, 476.39 mm], [-168 mm, 466 mm], [-163 mm, 455.61 mm]]) }
+  sketch s1_1 on xz(74.8 mm) { outline = polygon([[-154 mm, 457.69 mm], [-150 mm, 466 mm], [-154 mm, 474.31 mm], [-162 mm, 474.31 mm], [-166 mm, 466 mm], [-162 mm, 457.69 mm]]) }
+  e1_1 = loft([s1_0, s1_1])
+  sketch s1_2 on xz(78 mm) { outline = polygon([[-156.25 mm, 462.36 mm], [-154.5 mm, 466 mm], [-156.25 mm, 469.64 mm], [-159.75 mm, 469.64 mm], [-161.5 mm, 466 mm], [-159.75 mm, 462.36 mm]]) }
+  e1_2 = loft([s1_1, s1_2])
+  sketch s2_0 on xz(67 mm) { outline = polygon([[163 mm, 455.61 mm], [168 mm, 466 mm], [163 mm, 476.39 mm], [153 mm, 476.39 mm], [148 mm, 466 mm], [153 mm, 455.61 mm]]) }
+  sketch s2_1 on xz(74.8 mm) { outline = polygon([[162 mm, 457.69 mm], [166 mm, 466 mm], [162 mm, 474.31 mm], [154 mm, 474.31 mm], [150 mm, 466 mm], [154 mm, 457.69 mm]]) }
+  e2_1 = loft([s2_0, s2_1])
+  sketch s2_2 on xz(78 mm) { outline = polygon([[159.75 mm, 462.36 mm], [161.5 mm, 466 mm], [159.75 mm, 469.64 mm], [156.25 mm, 469.64 mm], [154.5 mm, 466 mm], [156.25 mm, 462.36 mm]]) }
+  e2_2 = loft([s2_1, s2_2])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

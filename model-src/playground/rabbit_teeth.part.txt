@@ -1,0 +1,16 @@
+partdown 3
+part "Rabbit teeth" {
+  material "PLA"
+  color "#cdbb98"
+  made by print
+  // Long front teeth, and a glint in each eye
+  sketch s1 on xy(146 mm) { outline = polygon([[-7.4 mm, -117 mm], [-0.6 mm, -117 mm], [-0.6 mm, -110 mm], [-7.4 mm, -110 mm]]) }
+  e1 = extrude(s1, 14 mm)
+  sketch s2 on xy(193 mm) { outline = polygon([[-16 mm, -121 mm], [-12 mm, -121 mm], [-12 mm, -114 mm], [-16 mm, -114 mm]]) }
+  e2 = extrude(s2, 4 mm)
+  sketch s3 on xy(146 mm) { outline = polygon([[0.6 mm, -117 mm], [7.4 mm, -117 mm], [7.4 mm, -110 mm], [0.6 mm, -110 mm]]) }
+  e3 = extrude(s3, 14 mm)
+  sketch s4 on xy(193 mm) { outline = polygon([[20 mm, -121 mm], [24 mm, -121 mm], [24 mm, -114 mm], [20 mm, -114 mm]]) }
+  e4 = extrude(s4, 4 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

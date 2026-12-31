@@ -1,0 +1,36 @@
+partdown 3
+part "Elephant body" {
+  material "PLA"
+  color "#77808a"
+  made by print
+  // Hollow body with a deck on top, legs and side walls
+  sketch s1 on xy(282 mm) { outline = polygon([[-190 mm, -150 mm], [190 mm, -150 mm], [190 mm, 170 mm], [-190 mm, 170 mm]]) }
+  e1 = extrude(s1, 18 mm)
+  sketch s2 on xy(60 mm) { outline = polygon([[-192 mm, -150 mm], [-168 mm, -150 mm], [-168 mm, 170 mm], [-192 mm, 170 mm]]) }
+  e2 = extrude(s2, 340 mm)
+  frame f3 = place(origin: [-150 mm, -120 mm, -10 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s4 on f3 { outline = polygon([[16.49 mm, -34.24 mm], [37.05 mm, -8.46 mm], [29.71 mm, 23.69 mm], [0 mm, 38 mm], [-29.71 mm, 23.69 mm], [-37.05 mm, -8.46 mm], [-16.49 mm, -34.24 mm]]) }
+  e4 = extrude(s4, 300 mm)
+  frame f5 = place(origin: [-150 mm, 130 mm, -10 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s6 on f5 { outline = polygon([[16.49 mm, -34.24 mm], [37.05 mm, -8.46 mm], [29.71 mm, 23.69 mm], [0 mm, 38 mm], [-29.71 mm, 23.69 mm], [-37.05 mm, -8.46 mm], [-16.49 mm, -34.24 mm]]) }
+  e6 = extrude(s6, 300 mm)
+  sketch s7 on xy(60 mm) { outline = polygon([[168 mm, -150 mm], [192 mm, -150 mm], [192 mm, 170 mm], [168 mm, 170 mm]]) }
+  e7 = extrude(s7, 340 mm)
+  frame f8 = place(origin: [150 mm, -120 mm, -10 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s9 on f8 { outline = polygon([[16.49 mm, -34.24 mm], [37.05 mm, -8.46 mm], [29.71 mm, 23.69 mm], [0 mm, 38 mm], [-29.71 mm, 23.69 mm], [-37.05 mm, -8.46 mm], [-16.49 mm, -34.24 mm]]) }
+  e9 = extrude(s9, 300 mm)
+  frame f10 = place(origin: [150 mm, 130 mm, -10 mm], z: [0, 0, 1], x: [0, -1, 0])
+  sketch s11 on f10 { outline = polygon([[16.49 mm, -34.24 mm], [37.05 mm, -8.46 mm], [29.71 mm, 23.69 mm], [0 mm, 38 mm], [-29.71 mm, 23.69 mm], [-37.05 mm, -8.46 mm], [-16.49 mm, -34.24 mm]]) }
+  e11 = extrude(s11, 300 mm)
+  sketch s12 on xy(60 mm) { outline = polygon([[-192 mm, -172 mm], [-66 mm, -172 mm], [-66 mm, -148 mm], [-192 mm, -148 mm]]) }
+  e12 = extrude(s12, 240 mm)
+  sketch s13 on xy(60 mm) { outline = polygon([[66 mm, -172 mm], [192 mm, -172 mm], [192 mm, -148 mm], [66 mm, -148 mm]]) }
+  e13 = extrude(s13, 240 mm)
+  sketch s14 on xy(60 mm) { outline = polygon([[-66 mm, -172 mm], [66 mm, -172 mm], [66 mm, -148 mm], [-66 mm, -148 mm]]) }
+  e14 = extrude(s14, 222 mm)
+  sketch s15 on xz(128 mm) { outline = polygon([[-200 mm, 470 mm], [-300 mm, 520 mm], [-400 mm, 470 mm], [-420 mm, 330 mm], [-350 mm, 190 mm], [-240 mm, 170 mm], [-196 mm, 250 mm]]) }
+  e15 = extrude(s15, 22 mm)
+  sketch s16 on xz(128 mm) { outline = polygon([[200 mm, 470 mm], [300 mm, 520 mm], [400 mm, 470 mm], [420 mm, 330 mm], [350 mm, 190 mm], [240 mm, 170 mm], [196 mm, 250 mm]]) }
+  e16 = extrude(s16, 22 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

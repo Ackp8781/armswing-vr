@@ -1,0 +1,10 @@
+partdown 3
+part "Elephant face" {
+  material "PLA"
+  color "#77808a"
+  made by print
+  // Flat painted face, open over the trunk
+  sketch s1 on xz(168 mm) { outline = polygon([[-200 mm, 250 mm], [-66 mm, 250 mm], [-66 mm, 430 mm], [66 mm, 430 mm], [66 mm, 250 mm], [200 mm, 250 mm], [215 mm, 400 mm], [150 mm, 540 mm], [-150 mm, 540 mm], [-215 mm, 400 mm]]) }
+  e1 = extrude(s1, 22 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

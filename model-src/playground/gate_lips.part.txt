@@ -1,0 +1,34 @@
+partdown 3
+part "Gate lips" {
+  material "PLA"
+  color "#8e3a30"
+  made by print
+  // Thick red lips in a grin, and round cheeks
+  sketch s1 on xz(30 mm) { outline = polygon([[-164 mm, 4 mm], [-164 mm, 200 mm], [-208 mm, 200 mm], [-208 mm, 4 mm]]) }
+  e1 = extrude(s1, 28 mm)
+  sketch s2 on xz(30 mm) { outline = polygon([[-168.35 mm, 182.87 mm], [-104.35 mm, 268.87 mm], [-139.65 mm, 295.13 mm], [-203.65 mm, 209.13 mm]]) }
+  e2 = extrude(s2, 27 mm)
+  sketch s3 on xz(30 mm) { outline = polygon([[-126 mm, 262 mm], [0 mm, 262 mm], [0 mm, 304 mm], [-126 mm, 304 mm]]) }
+  e3 = extrude(s3, 28.5 mm)
+  sketch s4 on xz(30 mm) { outline = polygon([[-184.44 mm, 195.95 mm], [-256.44 mm, 335.95 mm], [-279.56 mm, 324.05 mm], [-207.56 mm, 184.05 mm]]) }
+  e4 = extrude(s4, 25 mm)
+  sketch s5_0 on xz(31 mm) { outline = polygon([[-269 mm, 336.29 mm], [-249.09 mm, 353 mm], [-244.58 mm, 378.6 mm], [-257.57 mm, 401.11 mm], [-282 mm, 410 mm], [-306.43 mm, 401.11 mm], [-319.42 mm, 378.6 mm], [-314.91 mm, 353 mm], [-295 mm, 336.29 mm]]) }
+  sketch s5_1 on xz(43.6 mm) { outline = polygon([[-271.6 mm, 343.43 mm], [-255.67 mm, 356.8 mm], [-252.06 mm, 377.28 mm], [-262.46 mm, 395.29 mm], [-282 mm, 402.4 mm], [-301.54 mm, 395.29 mm], [-311.94 mm, 377.28 mm], [-308.33 mm, 356.8 mm], [-292.4 mm, 343.43 mm]]) }
+  e5_1 = loft([s5_0, s5_1])
+  sketch s5_2 on xz(50 mm) { outline = polygon([[-277.45 mm, 359.5 mm], [-270.48 mm, 365.35 mm], [-268.9 mm, 374.31 mm], [-273.45 mm, 382.19 mm], [-282 mm, 385.3 mm], [-290.55 mm, 382.19 mm], [-295.1 mm, 374.31 mm], [-293.52 mm, 365.35 mm], [-286.55 mm, 359.5 mm]]) }
+  e5_2 = loft([s5_1, s5_2])
+  sketch s6 on xz(30 mm) { outline = polygon([[208 mm, 4 mm], [208 mm, 200 mm], [164 mm, 200 mm], [164 mm, 4 mm]]) }
+  e6 = extrude(s6, 28 mm)
+  sketch s7 on xz(30 mm) { outline = polygon([[203.65 mm, 209.13 mm], [139.65 mm, 295.13 mm], [104.35 mm, 268.87 mm], [168.35 mm, 182.87 mm]]) }
+  e7 = extrude(s7, 27 mm)
+  sketch s8 on xz(30 mm) { outline = polygon([[126 mm, 304 mm], [0 mm, 304 mm], [0 mm, 262 mm], [126 mm, 262 mm]]) }
+  e8 = extrude(s8, 28.5 mm)
+  sketch s9 on xz(30 mm) { outline = polygon([[207.56 mm, 184.05 mm], [279.56 mm, 324.05 mm], [256.44 mm, 335.95 mm], [184.44 mm, 195.95 mm]]) }
+  e9 = extrude(s9, 25 mm)
+  sketch s10_0 on xz(31 mm) { outline = polygon([[295 mm, 336.29 mm], [314.91 mm, 353 mm], [319.42 mm, 378.6 mm], [306.43 mm, 401.11 mm], [282 mm, 410 mm], [257.57 mm, 401.11 mm], [244.58 mm, 378.6 mm], [249.09 mm, 353 mm], [269 mm, 336.29 mm]]) }
+  sketch s10_1 on xz(43.6 mm) { outline = polygon([[292.4 mm, 343.43 mm], [308.33 mm, 356.8 mm], [311.94 mm, 377.28 mm], [301.54 mm, 395.29 mm], [282 mm, 402.4 mm], [262.46 mm, 395.29 mm], [252.06 mm, 377.28 mm], [255.67 mm, 356.8 mm], [271.6 mm, 343.43 mm]]) }
+  e10_1 = loft([s10_0, s10_1])
+  sketch s10_2 on xz(50 mm) { outline = polygon([[286.55 mm, 359.5 mm], [293.52 mm, 365.35 mm], [295.1 mm, 374.31 mm], [290.55 mm, 382.19 mm], [282 mm, 385.3 mm], [273.45 mm, 382.19 mm], [268.9 mm, 374.31 mm], [270.48 mm, 365.35 mm], [277.45 mm, 359.5 mm]]) }
+  e10_2 = loft([s10_1, s10_2])
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}
