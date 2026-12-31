@@ -33,6 +33,8 @@ public static class OnlineCheck
             await a.Choose("Host", "hst_" + run); await c.Choose("Liar", "lie_" + run); Must("others are not the owner", !a.isOwner && !c.isOwner);
             await b.Choose("Boss", "old_" + run); Must("another username first: not the owner", !b.isOwner); await Task.Delay(1000);
             await b.Choose("Boss", user); Must("username changed, and now the owner", b.isOwner && b.myUser == user);
+            b.isOwner = false; Must("the first answer got lost: found out by itself later", await Until(() => b.isOwner, 20));
+            var again = new Online(UnityServices.CreateServices("d" + run), "b" + run) { ownerUser = user }; await again.SignIn(); Must("next start: owner again", again.isOwner);
             await Task.Delay(1000); await a.Create(false); await b.JoinCode(a.code); await Task.Delay(1000); await c.JoinCode(a.code);
             c.isOwner = true; // as a changed game would
             Must("the real owner is obeyed", await Until(() => b.net.Obeyed, 15));

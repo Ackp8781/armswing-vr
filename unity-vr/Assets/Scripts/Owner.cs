@@ -25,6 +25,7 @@ public class Owner : MonoBehaviour
     class Button { public string text; public Rect at; public Action act; public Renderer face; public bool lit; }
     readonly List<Button> buttons = new List<Button>();
     Online online; Locomotion loco; Mimic mimic;
+    bool greeted;
     Transform sheet, tip; readonly GameObject[] boards = new GameObject[2]; readonly bool[] held = new bool[2];
     string page = "me", sure = "", status = "", said = ""; byte chosen; bool stale, ready, placed, yDown; float cool, redraw; Vector2? over;
     readonly HashSet<byte> frozen = new HashSet<byte>(); bool allFrozen;
@@ -42,15 +43,20 @@ public class Owner : MonoBehaviour
             if (Open) Show(false);
             fly = fast = light = ghost = platforms = hidden = safe = names = false;
         }
-        else if (y && !yDown) Show(!Open);
+        else if (y && !yDown) Toggle();
         yDown = y;
         loco.power = fast ? 1.8f : 1; loco.weight = light ? 0.3f : 1; mimic.immune = safe;
         Planks(hands, grips);
         if (Open) Panel(dt, hands, turns);
     }
 
+    // Says once after the start that the menu is there. True when it is time to say it.
+    public bool Greet() { if (greeted || !online.isOwner) return false; return greeted = true; }
+
     // Where flying goes: the left thumbstick, the way you look.
     public Vector3 Push(Quaternion view, Vector2 stick) => stick.magnitude < 0.15f ? Vector3.zero : view * Vector3.ClampMagnitude(new Vector3(stick.x, 0, -stick.y), 1) * (fast ? FastFly : FlySpeed);
+
+    public void Toggle() => Show(!Open);
 
     void Show(bool on)
     {

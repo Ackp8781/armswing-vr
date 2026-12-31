@@ -32,7 +32,7 @@ public class Online
     public bool signedIn, friendsReady, busy;
     public const string OwnerUser = "ackp8781"; // whoever holds this username gets the menu in Owner.cs
     public string ownerUser = OwnerUser; // the checks use another one
-    public bool isOwner, ownerWaits;    // you hold it; the host has been asked to obey you and has not answered yet
+    public bool isOwner, ownerWaits, notFirst; // notFirst: you hold it, but somebody else held it before you.    // you hold it; the host has been asked to obey you and has not answered yet
     public bool needsName;              // signed in, but no name and username chosen yet
     public List<Server> servers = new List<Server>();
     public List<Friend> friends = new List<Friend>();
@@ -141,14 +141,18 @@ public class Online
     // Holding the username is not enough: when two hold it, the one who was first is the owner.
     async Task CheckOwner()
     {
-        if (!signedIn || myUser != ownerUser) { isOwner = false; return; }
-        try { isOwner = (await names.Find(ownerUser))?.id == net.myPlayerId; } catch (Exception e) { Debug.LogWarning("[online] owner: " + e.Message); }
+        if (!signedIn || myUser != ownerUser) { isOwner = notFirst = false; return; }
+        try { var first = await names.Find(ownerUser); isOwner = first?.id == net.myPlayerId; notFirst = first != null && !isOwner; Changed?.Invoke(); } catch (Exception e) { Debug.LogWarning("[online] owner: " + e.Message); }
     }
 
-    float claimIn; int claims;
+    public bool ShouldBeOwner => signedIn && myUser == ownerUser;
+    float claimIn, lookIn = 5; int claims;
     // Call every frame. In somebody else's server the owner asks the host to obey.
     public void Step(float dt)
     {
+        // the question at the start can get lost, so it is asked again until there is an answer
+        if (!ShouldBeOwner || isOwner || notFirst) lookIn = 5;
+        else if ((lookIn -= dt) <= 0) { lookIn = 10; _ = CheckOwner(); }
         if (!isOwner || !InServer || net.Hosting || net.Obeyed || !net.Ready) { claimIn = 1; claims = 0; ownerWaits = false; return; }
         if ((claimIn -= dt) > 0) return;
         ownerWaits = claims++ < 3; claimIn = 12;

@@ -34,6 +34,12 @@ public static class OwnerCheck
         it.fly = it.ghost = true; Step(); Say($"and has no powers {!it.fly && !it.ghost}");
         online.isOwner = true; online.myUser = Online.OwnerUser; Step(true); Step(true); Step(); Say($"the owner presses Y: opens {it.Open}"); Step(true); Step(); Say($"again: closes {!it.Open}"); Step(true); Step();
 
+        Say($"greets once {it.Greet() && !it.Greet()}");
+        // the same from the big menu, and what it says while it is not sure
+        var big = game.menu; big.openOwner = it.Toggle; it.Toggle(); big.Toggle(loco, Quaternion.identity); online.busy = false; online.notice = ""; for (int i = 0; i < 12; i++) big.Step(loco, new Vector3?[2], ahead, none, 0.35f);
+        void Big(string name) { big.Redraw(); G.Place(game.cam.transform, loco.Head, Quaternion.identity); game.cam.fieldOfView = 80; game.mood.Step(5, loco.Head, G.Forward); Checks.Shoot(game.cam, dir + "/big_" + name + ".png", 1100, 900); }
+        Big("owner"); online.isOwner = false; Big("asking"); Say($"no button while it is not sure {!big.Press("OWNER MENU")}"); online.myUser = "somebody"; Big("other"); online.myUser = Online.OwnerUser; online.isOwner = true; big.Redraw(); Say($"button opens it {big.Press("OWNER MENU") && it.Open && !big.Open}");
+
         // the finger presses what it goes through, once
         for (int i = 0; i < 40; i++) Step();
         void Finger(string text, float depth) { Vector3 to = it.Place(text) + it.transform.forward * depth; hands[1] = Quaternion.Inverse(loco.turn) * (G.U(to) - loco.origin) - G.Forward * 0.11f; }

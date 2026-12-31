@@ -55,6 +55,7 @@ public class Game : MonoBehaviour
         mimic = new Mimic(online.net, online.talk, loco, playerApe, others, burst, grasp, System.Environment.TickCount);
         menu.Begin(online);
         owner.Begin(online, loco, mimic);
+        menu.openOwner = owner.Toggle;
         online.net.Ordered += Obey;
         online.Joined += () => { mimic.Joined(); if (!told) { told = true; grasp.Tell("SOMETHING HERE COPIES PEOPLE", Parrot.Allowed ? "It can repeat what you say. Menu: MIMIC VOICE" : "", 9); } loco.Teleport(StartSpot(online.net.MyNumber)); Sounds.Play("notice", null, 0.5f, 0.6f); Buzz.Both(0.4f, 0.2f); };
         _ = online.SignIn();
@@ -94,6 +95,7 @@ public class Game : MonoBehaviour
         if (!waiting) settled += dt;
         if (settled > 2 && online.needsName && !menu.Open && !menu.later) menu.Toggle(loco, headTurn); // first time: choose a name
         menu.Step(loco, hands, handTurns, triggers, dt);
+        if (settled > 4 && !menu.Open && owner.Greet()) { grasp.Tell("YOU ARE THE OWNER", "Press Y for your menu", 6); Sounds.Play("notice", null, 0.5f, 0.8f); Buzz.Hand(0, 0.6f, 0.2f); }
         burst.Step(dt, t, loco.Head, loco.turn * headTurn * G.Forward);
         playground.Step(dt, t, loco.Head);
         mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);

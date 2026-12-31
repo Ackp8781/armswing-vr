@@ -41,6 +41,7 @@ public class Menu : MonoBehaviour
 
     public bool Open { get; private set; }
     public string Tab => tab;
+    public Action openOwner;            // opens the menu in Owner.cs, for those who cannot find the Y button
     public bool later;                  // the name could not be saved, and the player went on without one
     string wanted = "";                 // the name, while the username is being typed
     public bool Choosing => online.signedIn && online.needsName;
@@ -247,6 +248,13 @@ public class Menu : MonoBehaviour
             Say(online.busy ? "Connecting..." : "You are playing alone.", W / 2, 40, 6, Cream, 0, W - 6);
             Press("TRY AGAIN", W / 2 - 18, 52, 36, 10, () => _ = online.SignIn());
             return;
+        }
+        Say("Pokol " + Application.version, W - 3, H + 3, 2.8f, Dim, 1);
+        // only the owner sees this. On a full list of players there is no room for it
+        if (online.ShouldBeOwner && tab is "servers" or "friends" && !(tab == "servers" && online.InServer && online.players.Count > 6))
+        {
+            if (online.isOwner) Press("OWNER MENU", 3, 78, 36, 8.4f, () => { Open = false; Sounds.Play("close", G.U(transform.position), 0.6f, 0.7f, 3); gameObject.SetActive(false); openOwner?.Invoke(); }, true);
+            else Say(online.notFirst ? "Not the owner: somebody had this username first" : "Asking if you are the owner...", 3, 82, 2.8f, Dim, -1, 38);
         }
         if (tab == "servers") { if (online.InServer) Inside(); else Servers(); }
         else if (tab == "friends") Friends();

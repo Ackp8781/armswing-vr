@@ -1,9 +1,13 @@
 {
-  "code": 43,
-  "name": "1.24.0",
+  "code": 44,
+  "name": "1.24.1",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "Change your username any time: menu, FRIENDS, CHANGE. The owner of the game has a menu of their own and can help out in any server: bring, freeze or remove players, and set day or night",
+  "notes": "The owner menu can be opened from the big menu too, and the game asks again when it could not find out who the owner is. The menu shows the version of the game",
   "history": [
+    {
+      "name": "1.24.1",
+      "notes": "The owner menu can be opened from the big menu too, and the game asks again when it could not find out who the owner is. The menu shows the version of the game"
+    },
     {
       "name": "1.24.0",
       "notes": "Change your username any time: menu, FRIENDS, CHANGE. The owner of the game has a menu of their own and can help out in any server: bring, freeze or remove players, and set day or night"
@@ -79,10 +83,6 @@
     {
       "name": "1.7.0",
       "notes": "A monster stands under the dying lamp: tall, starved, jaw hanging to its chest. Its head follows you, it turns to you each time its lamp goes out, and it bends down to you when you come close"
-    },
-    {
-      "name": "1.6.1",
-      "notes": "Hands turned a quarter turn: thumbs up and palms facing each other, the way you hold the controllers"
     }
   ]
 }
