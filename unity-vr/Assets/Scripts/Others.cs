@@ -4,7 +4,7 @@ using UnityEngine;
 // Shows a monkey with a name above it for every other player in the server.
 public class Others
 {
-    class Body { public Ape ape; public TextMesh label; public float hidden; public readonly float[] high = new float[2], fall = new float[2]; }
+    class Body { public Ape ape; public TextMesh label; public float hidden; public bool away; public readonly float[] high = new float[2], fall = new float[2]; }
     readonly Ape model;
     readonly Dictionary<Peer, Body> bodies = new Dictionary<Peer, Body>();
     readonly List<Peer> gone = new List<Peer>();
@@ -15,7 +15,8 @@ public class Others
 
     // A body that broke open is not to be seen until its owner has a new one.
     public void Hide(Peer p, float seconds) { if (bodies.TryGetValue(p, out var b)) { b.hidden = seconds; b.ape.gameObject.SetActive(false); } }
-    public bool Hidden(Peer p) => bodies.TryGetValue(p, out var b) && b.hidden > 0;
+    public bool Hidden(Peer p) => bodies.TryGetValue(p, out var b) && (b.hidden > 0 || b.away);
+    public bool allNames;                // the owner can see every name, however far away and through everything
 
     static readonly Color Quiet = new Color(0.95f, 0.88f, 0.75f), Speaking = new Color(0.74f, 0.95f, 0.36f);
 
@@ -35,13 +36,17 @@ public class Others
             if (!p.Read(net.Clock, out var s)) continue;
             if (!bodies.TryGetValue(p, out var b)) { bodies[p] = b = Make(p); Sounds.Play("join", s.neck.p, 0.5f, 0.6f, 6); Buzz.Both(0.25f, 0.1f); }
             if (b.hidden > 0) { if ((b.hidden -= Time.deltaTime) > 0) continue; b.ape.gameObject.SetActive(true); Sounds.Play("join", s.neck.p, 0.5f, 0.6f, 6); }
+            // somebody who is invisible is far below the ground, see Owner.cs
+            if (b.away != s.neck.p.y < -20) { b.away = !b.away; b.ape.gameObject.SetActive(!b.away); }
+            if (b.away) continue;
             b.ape.Show(s);
             Taps(b, s, eye);
             Vector3 at = G.U(s.neck.p + new Vector3(0, 0.5f, 0)), away = at - G.U(eye);
             b.label.transform.position = at;
             if (away.sqrMagnitude > 0.01f) b.label.transform.rotation = Quaternion.LookRotation(away);
             b.label.color = talk != null && talk.Speaks(p.playerId) ? Speaking : Quiet;
-            b.label.gameObject.SetActive(away.magnitude < 15); // further away, the dark hides who it is
+            b.label.transform.localScale = Vector3.one * (allNames ? Mathf.Max(1, away.magnitude / 6) : 1);
+            b.label.gameObject.SetActive(allNames || away.magnitude < 15); // further away, the dark hides who it is
         }
     }
 

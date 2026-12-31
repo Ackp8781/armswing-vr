@@ -17,6 +17,38 @@ public static class OnlineCheck
     // Voice chat: one test player speaks the sound file VOICE_WAV, the other one listens. This computer's own microphone and speakers stay closed.
     public static void RunVoice() => Begin(PlayVoice);
 
+    // The owner's menu: a real owner is obeyed, somebody who only says so is not.
+    public static void RunOwner() => Begin(PlayOwner);
+
+    static async void PlayOwner()
+    {
+        int code = 0; Online c = null; void Must(string what, bool ok) { Say(what + " " + ok); if (!ok) code = 2; }
+        EditorApplication.CallbackFunction step = () => { float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f); foreach (var o in new[] { a, b, c }) if (o != null) { o.net.Step(dt, Stand(1)); o.Step(dt); } };
+        try
+        {
+            string run = Guid.NewGuid().ToString("N").Substring(0, 8), user = "own_" + run;
+            Online Player(string n) { var o = new Online(UnityServices.CreateServices(n + run), n + run) { ownerUser = user }; o.talk.silentTest = true; return o; }
+            a = Player("a"); b = Player("b"); c = Player("c"); EditorApplication.update += step;
+            await Task.WhenAll(a.SignIn(), b.SignIn(), c.SignIn());
+            await a.Choose("Host", "hst_" + run); await c.Choose("Liar", "lie_" + run); Must("others are not the owner", !a.isOwner && !c.isOwner);
+            await b.Choose("Boss", "old_" + run); Must("another username first: not the owner", !b.isOwner); await Task.Delay(1000);
+            await b.Choose("Boss", user); Must("username changed, and now the owner", b.isOwner && b.myUser == user);
+            await Task.Delay(1000); await a.Create(false); await b.JoinCode(a.code); await Task.Delay(1000); await c.JoinCode(a.code);
+            c.isOwner = true; // as a changed game would
+            Must("the real owner is obeyed", await Until(() => b.net.Obeyed, 15));
+            await Task.Delay(6000); Must("the one who only says so is not", !c.net.Obeyed);
+            Must("three in the server", a.players.Count == 3);
+            b.net.GiveOrder(Net.Kick, c.net.MyNumber, Vector3.zero); Must("kicked: gone from the server", await Until(() => a.players.Count == 2 && a.net.peers.Count == 1 && !c.InServer, 15));
+        }
+        catch (Exception e) { Say("error: " + e); code = 2; }
+        finally
+        {
+            foreach (var o in new[] { b, c, a })
+                try { if (o != null && o.signedIn) { await o.Leave(); try { await o.FreeName(); } catch { } await o.Auth.DeleteAccountAsync(); Say("test player deleted"); } } catch (Exception e) { Say("could not delete a test player: " + e.Message); }
+            Say("owner online " + (code == 0 ? "works" : "FAILED")); EditorApplication.Exit(code);
+        }
+    }
+
     static void Begin(Action play)
     {
         // this project enters play mode without reloading the code, so the event survives

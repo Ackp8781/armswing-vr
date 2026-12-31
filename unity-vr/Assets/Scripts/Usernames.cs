@@ -83,5 +83,9 @@ public class Usernames
         return sure;
     }
 
+    // A word that only this player can have written, because the service lets nobody else write there. See Online.Prove.
+    public Task Prove(string me, string word) => Ask("POST", Uri.EscapeDataString(me) + "/public/item-batch", new Batch { data = { new Pair { key = "proof", value = word } } });
+    public async Task<string> Proof(string id) => JsonUtility.FromJson<Items>(await Ask("GET", Uri.EscapeDataString(id) + "/public/items?keys=proof")).results.FirstOrDefault(i => i.key == "proof")?.value ?? "";
+
     public Task Free(string me) => Ask("DELETE", Uri.EscapeDataString(me) + "/public/items/username");
 }

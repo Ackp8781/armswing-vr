@@ -30,6 +30,9 @@ public class Online
     public readonly Net net = new Net();
     public string myName = "", myUser = "", notice = "";
     public bool signedIn, friendsReady, busy;
+    public const string OwnerUser = "ackp8781"; // whoever holds this username gets the menu in Owner.cs
+    public string ownerUser = OwnerUser; // the checks use another one
+    public bool isOwner, ownerWaits;    // you hold it; the host has been asked to obey you and has not answered yet
     public bool needsName;              // signed in, but no name and username chosen yet
     public List<Server> servers = new List<Server>();
     public List<Friend> friends = new List<Friend>();
@@ -59,6 +62,7 @@ public class Online
     {
         this.services = services; this.profile = profile; names = new Usernames(() => Auth.AccessToken);
         talk = new Talk(() => services == null ? VivoxService.Instance : services.GetVivoxService()); talk.Changed += () => Changed?.Invoke();
+        net.Claimed += Doubt; net.Challenged += word => _ = Prove(word); net.Proven += n => _ = Judge(n); net.Kicked += id => _ = ThrowOut(id);
         net.Lost += () => { if (session != null && !leaving) _ = Leave("The server closed, or the connection broke."); };
     }
 
@@ -109,6 +113,7 @@ public class Online
             net.myName = myName; net.myPlayerId = me.PlayerId;
             signedIn = true;
         });
+        await CheckOwner();
         if (signedIn && !friendsReady) await StartFriends();
         if (signedIn) await Refresh();
     }
@@ -119,12 +124,72 @@ public class Online
         name = Usernames.Tidy(name); user = Usernames.Plain(user);
         notice = name == "" ? "Choose a name first." : Usernames.Wrong(user);
         if (notice != "") return;
-        if (!await names.Claim(net.myPlayerId, name, user)) { notice = "@" + user + " is taken. Try another one."; return; }
+        if (!await names.Claim(net.myPlayerId, name, user))
+        {
+            if (myUser != "" && (await names.Read(net.myPlayerId)).user == "") myUser = ""; // two asked in the same second, and the old one is gone too
+            notice = "@" + user + " is taken. Try another one."; return;
+        }
         myName = net.myName = name; myUser = user; needsName = false;
         notice = "Welcome, " + name + "! Your username is @" + user + ".";
+        await CheckOwner();
         // Unity's own name is only seen by games that cannot read the chosen one
         try { await Auth.UpdatePlayerNameAsync(name.Replace(' ', '_')); } catch (Exception e) { Debug.LogWarning("[online] name: " + e.Message); }
     });
+
+    // ---------------------------------------------------------------- the owner
+
+    // Holding the username is not enough: when two hold it, the one who was first is the owner.
+    async Task CheckOwner()
+    {
+        if (!signedIn || myUser != ownerUser) { isOwner = false; return; }
+        try { isOwner = (await names.Find(ownerUser))?.id == net.myPlayerId; } catch (Exception e) { Debug.LogWarning("[online] owner: " + e.Message); }
+    }
+
+    float claimIn; int claims;
+    // Call every frame. In somebody else's server the owner asks the host to obey.
+    public void Step(float dt)
+    {
+        if (!isOwner || !InServer || net.Hosting || net.Obeyed || !net.Ready) { claimIn = 1; claims = 0; ownerWaits = false; return; }
+        if ((claimIn -= dt) > 0) return;
+        ownerWaits = claims++ < 3; claimIn = 12;
+        if (ownerWaits) net.SendClaim();
+    }
+
+    // Host: anybody can say that they are the owner. The proof is a word made up here, which the owner writes into the owner's own
+    // public data, where nobody else can write. The server's id is part of it, so a proof is worth nothing in another server.
+    readonly Dictionary<byte, (Peer who, string word)> doubts = new Dictionary<byte, (Peer, string)>();
+    void Doubt(byte number)
+    {
+        if (!net.peers.TryGetValue(number, out var p)) return;
+        var raw = new byte[16]; using (var dice = System.Security.Cryptography.RandomNumberGenerator.Create()) dice.GetBytes(raw);
+        string word = BitConverter.ToString(raw).Replace("-", "");
+        doubts[number] = (p, word); net.SendChallenge(number, word);
+    }
+
+    async Task Prove(string word)
+    {
+        if (!isOwner || session == null || word.Length != 32) return;
+        try { await names.Prove(net.myPlayerId, word + " " + session.Id); net.SendProof(); } catch (Exception e) { Debug.LogWarning("[online] proof: " + e.Message); }
+    }
+
+    async Task Judge(byte number)
+    {
+        if (!doubts.Remove(number, out var d) || session == null) return;
+        try
+        {
+            string want = d.word + " " + session.Id; var owner = await names.Find(ownerUser);
+            if (owner == null || await names.Proof(owner.id) != want) { Debug.LogWarning("[online] somebody else said to be the owner"); return; }
+            if (net.peers.TryGetValue(number, out var p) && p == d.who) net.Trust(number);
+        }
+        catch (Exception e) { Debug.LogWarning("[online] owner: " + e.Message); }
+    }
+
+    // The connection is closed by Net.cs; this takes the player off the list of the server too.
+    async Task ThrowOut(string id)
+    {
+        try { if (session != null && session.IsHost && session.Players.Any(p => p.Id == id)) await session.AsHost().RemovePlayerAsync(id); }
+        catch (Exception e) { Debug.LogWarning("[online] kick: " + e.Message); }
+    }
 
     // Gives the username back. For test players, before they are deleted.
     public Task FreeName() => names.Free(net.myPlayerId);

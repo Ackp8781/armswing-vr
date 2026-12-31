@@ -1,9 +1,13 @@
 {
-  "code": 42,
-  "name": "1.23.0",
+  "code": 43,
+  "name": "1.24.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "The mimic: once in a while something takes over a player in your server. It moves like that player, repeats things they said with their own voice and stays with their friends. If it takes you, you see it on the screen: shake your hands to fight back. Sometimes it ends with the monster. You can switch off its use of your voice in the menu",
+  "notes": "Change your username any time: menu, FRIENDS, CHANGE. The owner of the game has a menu of their own and can help out in any server: bring, freeze or remove players, and set day or night",
   "history": [
+    {
+      "name": "1.24.0",
+      "notes": "Change your username any time: menu, FRIENDS, CHANGE. The owner of the game has a menu of their own and can help out in any server: bring, freeze or remove players, and set day or night"
+    },
     {
       "name": "1.23.0",
       "notes": "The mimic: once in a while something takes over a player in your server. It moves like that player, repeats things they said with their own voice and stays with their friends. If it takes you, you see it on the screen: shake your hands to fight back. Sometimes it ends with the monster. You can switch off its use of your voice in the menu"
@@ -79,10 +83,6 @@
     {
       "name": "1.6.1",
       "notes": "Hands turned a quarter turn: thumbs up and palms facing each other, the way you hold the controllers"
-    },
-    {
-      "name": "1.6.0",
-      "notes": "Multiplayer: press the menu button on the left controller for public and private servers, join codes and friends"
     }
   ]
 }

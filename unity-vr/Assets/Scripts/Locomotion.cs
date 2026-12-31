@@ -30,6 +30,7 @@ public class Locomotion
     public readonly float[] skins = new float[2];   // how far a planted hand's centre is from the surface
     public readonly Vector3?[] stopped = new Vector3?[2]; // where a hand that holds nothing is kept out of a surface
     public float bodyYaw;
+    public float power = 1, weight = 1;             // the owner can be faster and lighter, see Owner.cs
     // What there is to hear and feel, see Feel.cs. Speeds are in m/s.
     public event System.Action<int, Vector3, Vector3, float> Planted; // hand, place, which way the surface faces, how fast the hand hit it
     public event System.Action<float> TookOff, Landed;
@@ -101,7 +102,7 @@ public class Locomotion
         // In the air: fall first, so a take-off moves the body before hands are checked.
         if (anchors[0] == null && anchors[1] == null)
         {
-            velocity.y -= Gravity * dt;
+            velocity.y -= Gravity * weight * dt;
             origin += velocity * dt;
         }
         for (int i = 0; i < 2; i++)
@@ -152,6 +153,20 @@ public class Locomotion
         BodyCollide(dt);
     }
 
+    // Flying, for the owner: nothing pulls you down and the hands hold nothing. ghost: straight through everything, but never through the ground or out of the fence.
+    public void Glide(float dt, Vector3 want, bool ghost)
+    {
+        if (dt <= 0) return;
+        Forget(); stopped[0] = stopped[1] = null;
+        velocity = Vector3.Lerp(velocity, want, 1 - Mathf.Exp(-dt * 6));
+        origin += velocity * dt;
+        if (ghost) lastHead = null;
+        else BodyCollide(dt);
+        Vector3 head = Head, kept = new Vector3(Mathf.Clamp(head.x, -Edge, Edge), Mathf.Clamp(head.y, HeadRadius, Owner.Ceiling), Mathf.Clamp(head.z, -Edge, Edge));
+        origin += kept - head;
+        if (!ghost) lastHead = kept; else Sliding = false;
+    }
+
     // Average of the fastest half of the recent pushes, so one late slow frame cannot kill a jump.
     Vector3 BestPush()
     {
@@ -166,7 +181,7 @@ public class Locomotion
 
     void TakeOff(Vector3 push)
     {
-        velocity = Vector3.ClampMagnitude(push * FlingBoost, MaxFling);
+        velocity = Vector3.ClampMagnitude(push * FlingBoost * power, MaxFling * power);
         history.Clear();
         TookOff?.Invoke(velocity.magnitude);
     }

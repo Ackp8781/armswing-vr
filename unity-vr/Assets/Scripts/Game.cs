@@ -32,7 +32,9 @@ public class Game : MonoBehaviour
     public Burst burst;
     public Grasp grasp;
     public Mimic mimic;
-    bool told;
+    public Owner owner;
+    bool told, frozen, wasOnline;
+    readonly bool[] grips = new bool[2]; Vector2 leftStick; bool yDown;
     public Feel feel;
     readonly bool[] triggers = new bool[2];
     bool menuWasDown;
@@ -52,6 +54,8 @@ public class Game : MonoBehaviour
         feel = new Feel(loco, lamps);
         mimic = new Mimic(online.net, online.talk, loco, playerApe, others, burst, grasp, System.Environment.TickCount);
         menu.Begin(online);
+        owner.Begin(online, loco, mimic);
+        online.net.Ordered += Obey;
         online.Joined += () => { mimic.Joined(); if (!told) { told = true; grasp.Tell("SOMETHING HERE COPIES PEOPLE", Parrot.Allowed ? "It can repeat what you say. Menu: MIMIC VOICE" : "", 9); } loco.Teleport(StartSpot(online.net.MyNumber)); Sounds.Play("notice", null, 0.5f, 0.6f); Buzz.Both(0.4f, 0.2f); };
         _ = online.SignIn();
         playerApe.TuckNeck();
@@ -71,12 +75,20 @@ public class Game : MonoBehaviour
         Headset(ref loco.headLocal, ref headTurn);
         if (!waiting) Buttons();
         for (int i = 0; i < 2; i++) if (waiting) hands[i] = null; else ReadHand(i);
+        owner.Step(dt, hands, handTurns, yDown, grips); others.allNames = owner.names;
         mimic.Step(dt, t, headTurn, hands, handTurns, menu.Open, !waiting); // the body may listen to somebody else
-        if (mimic.Now != Mimic.State.Dead) loco.Step(Mathf.Min(dt, 0.05f), mimic.hands);
+        if (frozen) loco.velocity = Vector3.zero;
+        else if (owner.Flies && mimic.Now == Mimic.State.You) loco.Glide(Mathf.Min(dt, 0.05f), owner.Push(loco.turn * headTurn, leftStick), owner.ghost);
+        else if (mimic.Now != Mimic.State.Dead) loco.Step(Mathf.Min(dt, 0.05f), mimic.hands);
         mimic.Moved(dt);
         PoseAvatar(playerApe, loco, mimic.head, mimic.hands, mimic.turns, dt);
         PlaceCamera();
-        online.net.Step(dt, playerApe.Read(loco.turn * mimic.head));
+        // what the owner of a server did to you ends with it
+        if (online.net.Running != wasOnline) { wasOnline = online.net.Running; frozen = false; Sun.Fixed = null; owner.Fresh(); }
+        online.Step(dt);
+        var mine = playerApe.Read(loco.turn * mimic.head);
+        if (owner.hidden) mine.neck.p = mine.left.p = mine.right.p = Owner.Nowhere;
+        online.net.Step(dt, mine);
         others.Step(online.net, loco.Head, online.talk);
         online.talk.Step(dt, loco.Head, loco.turn * headTurn);
         if (!waiting) settled += dt;
@@ -88,6 +100,23 @@ public class Game : MonoBehaviour
         feel.Step(dt, t, loco.Head, online);
         if (!waiting) camcorder.Step(dt, menu.Open, Sounds.Every(t, dt, 38, 33.1f) && Sun.Lamps(Sun.Now) > 0.5f);
         Sounds.quiet = false; // the loading screen is not part of this
+    }
+
+    // The owner of the game wants something, and the host has made sure that it is really the owner.
+    void Obey(byte what, Vector3 v)
+    {
+        if (what == Net.Hour) { Sun.Fixed = v.x < 0 ? null : Mathf.Repeat(v.x, Sun.Round); Sounds.Play("bell", null, 0.5f, 0.6f); Buzz.Both(0.2f, 0.25f); }
+        else if (what == Net.Freeze)
+        {
+            if (frozen == v.x > 0) return;
+            frozen = v.x > 0; grasp.Tell(frozen ? "YOU ARE FROZEN" : "YOU CAN MOVE AGAIN", "", 3); Sounds.Play(frozen ? "lampoff" : "lampon", null, 0.8f, 0.6f); Buzz.Both(0.7f, 0.2f);
+        }
+        else if (what == Net.Bring && mimic.Now != Mimic.State.Dead)
+        {
+            Vector3 head = new Vector3(Mathf.Clamp(v.x, -Locomotion.Edge, Locomotion.Edge), Mathf.Clamp(v.y, Locomotion.HeadRadius, Owner.Ceiling), Mathf.Clamp(v.z, -Locomotion.Edge, Locomotion.Edge));
+            loco.Teleport(head - loco.turn * loco.headLocal); grasp.Tell("THE OWNER WANTS YOU HERE", "", 3); Sounds.Play("jump", null, 0.7f, 0.7f); Buzz.Both(0.6f, 0.15f);
+        }
+        else if (what == Net.Kick) { Sounds.Play("bang", null, 0.7f, 0.8f); Buzz.Both(0.8f, 0.3f); grasp.Tell("THROWN OUT", "The owner removed you from the server", 6); _ = online.Leave("The owner removed you from that server."); }
     }
 
     // Players start in a ring, so nobody begins inside somebody else.
@@ -168,6 +197,9 @@ public class Game : MonoBehaviour
         bool menuDown = Read(XRController.leftHand, "menu", out float m) && m > 0.5f;
         if (menuDown && !menuWasDown && !(menu.Open && menu.Choosing)) menu.Toggle(loco, headTurn);
         menuWasDown = menuDown;
+        yDown = Read(XRController.leftHand, "secondaryButton", out float y) && y > 0.5f;
+        if (!Read(XRController.leftHand, "thumbstick", out leftStick)) leftStick = Vector2.zero;
+        for (int i = 0; i < 2; i++) grips[i] = Read(i == 0 ? XRController.leftHand : XRController.rightHand, "grip", out float g) && g > (grips[i] ? 0.4f : 0.6f);
     }
 
     // Controllers are held with the thumbs up and the palms facing each other, but the hand model lies palm down.

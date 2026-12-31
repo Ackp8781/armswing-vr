@@ -145,6 +145,7 @@ public static class SceneMaker
         game.menu.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         game.menu.claw = AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/claw.ttf");
         game.menu.pictures = Menu.Names.Select(n => Picture("menu_" + n)).ToArray();
+        game.owner = new GameObject("Owner menu").AddComponent<Owner>(); game.owner.look = game.menu; game.owner.plank = Paint("Game/Monkey", "owner_plank", "menu_row");
         Voices(game.gameObject, null);
         game.versionCode = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/version_code.txt");
 

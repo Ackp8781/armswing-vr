@@ -152,8 +152,8 @@ public class Menu : MonoBehaviour
     // ---------------------------------------------------------------- drawing
 
     Material Paint(Color c) { if (!paints.TryGetValue(c, out var m) || m == null) paints[c] = m = new Material(paint) { color = c }; return m; }
-    Material Ink(Color c, Font f) { var all = f == claw ? scratches : inks; if (!all.TryGetValue(c, out var m) || m == null) all[c] = m = new Material(paint) { color = c }; m.mainTexture = f.material.mainTexture; return m; }
-    Material Look(string name, Color c)
+    internal Material Ink(Color c, Font f) { var all = f == claw ? scratches : inks; if (!all.TryGetValue(c, out var m) || m == null) all[c] = m = new Material(paint) { color = c }; m.mainTexture = f.material.mainTexture; return m; }
+    internal Material Look(string name, Color c)
     {
         if (looks.TryGetValue((name, c), out var m) && m != null) return m;
         looks[(name, c)] = m = new Material(paint) { color = c, mainTexture = pictures[Array.IndexOf(Names, name)] }; m.SetFloat(PictureId, 1);
@@ -311,8 +311,9 @@ public class Menu : MonoBehaviour
 
     void Friends()
     {
-        Say(online.myName, 3, 16, 4, Cream, -1, 74);
-        Say("@" + online.myUser, 3, 21.5f, 4, Good, -1, 74);
+        Say(online.myName, 3, 16, 4, Cream, -1, 50);
+        Say("@" + online.myUser, 3, 21.5f, 4, Good, -1, 50);
+        Press("CHANGE", 55, 14, 24, 10, () => { online.needsName = true; failed = false; Go("me"); }, false, 3.6f);
         Press("ADD BY USERNAME", W - 39, 14, 36, 10, () => Go("name"), false, 3.6f);
         const int Per = 6;
         Pages(online.friends.Count, Per);
@@ -354,8 +355,9 @@ public class Menu : MonoBehaviour
         {
             Say(me ? "CHOOSE YOUR NAME" : "CHOOSE YOUR USERNAME", 3, 5, 6, Cream, -1, 84, true);
             if (failed) Press("LATER", W - 24, 1.5f, 22, 8, () => { later = true; Open = false; Sounds.Play("close", G.U(transform.position), 0.6f, 0.7f, 3); gameObject.SetActive(false); });
+            else if (online.myUser != "") Press("CANCEL", W - 24, 1.5f, 22, 8, () => { online.needsName = false; Go("friends"); }); // only changing it
             else Box("Title", new Rect(W - 28, 0, 27, 9.9f), Look("title", Color.white), 101);
-            Say(me ? "Everybody sees it above your head. Others can have the same name." : "Only you will have it. Friends use it to find you. You cannot change it later.", 3, 12.4f, 3.2f, Dim, -1, W - 6);
+            Say(me ? "Everybody sees it above your head. Others can have the same name." : "Only you will have it. Friends use it to find you.", 3, 12.4f, 3.2f, Dim, -1, W - 6);
             Say(me ? "Do not use your real name." : "Letters, numbers, _ and . - at least " + Usernames.MinUser + " of them.", 3, 16.8f, 3.2f, Dim, -1, W - 6);
         }
         else Say(forCode ? "Type the server code" : "Type your friend's username", 3, 16, 3.8f, Dim, -1, W - 6);

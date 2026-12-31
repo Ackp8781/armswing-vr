@@ -97,6 +97,9 @@ public static class MimicCheck
         Play(14); Say($"afterwards: {it.mimic.Now}, own body back {it.ape.gameObject.activeSelf}, at {it.loco.Head}");
         // somebody who was not taken may not claim to be the monster
         Play(48); it.net.SendTurned(it.loco.Head, 0); Play(0.5f); Say($"a false monster is ignored: {!friend.burst.Busy}; blood gone {!it.burst.Busy}");
+        // the owner orders the monster, with the friend far away; and somebody who is immune
+        it.mimic.monster = 0; it.loco.Teleport(V(-7.5, 0, 6)); friend.loco.Teleport(V(9, 0, -9)); it.mimic.immune = true; friend.net.Take(it.net.MyNumber, true); Play(1); bool spared = it.mimic.Now == Mimic.State.You; it.mimic.immune = false;
+        friend.net.Take(it.net.MyNumber, true); Play(8); Say($"ordered: immune player spared {spared}, monster {it.mimic.Now}, the friend sees it {friend.burst.Busy}"); Play(68);
         // the friend leaves in the middle of it
         it.mimic.shortestStay = it.mimic.longestStay = 60; friend.net.Take(it.net.MyNumber); Play(1); took = it.mimic.Now == Mimic.State.Taken; friend.net.Close(); Play(1); Say($"the server closes while taken ({took}): {it.mimic.Now}");
 

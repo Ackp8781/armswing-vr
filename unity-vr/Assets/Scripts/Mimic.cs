@@ -13,6 +13,7 @@ public class Mimic
     public double monster = 0.12;                  // how likely it is that the monster comes out
     const float Back = Burst.Gone + 1;             // when the player gets a new body after that
 
+    public bool immune;                            // the owner can switch it off for himself
     public float untilNextForCheck { set => untilNext = value; }
 
     public enum State { You, Taken, Dead }
@@ -28,7 +29,7 @@ public class Mimic
     readonly Net net; readonly Talk talk; readonly Locomotion loco; readonly Ape ape; readonly Others others; readonly Burst burst; readonly Grasp grasp;
     readonly System.Random dice;
     float untilNext = -1, here, left, struggle, untilStruggle, beat, sayIn, restless, retarget, avoid, stuck, detour, detourWay, way, fade; int last = -1;
-    bool turnsMonster, answered, wasTalking; Vector3 stuckAt, ghost, beside; Peer friend; readonly Vector3[] lastReal = new Vector3[2];
+    bool turnsMonster, anywhere, answered, wasTalking; Vector3 stuckAt, ghost, beside; Peer friend; readonly Vector3[] lastReal = new Vector3[2];
 
     public Mimic(Net net, Talk talk, Locomotion loco, Ape ape, Others others, Burst burst, Grasp grasp, int seed)
     {
@@ -56,10 +57,12 @@ public class Mimic
     }
 
     bool able;                                     // nothing stands in the way of being taken
-    public void Take()
+    public void Take() => Take(false);
+    // soon: the owner wants the monster, so it comes after a few seconds and wherever the others are
+    public void Take(bool soon)
     {
-        if (Now != State.You || !able || here < 25 || net.peers.Count == 0) return;
-        Now = State.Taken; left = Between(shortestStay, longestStay); turnsMonster = dice.NextDouble() < monster;
+        if (Now != State.You || !able || immune || here < (soon ? 3 : 25) || net.peers.Count == 0) return;
+        Now = State.Taken; left = soon ? 6 : Between(shortestStay, longestStay); turnsMonster = soon || dice.NextDouble() < monster; anywhere = soon;
         Control = Will = 0; struggle = 0; untilStruggle = Between(8, 12); beat = 0; sayIn = Between(2.5f, 5); retarget = detour = avoid = stuck = 0; answered = true; friend = null; stuckAt = loco.Head;
         way = loco.bodyYaw;
         for (int i = 0; i < 2; i++) lastReal[i] = hands[i] ?? loco.headLocal;
@@ -156,7 +159,7 @@ public class Mimic
     {
         to = way;
         Vector3 me = loco.Head; retarget -= dt; avoid -= dt; detour -= dt;
-        if (friend == null || !net.peers.ContainsValue(friend) || retarget <= 0)
+        if (friend == null || !net.peers.ContainsValue(friend) || others.Hidden(friend) || retarget <= 0)
         {
             retarget = Between(10, 24); friend = null; float best = 1e9f;
             foreach (var p in net.peers.Values)
@@ -203,8 +206,8 @@ public class Mimic
     // The monster comes out of the body, if there is a friend to see it and room for it.
     public bool Turn()
     {
-        Peer near = null; float best = 9; Vector3 to = Vector3.zero, me = loco.Head;
-        foreach (var p in net.peers.Values) if (p.Read(net.Clock, out var s) && Vector3.Distance(s.neck.p, me) < best) { best = Vector3.Distance(s.neck.p, me); near = p; to = s.neck.p - me; }
+        Peer near = null; float best = anywhere ? 1000 : 9; Vector3 to = Vector3.zero, me = loco.Head;
+        foreach (var p in net.peers.Values) if (p.Read(net.Clock, out var s) && s.neck.p.y > -20 && Vector3.Distance(s.neck.p, me) < best) { best = Vector3.Distance(s.neck.p, me); near = p; to = s.neck.p - me; }
         Vector3 at = new Vector3(me.x, World.FloorUnder(me), me.z);
         if (near == null || burst.Busy || me.y - at.y > 1.6f || !World.Clear(at + new Vector3(0, 1.5f, 0), 0.9f)) return false;
         parrot.Stop(); talk.Possessed = true; Now = State.Dead; Goal = "";
