@@ -1,9 +1,13 @@
 {
-  "code": 38,
-  "name": "1.19.0",
+  "code": 39,
+  "name": "1.20.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "The monster under the lamp and the computer's monkey are gone from the playground, and the shapeshifter scene with them. Your friends still show up as monkeys",
+  "notes": "Flat hands: the bump on the palm is gone, and the palm and fingers are now one flat surface",
   "history": [
+    {
+      "name": "1.20.0",
+      "notes": "Flat hands: the bump on the palm is gone, and the palm and fingers are now one flat surface"
+    },
     {
       "name": "1.19.0",
       "notes": "The monster under the lamp and the computer's monkey are gone from the playground, and the shapeshifter scene with them. Your friends still show up as monkeys"
@@ -79,10 +83,6 @@
     {
       "name": "1.5.2",
       "notes": "Horror lighting with failing lamps, coloured glows, ground mist and a head torch; slimmer fingers; head, neck and hands are one skin with the body; body and fingers no longer go through the ground"
-    },
-    {
-      "name": "1.5.1",
-      "notes": "Now made in Unity: same playground, monkeys and movement"
     }
   ]
 }

@@ -236,6 +236,26 @@ public static class Checks
         Debug.Log("[check] pictures done");
     }
 
+    // The player's left hand from close by, held up with a straight and with a bent wrist: palm, thumb side, little finger side, back, and what you see when you look at your own palm.
+    public static void MakeHands() { SceneMaker.Make(); Hands(); }
+    public static void Hands()
+    {
+        EditorSceneManager.OpenScene(SceneMaker.ScenePath); Physics.SyncTransforms(); var game = UnityEngine.Object.FindAnyObjectByType<Game>(); string dir = Environment.GetEnvironmentVariable("SHOT_DIR") ?? "Build"; Directory.CreateDirectory(dir); game.updateLabel.text = "";
+        var ape = game.playerApe; ape.TuckNeck(); var loco = new Locomotion(); loco.Teleport(Vector3.zero); loco.headLocal = V(0, 1.6, 0); var cam = game.cam; Sun.Fixed = 330;
+        foreach (var (name, turn) in new[] { ("straight", G.Turn(G.Right, 0.45f)), ("bent", G.Turn(G.Right, 1.35f)) })
+        {
+            var hands = new Vector3?[] { V(-0.15, 1.40, -0.42), V(0.35, 1.0, -0.3) }; var turns = new[] { turn, Quaternion.identity };
+            for (int i = 0; i < 60; i++) Game.PoseAvatar(ape, loco, Quaternion.identity, hands, turns, Dt);
+            Vector3 hand = G.U(ape.hands[0].position); var q = G.U(ape.hands[0].rotation); // fingers along -z, back of the hand along +y
+            foreach (var (view, from) in new[] { ("palm", V(0, -1, 0.05)), ("thumb", V(1, 0, 0)), ("outer", V(-1, 0, 0)), ("back", V(0, 1, 0.05)), ("slant", V(0.6, -0.8, 0.5)) })
+            {
+                Vector3 way = q * from.normalized, mid = hand + q * V(0, 0, -0.01), eye = G.U(mid + way * 0.42f), look = G.U(mid) - eye; cam.nearClipPlane = 0.02f; cam.fieldOfView = 48;
+                cam.transform.SetPositionAndRotation(eye, Quaternion.LookRotation(look, G.U(q * V(0, 0, -1)))); Light(game, 4, eye, look); Shoot(cam, $"{dir}/hand_{name}_{view}.png", 480, 480);
+            }
+        }
+        Sun.Fixed = null; Say("hand pictures done");
+    }
+
     // The same places at every hour of the round.
     public static void MakeHours() { SceneMaker.Make(); Hours(); }
     public static void Hours()

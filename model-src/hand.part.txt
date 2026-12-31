@@ -5,34 +5,36 @@ part "Three-fingered hand" {
   made by print
   param side: count = 1 in -1..1 "Left or right, -1 or 1"
   let s = side
-  // Two slim fingers and a slim thumb
-  sketch palm_0 on xz(-6 mm) { outline = polygon([[s * 37.4 mm, 2.722 mm], [s * 38.8 mm, 4.8 mm], [s * 37.4 mm, 6.878 mm], [s * 34.6 mm, 6.878 mm], [s * 33.2 mm, 4.8 mm], [s * 34.6 mm, 2.722 mm]]) }
-  sketch palm_1 on xz(-1.5 mm) { outline = polygon([[s * 38.3 mm, 1.102 mm], [s * 40.6 mm, 3.7 mm], [s * 38.3 mm, 6.298 mm], [s * 33.7 mm, 6.298 mm], [s * 31.4 mm, 3.7 mm], [s * 33.7 mm, 1.102 mm]]) }
+  // Two slim fingers and a slim thumb on a flat palm. The whole underside, from the heel to the finger tips, lies in one plane on a flat palm. The whole underside, from the heel to the finger tips, lies in one plane
+  sketch palm_0 on xz(-6.8 mm) { outline = polygon([[s * 38.552 mm, 1.7 mm], [s * 38.9 mm, 3.8 mm], [s * 37.972 mm, 6.7 mm], [s * 34.028 mm, 6.7 mm], [s * 33.1 mm, 3.8 mm], [s * 33.448 mm, 1.7 mm]]) }
+  sketch palm_1 on xz(-5.4 mm) { outline = polygon([[s * 39.08 mm, 0.5 mm], [s * 39.5 mm, 3.188 mm], [s * 38.38 mm, 6.9 mm], [s * 33.62 mm, 6.9 mm], [s * 32.5 mm, 3.188 mm], [s * 32.92 mm, 0.5 mm]]) }
   palm1 = loft([palm_0, palm_1])
-  sketch palm_2 on xz(4.5 mm) { outline = polygon([[s * 38.75 mm, 0.462 mm], [s * 41.5 mm, 2.8 mm], [s * 38.75 mm, 5.138 mm], [s * 33.25 mm, 5.138 mm], [s * 30.5 mm, 2.8 mm], [s * 33.25 mm, 0.462 mm]]) }
+  sketch palm_2 on xz(-1.5 mm) { outline = polygon([[s * 40.048 mm, 0.5 mm], [s * 40.6 mm, 2.684 mm], [s * 39.128 mm, 5.7 mm], [s * 32.872 mm, 5.7 mm], [s * 31.4 mm, 2.684 mm], [s * 31.952 mm, 0.5 mm]]) }
   palm2 = loft([palm_1, palm_2])
-  sketch palm_3 on xz(7.5 mm) { outline = polygon([[s * 38.5 mm, 0.508 mm], [s * 41 mm, 2.5 mm], [s * 38.5 mm, 4.492 mm], [s * 33.5 mm, 4.492 mm], [s * 31 mm, 2.5 mm], [s * 33.5 mm, 0.508 mm]]) }
+  sketch palm_3 on xz(3.2 mm) { outline = polygon([[s * 40.708 mm, 0.5 mm], [s * 41.35 mm, 2.096 mm], [s * 39.638 mm, 4.3 mm], [s * 32.362 mm, 4.3 mm], [s * 30.65 mm, 2.096 mm], [s * 31.292 mm, 0.5 mm]]) }
   palm3 = loft([palm_2, palm_3])
-  sketch outer_0 on xz(6.2 mm) { outline = polygon([[s * 39.877 mm, 0.708 mm], [s * 40.855 mm, 2.45 mm], [s * 39.877 mm, 4.193 mm], [s * 37.922 mm, 4.193 mm], [s * 36.945 mm, 2.45 mm], [s * 37.922 mm, 0.708 mm]]) }
-  sketch outer_1 on xz(11.5 mm) { outline = polygon([[s * 40.162 mm, 0.906 mm], [s * 41.025 mm, 2.5 mm], [s * 40.162 mm, 4.094 mm], [s * 38.438 mm, 4.094 mm], [s * 37.575 mm, 2.5 mm], [s * 38.438 mm, 0.906 mm]]) }
+  sketch palm_4 on xz(7.3 mm) { outline = polygon([[s * 40.312 mm, 0.5 mm], [s * 40.9 mm, 1.802 mm], [s * 39.332 mm, 3.6 mm], [s * 32.668 mm, 3.6 mm], [s * 31.1 mm, 1.802 mm], [s * 31.688 mm, 0.5 mm]]) }
+  palm4 = loft([palm_3, palm_4])
+  sketch outer_0 on xz(6 mm) { outline = polygon([[s * 40.616 mm, 0.5 mm], [s * 40.85 mm, 1.76 mm], [s * 40.226 mm, 3.5 mm], [s * 37.574 mm, 3.5 mm], [s * 36.95 mm, 1.76 mm], [s * 37.184 mm, 0.5 mm]]) }
+  sketch outer_1 on xz(11.5 mm) { outline = polygon([[s * 40.84 mm, 0.5 mm], [s * 41.05 mm, 1.655 mm], [s * 40.49 mm, 3.25 mm], [s * 38.11 mm, 3.25 mm], [s * 37.55 mm, 1.655 mm], [s * 37.76 mm, 0.5 mm]]) }
   outer1 = loft([outer_0, outer_1])
-  sketch outer_2 on xz(16.4 mm) { outline = polygon([[s * 40.219 mm, 0.756 mm], [s * 40.938 mm, 2.1 mm], [s * 40.219 mm, 3.444 mm], [s * 38.781 mm, 3.444 mm], [s * 38.062 mm, 2.1 mm], [s * 38.781 mm, 0.756 mm]]) }
+  sketch outer_2 on xz(16.4 mm) { outline = polygon([[s * 40.776 mm, 0.55 mm], [s * 40.95 mm, 1.516 mm], [s * 40.486 mm, 2.85 mm], [s * 38.514 mm, 2.85 mm], [s * 38.05 mm, 1.516 mm], [s * 38.224 mm, 0.55 mm]]) }
   outer2 = loft([outer_1, outer_2])
-  sketch outer_3 on xz(18.8 mm) { outline = polygon([[s * 39.845 mm, 1.103 mm], [s * 40.19 mm, 1.75 mm], [s * 39.845 mm, 2.397 mm], [s * 39.155 mm, 2.397 mm], [s * 38.81 mm, 1.75 mm], [s * 39.155 mm, 1.103 mm]]) }
+  sketch outer_3 on xz(18.8 mm) { outline = polygon([[s * 40.16 mm, 1 mm], [s * 40.25 mm, 1.462 mm], [s * 40.01 mm, 2.1 mm], [s * 38.99 mm, 2.1 mm], [s * 38.75 mm, 1.462 mm], [s * 38.84 mm, 1 mm]]) }
   outer3 = loft([outer_2, outer_3])
-  sketch inner_0 on xz(6.2 mm) { outline = polygon([[s * 34.078 mm, 0.708 mm], [s * 35.055 mm, 2.45 mm], [s * 34.078 mm, 4.193 mm], [s * 32.123 mm, 4.193 mm], [s * 31.145 mm, 2.45 mm], [s * 32.123 mm, 0.708 mm]]) }
-  sketch inner_1 on xz(11.5 mm) { outline = polygon([[s * 33.562 mm, 0.906 mm], [s * 34.425 mm, 2.5 mm], [s * 33.562 mm, 4.094 mm], [s * 31.837 mm, 4.094 mm], [s * 30.975 mm, 2.5 mm], [s * 31.837 mm, 0.906 mm]]) }
+  sketch inner_0 on xz(6 mm) { outline = polygon([[s * 34.816 mm, 0.5 mm], [s * 35.05 mm, 1.76 mm], [s * 34.426 mm, 3.5 mm], [s * 31.774 mm, 3.5 mm], [s * 31.15 mm, 1.76 mm], [s * 31.384 mm, 0.5 mm]]) }
+  sketch inner_1 on xz(11.5 mm) { outline = polygon([[s * 34.24 mm, 0.5 mm], [s * 34.45 mm, 1.655 mm], [s * 33.89 mm, 3.25 mm], [s * 31.51 mm, 3.25 mm], [s * 30.95 mm, 1.655 mm], [s * 31.16 mm, 0.5 mm]]) }
   inner1 = loft([inner_0, inner_1])
-  sketch inner_2 on xz(16.4 mm) { outline = polygon([[s * 33.219 mm, 0.756 mm], [s * 33.938 mm, 2.1 mm], [s * 33.219 mm, 3.444 mm], [s * 31.781 mm, 3.444 mm], [s * 31.062 mm, 2.1 mm], [s * 31.781 mm, 0.756 mm]]) }
+  sketch inner_2 on xz(16.4 mm) { outline = polygon([[s * 33.776 mm, 0.55 mm], [s * 33.95 mm, 1.516 mm], [s * 33.486 mm, 2.85 mm], [s * 31.514 mm, 2.85 mm], [s * 31.05 mm, 1.516 mm], [s * 31.224 mm, 0.55 mm]]) }
   inner2 = loft([inner_1, inner_2])
-  sketch inner_3 on xz(18.8 mm) { outline = polygon([[s * 32.845 mm, 1.103 mm], [s * 33.19 mm, 1.75 mm], [s * 32.845 mm, 2.397 mm], [s * 32.155 mm, 2.397 mm], [s * 31.81 mm, 1.75 mm], [s * 32.155 mm, 1.103 mm]]) }
+  sketch inner_3 on xz(18.8 mm) { outline = polygon([[s * 33.16 mm, 1 mm], [s * 33.25 mm, 1.462 mm], [s * 33.01 mm, 2.1 mm], [s * 31.99 mm, 2.1 mm], [s * 31.75 mm, 1.462 mm], [s * 31.84 mm, 1 mm]]) }
   inner3 = loft([inner_2, inner_3])
-  sketch thumb_0 on xz(-2 mm) { outline = polygon([[s * 33.977 mm, 1.506 mm], [s * 34.955 mm, 3.1 mm], [s * 33.977 mm, 4.694 mm], [s * 32.023 mm, 4.694 mm], [s * 31.045 mm, 3.1 mm], [s * 32.023 mm, 1.506 mm]]) }
-  sketch thumb_1 on xz(2.4 mm) { outline = polygon([[s * 30.505 mm, 1.106 mm], [s * 31.31 mm, 2.6 mm], [s * 30.505 mm, 4.094 mm], [s * 28.895 mm, 4.094 mm], [s * 28.09 mm, 2.6 mm], [s * 28.895 mm, 1.106 mm]]) }
+  sketch thumb_0 on xz(-2.4 mm) { outline = polygon([[s * 34.916 mm, 0.5 mm], [s * 35.15 mm, 1.802 mm], [s * 34.526 mm, 3.6 mm], [s * 31.874 mm, 3.6 mm], [s * 31.25 mm, 1.802 mm], [s * 31.484 mm, 0.5 mm]]) }
+  sketch thumb_1 on xz(2.4 mm) { outline = polygon([[s * 31.152 mm, 0.5 mm], [s * 31.35 mm, 1.676 mm], [s * 30.822 mm, 3.3 mm], [s * 28.578 mm, 3.3 mm], [s * 28.05 mm, 1.676 mm], [s * 28.248 mm, 0.5 mm]]) }
   thumb1 = loft([thumb_0, thumb_1])
-  sketch thumb_2 on xz(6.8 mm) { outline = polygon([[s * 28.79 mm, 0.805 mm], [s * 29.48 mm, 2.1 mm], [s * 28.79 mm, 3.395 mm], [s * 27.41 mm, 3.395 mm], [s * 26.72 mm, 2.1 mm], [s * 27.41 mm, 0.805 mm]]) }
+  sketch thumb_2 on xz(6.8 mm) { outline = polygon([[s * 29.332 mm, 0.55 mm], [s * 29.5 mm, 1.516 mm], [s * 29.052 mm, 2.85 mm], [s * 27.148 mm, 2.85 mm], [s * 26.7 mm, 1.516 mm], [s * 26.868 mm, 0.55 mm]]) }
   thumb2 = loft([thumb_1, thumb_2])
-  sketch thumb_3 on xz(9 mm) { outline = polygon([[s * 27.945 mm, 1.153 mm], [s * 28.29 mm, 1.8 mm], [s * 27.945 mm, 2.447 mm], [s * 27.255 mm, 2.447 mm], [s * 26.91 mm, 1.8 mm], [s * 27.255 mm, 1.153 mm]]) }
+  sketch thumb_3 on xz(9 mm) { outline = polygon([[s * 28.234 mm, 1 mm], [s * 28.32 mm, 1.462 mm], [s * 28.09 mm, 2.1 mm], [s * 27.11 mm, 2.1 mm], [s * 26.88 mm, 1.462 mm], [s * 26.966 mm, 1 mm]]) }
   thumb3 = loft([thumb_2, thumb_3])
   frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
 }
