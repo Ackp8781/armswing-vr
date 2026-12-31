@@ -11,6 +11,7 @@ public class Buddy
     readonly Hand[] steps = new Hand[2];
     public Vector3 pos = new Vector3(0, 0, -4);
     float yaw, speed, wave;
+    public bool scared; public float room; // backs away until you are this far from it, see Burst.cs
 
     // Ground, mat or low step under a spot near the buddy.
     float Floor(Vector3 p) => World.FloorUnder(new Vector3(p.x, pos.y + 0.6f, p.z));
@@ -20,6 +21,12 @@ public class Buddy
     public Buddy(Ape ape)
     {
         this.ape = ape;
+        Appear(pos);
+    }
+
+    public void Appear(Vector3 at)
+    {
+        pos = at; speed = wave = 0;
         for (int i = 0; i < 2; i++)
         {
             float side = i == 0 ? 1 : -1;
@@ -35,7 +42,8 @@ public class Buddy
         if (dist > 0.01f) yaw = G.LerpAngle(yaw, Mathf.Atan2(toPlayer.x, toPlayer.z), Mathf.Min(1, dt * 4));
         var facing = G.Turn(G.Up, yaw);
         Vector3 ahead = facing * G.Back;
-        speed = Mathf.MoveTowards(speed, dist > 2.2f ? Mathf.Clamp((dist - 2) * 1.2f, 0.5f, 3) : 0, dt * 4);
+        if (scared) ahead = -ahead;
+        speed = Mathf.MoveTowards(speed, scared ? dist < room ? 2.6f : 0 : dist > 2.2f ? Mathf.Clamp((dist - 2) * 1.2f, 0.5f, 3) : 0, dt * (scared ? 14 : 4));
         // walk round things: take the first clear direction, nearest to the straight one
         bool clear = false;
         for (int i = 0; i < 7 && !clear; i++)
@@ -51,7 +59,7 @@ public class Buddy
         if (!clear) speed = 0;
 
         // standing still, it lifts its right hand to you now and then
-        bool greet = speed < 0.05f && t % 9 < 3;
+        bool greet = speed < 0.05f && t % 9 < 3 && !scared;
         wave = Mathf.MoveTowards(wave, greet ? 1 : 0, dt * 2);
         float lift = G.Smooth(0, 1, wave), high = 0;
         for (int i = 0; i < 2; i++)

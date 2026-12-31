@@ -1,9 +1,13 @@
 {
-  "code": 32,
-  "name": "1.13.0",
+  "code": 33,
+  "name": "1.14.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "The ground is a little bumpy everywhere, and you feel it with your hands. Lying still, you no longer creep down gentle slopes",
+  "notes": "New scene: the shapeshifter. The monkey that keeps you company is not what it seems. Play alone and touch it, or stay with it and keep looking at it: it breaks open, and the monster climbs out of it with half of its face still on. Very bloody",
   "history": [
+    {
+      "name": "1.14.0",
+      "notes": "New scene: the shapeshifter. The monkey that keeps you company is not what it seems. Play alone and touch it, or stay with it and keep looking at it: it breaks open, and the monster climbs out of it with half of its face still on. Very bloody"
+    },
     {
       "name": "1.13.0",
       "notes": "The ground is a little bumpy everywhere, and you feel it with your hands. Lying still, you no longer creep down gentle slopes"
@@ -79,10 +83,6 @@
     {
       "name": "1.4.7",
       "notes": "Arms are now joined to the body and bend at the shoulder and elbow. Look down to see your chest"
-    },
-    {
-      "name": "1.4.6",
-      "notes": "Whole monkey now matches its face: painted fur, cream shoulders, skin hands with nails"
     }
   ]
 }

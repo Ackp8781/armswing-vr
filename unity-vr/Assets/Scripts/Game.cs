@@ -21,6 +21,7 @@ public class Game : MonoBehaviour
     public Monster monster;
     public Menu menu;
     public Ape playerApe, buddyApe;
+    public Burst burst;
     public TextMesh updateLabel;
     public TextAsset versionCode;
     [System.NonSerialized] public bool waiting; // the loading screen still covers everything, so you cannot move or press anything yet
@@ -68,9 +69,10 @@ public class Game : MonoBehaviour
         PlaceCamera();
         online.net.Step(dt, playerApe.Read(loco.turn * headTurn));
         others.Step(online.net, loco.Head);
-        // the computer's monkey keeps you company only while you play alone
-        if (buddyApe.gameObject.activeSelf == online.InServer) buddyApe.gameObject.SetActive(!online.InServer);
-        if (!online.InServer) buddy.Step(dt, t, loco.Head);
+        // the computer's monkey keeps you company only while you play alone, and not while it is something else
+        bool there = !waiting && burst.Step(dt, t, loco.Head, loco.turn * headTurn * G.Forward, !online.InServer, buddy, buddyApe, playerApe) || waiting && !online.InServer;
+        if (buddyApe.gameObject.activeSelf != there) buddyApe.gameObject.SetActive(there);
+        if (there) buddy.Step(dt, t, loco.Head);
         menu.Step(loco, hands, handTurns, triggers, dt);
         playground.Step(dt, t, loco.Head);
         monster.Step(dt, t, loco.Head, playground.LampOn ? Mood.LampPower(t) : 0);

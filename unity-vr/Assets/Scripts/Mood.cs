@@ -7,6 +7,7 @@ public class Mood : MonoBehaviour
 {
     [Serializable] public struct Glow { public Vector3 at; public Color color; public float reach; } // in map coordinates
     public Glow[] glows;
+    [NonSerialized] public Glow guest; [NonSerialized] public float guestPower; // one more glow that comes and goes, see Burst.cs
     public Texture2D moonMap, groundMap, clouds;   // where the moon and the lamps shine, see Night.hlsl
 
     // Lamp power over one round of 38 seconds: time, power.
@@ -60,17 +61,18 @@ public class Mood : MonoBehaviour
         Shader.SetGlobalTexture("_MoonMap", moonMap); Shader.SetGlobalTexture("_GroundMap", groundMap); Shader.SetGlobalTexture("_Clouds", clouds);
         // the three nearest glows; they fade in with distance, so a change is never seen
         for (int k = 0; k < 3; k++) { near[k] = 45; colors[k] = Vector4.zero; places[k] = new Vector4(0, -100, 0, 1); }
-        for (int i = 0; i < glows.Length; i++)
+        for (int i = guestPower > 0 ? -1 : 0; i < glows.Length; i++)
         {
-            float d = Vector3.Distance(glows[i].at, head);
+            var g = i < 0 ? guest : glows[i];
+            float d = Vector3.Distance(g.at, head);
             int k = 2;
             if (d >= near[2]) continue;
             for (; k > 0 && d < near[k - 1]; k--) { near[k] = near[k - 1]; places[k] = places[k - 1]; colors[k] = colors[k - 1]; }
             near[k] = d;
-            Vector3 u = G.U(glows[i].at);
-            places[k] = new Vector4(u.x, u.y, u.z, 1 / glows[i].reach);
+            Vector3 u = G.U(g.at);
+            places[k] = new Vector4(u.x, u.y, u.z, 1 / g.reach);
             // breathes slowly, and grows when the lamps are out
-            colors[k] = (Vector4)glows[i].color.linear * ((0.8f + 0.25f * Mathf.Sin(t * 1.1f + i * 2)) * (1.9f - 0.9f * power) * 1.5f * G.Smooth(45, 28, d));
+            colors[k] = (Vector4)g.color.linear * ((i < 0 ? guestPower : (0.8f + 0.25f * Mathf.Sin(t * 1.1f + i * 2)) * (1.9f - 0.9f * power)) * 1.5f * G.Smooth(45, 28, d));
         }
         Shader.SetGlobalVectorArray(PosId, places);
         Shader.SetGlobalVectorArray(ColorId, colors);

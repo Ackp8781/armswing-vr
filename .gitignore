@@ -6,3 +6,9 @@ apk/build/
 apk/keystore-password.txt
 apk/aligned.apk
 apk/.gradle/
+
+# made by model-src/burst/make.sh on the way
+model-src/burst/scene.npz
+model-src/burst/blood.npz
+model-src/burst/tex/
+model-src/burst/pack/
