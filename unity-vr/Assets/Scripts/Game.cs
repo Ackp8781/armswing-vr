@@ -140,6 +140,10 @@ public class Game : MonoBehaviour
         menuWasDown = menuDown;
     }
 
+    // Controllers are held with the thumbs up and the palms facing each other, but the hand model lies palm down.
+    // So each hand is always rolled a quarter turn inwards from its controller.
+    public static Quaternion Grip(int i) => G.Turn(G.Forward, (i == 0 ? -1 : 1) * Mathf.PI / 2);
+
     public static void PoseAvatar(Ape ape, Locomotion loco, Quaternion headTurn, Vector3?[] hands, Quaternion[] handTurns, float dt)
     {
         // The body follows the way you look, even when you look straight down.
@@ -158,7 +162,7 @@ public class Game : MonoBehaviour
             Vector3 hand = loco.ToWorld(hands[i].Value);
             if (loco.anchors[i] != null) hand = loco.anchors[i].Value + loco.normals[i] * (Ape.PalmHeight - loco.skins[i]);
             else if (loco.stopped[i] != null) hand = loco.stopped[i].Value;
-            ape.PoseArm(i, new Pose3(hand, loco.turn * handTurns[i]));
+            ape.PoseArm(i, new Pose3(hand, loco.turn * handTurns[i] * Grip(i)));
         }
     }
 

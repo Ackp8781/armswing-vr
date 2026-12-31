@@ -103,7 +103,7 @@ public static class HandCheck
                             Vector3 local = binds[id].MultiplyPoint3x4(rest[v]);
                             if (local.z < 0.12f) continue;
                             Vector3 real = skin.transform.TransformPoint(now[v]) - skin.bones[id].position;
-                            worst = Mathf.Max(worst, Vector3.Angle(real, want * local));
+                            worst = Mathf.Max(worst, Vector3.Angle(real, want * G.U(Game.Grip(i)) * local));
                         }
                         line += $" {worst:F0}";
                     }
