@@ -1,0 +1,101 @@
+partdown 3
+part "Body" {
+  material "PLA"
+  color "#54342d"
+  made by print
+  or made by print(process: "SLS"), material "PA12"
+
+  // Bones first: hips, sunken belly, rib cage, high shoulders and a neck that pushes the head forward.
+  figure = sculpt([
+    // hips and belly
+    limb([[0, 7 mm, 134 mm], [0, 7 mm, 141 mm]], d: [[27 mm, 18 mm, 15 mm], [26 mm, 17 mm, 13 mm]]),
+    ball([10 mm, 0, 143 mm], d: [9 mm, 9 mm, 10 mm], pair: true, blend: 4 mm),
+    limb([[0, 7 mm, 142 mm], [0, 8 mm, 155 mm], [0, 9 mm, 168 mm]], d: [[22 mm, 14 mm, 14 mm], [16.5 mm, 11 mm, 14 mm], [24 mm, 17 mm, 14 mm]], blend: 6 mm),
+    // rib cage
+    limb([[0, 9 mm, 170 mm], [0, 9 mm, 184 mm], [0, 6 mm, 199 mm], [0, 3 mm, 210 mm]], d: [[28 mm, 20 mm, 15 mm], [39 mm, 26 mm, 20 mm], [40 mm, 26 mm, 18 mm], [28 mm, 18 mm, 12 mm]], blend: 5 mm),
+    // high, wide shoulders
+    limb([[7 mm, 6 mm, 209 mm], [21 mm, 5 mm, 213 mm], [33 mm, 5 mm, 214 mm]], d: [[13 mm, 13 mm, 11 mm], [11 mm, 11 mm, 9.5 mm], [11 mm, 11.5 mm, 11 mm]], pair: true, blend: 6 mm),
+    ball([35 mm, 4.5 mm, 211 mm], d: [12.5 mm, 12.5 mm, 15 mm], pair: true, blend: 4 mm),
+    // neck and its cords
+    limb([[0, 6 mm, 208 mm], [0, 0, 220 mm], [0, -7 mm, 232 mm], [0, -10 mm, 242 mm]], d: [13 mm, 10.5 mm, 10 mm, 12 mm], blend: 7 mm),
+    limb([[4.5 mm, -8 mm, 211 mm], [5.4 mm, -9 mm, 222 mm], [8.6 mm, -9 mm, 238 mm]], d: [2.6 mm, 2.6 mm, 3 mm], pair: true, blend: 2.5 mm),
+    limb([[0, -7 mm, 214 mm], [0, -11 mm, 224 mm], [0, -14 mm, 233 mm]], d: [4.6 mm, 4.2 mm, 4.4 mm], blend: 2.5 mm),
+    // arms down past the knees
+    limb([[35 mm, 4.5 mm, 209 mm], [41 mm, 9 mm, 182 mm], [47 mm, 13 mm, 152 mm]], d: [9 mm, 6.8 mm, 6.2 mm], pair: true, blend: 4 mm),
+    ball([40 mm, 6.4 mm, 188 mm], d: [7.2 mm, 8 mm, 27 mm], pair: true, blend: 4 mm),
+    ball([47.4 mm, 14.6 mm, 149.5 mm], d: [7.8 mm, 8.4 mm, 9.6 mm], pair: true, blend: 3 mm),
+    limb([[47.2 mm, 12.6 mm, 150 mm], [50 mm, 5.6 mm, 122 mm], [50.6 mm, -3 mm, 97 mm]], d: [6.6 mm, 6 mm, 4.4 mm], pair: true, blend: 3 mm),
+    ball([49.4 mm, 8.8 mm, 135 mm], d: [7.2 mm, 7.8 mm, 23 mm], pair: true, blend: 4 mm),
+    ball([50.8 mm, -3.4 mm, 95 mm], d: [5.4 mm, 7.4 mm, 6.4 mm], pair: true, blend: 2 mm),
+    // palms, fingers and thumbs
+    limb([[50.8 mm, -4.4 mm, 94 mm], [51.2 mm, -8 mm, 86 mm], [51.6 mm, -11.4 mm, 78 mm]], d: [[4.6 mm, 6.6 mm, 6 mm], [5 mm, 11.4 mm, 9 mm], [4.4 mm, 14.6 mm, 6 mm]], pair: true, blend: 3 mm),
+    limb([[51.6 mm, -17.2 mm, 75.5 mm], [54.2 mm, -19.45 mm, 59.18 mm]], d: [3.5 mm, 2.6 mm], pair: true, blend: 1.4 mm),
+    ball([54.2 mm, -19.45 mm, 59.18 mm], d: [3.5 mm, 3.5 mm, 3.9 mm], pair: true, blend: 1 mm),
+    limb([[54.2 mm, -19.45 mm, 59.18 mm], [53.2 mm, -21.45 mm, 45.74 mm]], d: [3 mm, 2.3 mm], pair: true, blend: 1 mm),
+    ball([53.2 mm, -21.45 mm, 45.74 mm], d: [3.1 mm, 3.1 mm, 3.4 mm], pair: true, blend: 1 mm),
+    limb([[53.2 mm, -21.45 mm, 45.74 mm], [51.4 mm, -21.95 mm, 39.98 mm], [48.2 mm, -22.45 mm, 34.22 mm]], d: [2.6 mm, 2 mm, 0.7 mm], pair: true, blend: 1 mm),
+    limb([[51.6 mm, -13.4 mm, 77 mm], [54.2 mm, -14.21 mm, 58.98 mm]], d: [3.5 mm, 2.6 mm], pair: true, blend: 1.4 mm),
+    ball([54.2 mm, -14.21 mm, 58.98 mm], d: [3.5 mm, 3.5 mm, 3.9 mm], pair: true, blend: 1 mm),
+    limb([[54.2 mm, -14.21 mm, 58.98 mm], [53.2 mm, -14.93 mm, 44.14 mm]], d: [3 mm, 2.3 mm], pair: true, blend: 1 mm),
+    ball([53.2 mm, -14.93 mm, 44.14 mm], d: [3.1 mm, 3.1 mm, 3.4 mm], pair: true, blend: 1 mm),
+    limb([[53.2 mm, -14.93 mm, 44.14 mm], [51.4 mm, -15.11 mm, 37.78 mm], [48.2 mm, -15.29 mm, 31.42 mm]], d: [2.6 mm, 2 mm, 0.7 mm], pair: true, blend: 1 mm),
+    limb([[51.6 mm, -9.4 mm, 77 mm], [54.2 mm, -8.86 mm, 60 mm]], d: [3.5 mm, 2.6 mm], pair: true, blend: 1.4 mm),
+    ball([54.2 mm, -8.86 mm, 60 mm], d: [3.5 mm, 3.5 mm, 3.9 mm], pair: true, blend: 1 mm),
+    limb([[54.2 mm, -8.86 mm, 60 mm], [53.2 mm, -8.38 mm, 46 mm]], d: [3 mm, 2.3 mm], pair: true, blend: 1 mm),
+    ball([53.2 mm, -8.38 mm, 46 mm], d: [3.1 mm, 3.1 mm, 3.4 mm], pair: true, blend: 1 mm),
+    limb([[53.2 mm, -8.38 mm, 46 mm], [51.4 mm, -8.26 mm, 40 mm], [48.2 mm, -8.14 mm, 34 mm]], d: [2.6 mm, 2 mm, 0.7 mm], pair: true, blend: 1 mm),
+    limb([[51.6 mm, -5.6 mm, 75 mm], [54.2 mm, -3.53 mm, 60.38 mm]], d: [3.5 mm, 2.6 mm], pair: true, blend: 1.4 mm),
+    ball([54.2 mm, -3.53 mm, 60.38 mm], d: [3.5 mm, 3.5 mm, 3.9 mm], pair: true, blend: 1 mm),
+    limb([[54.2 mm, -3.53 mm, 60.38 mm], [53.2 mm, -1.69 mm, 48.34 mm]], d: [3 mm, 2.3 mm], pair: true, blend: 1 mm),
+    ball([53.2 mm, -1.69 mm, 48.34 mm], d: [3.1 mm, 3.1 mm, 3.4 mm], pair: true, blend: 1 mm),
+    limb([[53.2 mm, -1.69 mm, 48.34 mm], [51.4 mm, -1.23 mm, 43.18 mm], [48.2 mm, -0.77 mm, 38.02 mm]], d: [2.6 mm, 2 mm, 0.7 mm], pair: true, blend: 1 mm),
+    limb([[49.5 mm, -11 mm, 87 mm], [48 mm, -18 mm, 79 mm], [46.6 mm, -22.5 mm, 70 mm]], d: [4.6 mm, 3.4 mm, 2.9 mm], pair: true, blend: 2 mm),
+    ball([46.6 mm, -22.5 mm, 70 mm], d: 3.4 mm, pair: true, blend: 1 mm),
+    limb([[46.6 mm, -22.5 mm, 70 mm], [44.6 mm, -24.5 mm, 63 mm], [42 mm, -24.6 mm, 57 mm]], d: [2.8 mm, 2.1 mm, 0.7 mm], pair: true, blend: 1 mm),
+    // thin legs, knees a little bent
+    limb([[10.5 mm, 6 mm, 134 mm], [15 mm, 0, 105 mm], [17.5 mm, -5 mm, 76 mm]], d: [[12.5 mm, 14 mm, 14 mm], [8.4 mm, 9.4 mm, 12 mm], [7 mm, 7.6 mm, 9 mm]], pair: true, blend: 5 mm),
+    ball([17.6 mm, -7.8 mm, 75 mm], d: [8 mm, 6.6 mm, 9.6 mm], pair: true, blend: 2.5 mm),
+    limb([[17.5 mm, -4.4 mm, 74 mm], [18.6 mm, 3 mm, 45 mm], [19 mm, 7 mm, 12 mm]], d: [[7.4 mm, 8 mm, 9 mm], [5.4 mm, 6.4 mm, 9 mm], [4.6 mm, 5.4 mm, 7 mm]], pair: true, blend: 3 mm),
+    ball([18.4 mm, 4.2 mm, 56 mm], d: [6.6 mm, 7.8 mm, 25 mm], pair: true, blend: 4 mm),
+    ball([21.4 mm, 6.4 mm, 11 mm], d: [3.4 mm, 5 mm, 5.4 mm], pair: true, blend: 1.6 mm),
+    // long feet
+    limb([[19 mm, 10 mm, 3.6 mm], [19.8 mm, -4 mm, 5.4 mm], [21.4 mm, -17 mm, 3 mm]], d: [[7.4 mm, 9 mm, 8.6 mm], [6.6 mm, 9 mm, 7.2 mm], [11 mm, 9 mm, 5 mm]], pair: true, blend: 3 mm),
+    limb([[17 mm, -18 mm, 2.6 mm], [15.66 mm, -25.2 mm, 3 mm], [14.76 mm, -33.3 mm, 1.4 mm]], d: [3.6 mm, 3.31 mm, 0.9 mm], pair: true, blend: 1.4 mm),
+    limb([[20.1 mm, -18 mm, 2.6 mm], [19.85 mm, -26.4 mm, 3 mm], [19.72 mm, -35.85 mm, 1.4 mm]], d: [3 mm, 2.76 mm, 0.9 mm], pair: true, blend: 1.4 mm),
+    limb([[23 mm, -18 mm, 2.6 mm], [23.76 mm, -26 mm, 3 mm], [24.36 mm, -35 mm, 1.4 mm]], d: [2.8 mm, 2.58 mm, 0.9 mm], pair: true, blend: 1.4 mm),
+    limb([[25.7 mm, -18 mm, 2.6 mm], [27.41 mm, -24.8 mm, 3 mm], [28.68 mm, -32.45 mm, 1.4 mm]], d: [2.7 mm, 2.48 mm, 0.9 mm], pair: true, blend: 1.4 mm),
+    // ribs, breastbone, collar bones and shoulder blades under the skin
+    group([
+      limb([[3 mm, 26 mm, 208 mm], [11.25 mm, 22 mm, 206.5 mm], [19 mm, 6 mm, 202.5 mm], [13.5 mm, -14 mm, 197.5 mm], [5 mm, -22 mm, 195 mm]], d: [1.6 mm, 2.6 mm, 3.2 mm, 3 mm, 2 mm], pair: true, on_surface: 0.2 mm, blend: 2 mm),
+      limb([[3 mm, 26 mm, 201.9 mm], [13.88 mm, 22 mm, 200.4 mm], [22.5 mm, 6 mm, 196.4 mm], [16.65 mm, -14 mm, 191.4 mm], [5 mm, -22 mm, 188.9 mm]], d: [1.6 mm, 2.6 mm, 3.2 mm, 3 mm, 2 mm], pair: true, on_surface: 0.2 mm, blend: 2 mm),
+      limb([[3 mm, 26 mm, 195.8 mm], [15 mm, 22 mm, 194.3 mm], [24 mm, 6 mm, 190.3 mm], [18 mm, -14 mm, 185.3 mm], [5 mm, -22 mm, 182.8 mm]], d: [1.6 mm, 2.6 mm, 3.2 mm, 3 mm, 2 mm], pair: true, on_surface: 0.2 mm, blend: 2 mm),
+      limb([[3 mm, 26 mm, 189.7 mm], [15.38 mm, 22 mm, 188.2 mm], [24.5 mm, 6 mm, 184.2 mm], [18.45 mm, -14 mm, 179.2 mm], [5.5 mm, -22 mm, 176.7 mm]], d: [1.6 mm, 2.6 mm, 3.2 mm, 3 mm, 2 mm], pair: true, on_surface: 0.2 mm, blend: 2 mm),
+      limb([[3 mm, 26 mm, 183.6 mm], [15 mm, 22 mm, 182.1 mm], [24 mm, 6 mm, 178.1 mm], [18 mm, -14 mm, 173.1 mm], [7 mm, -22 mm, 170.6 mm]], d: [1.6 mm, 2.6 mm, 3.2 mm, 3 mm, 2 mm], pair: true, on_surface: 0.2 mm, blend: 2 mm),
+      limb([[3 mm, 26 mm, 177.5 mm], [14.25 mm, 22 mm, 176 mm], [23 mm, 6 mm, 172 mm], [17.1 mm, -14 mm, 167 mm], [9 mm, -22 mm, 166.7 mm]], d: [1.6 mm, 2.6 mm, 3.2 mm, 3 mm, 2 mm], pair: true, on_surface: 0.2 mm, blend: 2 mm),
+      limb([[3 mm, 26 mm, 171.4 mm], [12.75 mm, 22 mm, 169.9 mm], [21 mm, 6 mm, 165.9 mm], [15.3 mm, -14 mm, 160.9 mm], [11.5 mm, -22 mm, 162.8 mm]], d: [1.6 mm, 2.6 mm, 3.2 mm, 3 mm, 2 mm], pair: true, on_surface: 0.2 mm, blend: 2 mm),
+      limb([[3 mm, 26 mm, 165.3 mm], [10.5 mm, 22 mm, 163.8 mm], [18 mm, 6 mm, 159.8 mm], [12.6 mm, -14 mm, 154.8 mm], [13 mm, -22 mm, 158.9 mm]], d: [1.6 mm, 2.6 mm, 3.2 mm, 3 mm, 2 mm], pair: true, on_surface: 0.2 mm, blend: 2 mm)
+    ]),
+    limb([[0, -24 mm, 205 mm], [0, -24 mm, 192 mm], [0, -24 mm, 180 mm]], d: [3.4 mm, 4.2 mm, 2.6 mm], on_surface: 0, blend: 3 mm),
+    limb([[2.4 mm, -20 mm, 208 mm], [14 mm, -20 mm, 210.5 mm], [31 mm, -14 mm, 215 mm]], d: [3.4 mm, 2.8 mm, 3.2 mm], pair: true, on_surface: 0.4 mm, blend: 2 mm),
+    limb([[7 mm, 30 mm, 206 mm], [11 mm, 30 mm, 197 mm], [14 mm, 30 mm, 187 mm]], d: [3.2 mm, 5 mm, 2.4 mm], pair: true, on_surface: 0.6 mm, blend: 4 mm),
+    limb([[7 mm, 30 mm, 208 mm], [18 mm, 26 mm, 211 mm], [31 mm, 18 mm, 215 mm]], d: [3 mm, 3 mm, 3 mm], pair: true, on_surface: 0.5 mm, blend: 3 mm),
+    // knobs of the spine
+    ball([[0, 40 mm, 146 mm], [0, 40 mm, 152.4 mm], [0, 40 mm, 158.8 mm], [0, 40 mm, 165.2 mm], [0, 40 mm, 171.6 mm], [0, 40 mm, 178 mm], [0, 40 mm, 184.4 mm], [0, 40 mm, 190.8 mm], [0, 40 mm, 197.2 mm], [0, 40 mm, 203.6 mm], [0, 40 mm, 210 mm], [0, 40 mm, 216.4 mm]], d: [4.6 mm, 5 mm, 4.6 mm], toward: [0, -1, 0], blend: 2 mm),
+    // loose folds of skin
+    group([
+      limb([[27 mm, -14 mm, 207 mm], [16 mm, -20 mm, 199 mm], [6 mm, -22 mm, 188 mm]], d: [0.9 mm, 1.7 mm, 1.1 mm], pair: true, on_surface: 0, blend: 1.4 mm),
+      limb([[27 mm, -14 mm, 200 mm], [17 mm, -20 mm, 190 mm], [8 mm, -22 mm, 178 mm]], d: [0.9 mm, 1.7 mm, 1.1 mm], pair: true, on_surface: 0, blend: 1.4 mm),
+      limb([[12 mm, -20 mm, 160 mm], [5 mm, -20 mm, 154 mm], [0, -20 mm, 152 mm]], d: [0.9 mm, 1.7 mm, 1.1 mm], pair: true, on_surface: 0, blend: 1.4 mm),
+      limb([[12 mm, -20 mm, 153 mm], [5 mm, -20 mm, 147.5 mm], [0, -20 mm, 146 mm]], d: [0.9 mm, 1.7 mm, 1.1 mm], pair: true, on_surface: 0, blend: 1.4 mm),
+      limb([[13 mm, -20 mm, 146 mm], [6 mm, -20 mm, 141.5 mm], [0, -20 mm, 140 mm]], d: [0.9 mm, 1.7 mm, 1.1 mm], pair: true, on_surface: 0, blend: 1.4 mm)
+    ]),
+    // uneven, wrinkled skin all over
+    raise(ball([0, 0, 140 mm], d: [400 mm, 400 mm, 400 mm]), by: 0.4 mm, rough: 4.5 mm)
+  ], blend: 4 mm, detail: 1.1 mm)
+
+  // Flat soles, so it stands on the floor.
+  soles = cut(below: xy)
+
+  // Every part shares one origin: the floor between the feet.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

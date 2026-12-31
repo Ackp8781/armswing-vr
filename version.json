@@ -1,9 +1,13 @@
 {
-  "code": 24,
-  "name": "1.6.1",
+  "code": 25,
+  "name": "1.7.0",
   "apk": "https://ackp8781.github.io/armswing-vr/armswing.apk",
-  "notes": "Hands turned a quarter turn: thumbs up and palms facing each other, the way you hold the controllers",
+  "notes": "A monster stands under the dying lamp: tall, starved, jaw hanging to its chest. Its head follows you, it turns to you each time its lamp goes out, and it bends down to you when you come close",
   "history": [
+    {
+      "name": "1.7.0",
+      "notes": "A monster stands under the dying lamp: tall, starved, jaw hanging to its chest. Its head follows you, it turns to you each time its lamp goes out, and it bends down to you when you come close"
+    },
     {
       "name": "1.6.1",
       "notes": "Hands turned a quarter turn: thumbs up and palms facing each other, the way you hold the controllers"
@@ -79,10 +83,6 @@
     {
       "name": "1.3.1",
       "notes": "Hands let go when lifted slowly"
-    },
-    {
-      "name": "1.3.0",
-      "notes": "Hand-push movement and climbing course"
     }
   ]
 }

@@ -6,6 +6,7 @@ public class Playground : MonoBehaviour
     public Transform[] swings, eyes;
     public Transform spinner, balloons;
     public GameObject[] flicker;
+    public bool LampOn { get; private set; } = true; // the dying lamp
     float spin;
 
     public void Step(float dt, float t, Vector3 player)
@@ -19,7 +20,7 @@ public class Playground : MonoBehaviour
         spinner.localRotation = G.U(G.Turn(G.Up, spin));
         balloons.localRotation = G.U(G.Turn(G.Right, Mathf.Sin(t * 0.6f) * 0.07f) * G.Turn(G.Back, Mathf.Cos(t * 0.47f) * 0.09f));
         // mostly on, with short dark gaps
-        bool on = !(t % 7.3f < 0.9f && Mathf.Sin(t * 13) + Mathf.Sin(t * 8) > -0.3f);
+        bool on = LampOn = !(t % 7.3f < 0.9f && Mathf.Sin(t * 13) + Mathf.Sin(t * 8) > -0.3f);
         foreach (var f in flicker) if (f.activeSelf != on) f.SetActive(on);
         for (int i = 0; i < eyes.Length; i++)
         {

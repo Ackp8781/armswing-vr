@@ -1,0 +1,15 @@
+partdown 3
+part "Eyes" {
+  material "PLA"
+  color "#0a0909"
+  made by print
+  or made by print(process: "SLS"), material "PA12"
+
+  // Black eyeballs, deep in their pits.
+  eyeballs = sculpt([
+    ball([6.5 mm, -26.8 mm, 250.9 mm], d: [10.2 mm, 8.4 mm, 11.2 mm], pair: true)
+  ], detail: 0.5 mm)
+
+  // Every part shares one origin: the floor between the feet.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

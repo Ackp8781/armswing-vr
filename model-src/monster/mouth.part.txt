@@ -1,0 +1,17 @@
+partdown 3
+part "Throat" {
+  material "PLA"
+  color "#2b0c0c"
+  made by print
+  or made by print(process: "SLS"), material "PA12"
+  use head = part("head.part")
+  let drop = head.drop
+
+  // The dark inside of the mouth.
+  throat = sculpt([
+    limb([[0, -26.5 mm, 236 mm - drop * 0.91], [0, -22.4 mm, 236 mm - drop * 0.72], [0, -17.6 mm, 236 mm - drop * 0.46], [0, -15.4 mm, 236 mm - drop * 0.16], [0, -16 mm, 238 mm]], d: [[14.6 mm, 7 mm, 6 mm], [19.4 mm, 6 mm, 14 mm], [21.6 mm, 5.4 mm, 18 mm], [22.4 mm, 5.4 mm, 16 mm], [18 mm, 10 mm, 6 mm]])
+  ], blend: 3 mm, detail: 0.8 mm)
+
+  // Every part shares one origin: the floor between the feet.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

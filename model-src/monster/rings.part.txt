@@ -1,0 +1,16 @@
+partdown 3
+part "Eye rings" {
+  material "PLA"
+  color "#ffffff"
+  made by print
+  or made by print(process: "SLS"), material "PA12"
+
+  // A thin white ring that shines in each black eye.
+  sketch ring_left on xz(30.7 mm) { ring = circle(d: 2.5 mm, center: [6.5 mm, 250.6 mm]) - circle(d: 1.7 mm, center: [6.5 mm, 250.6 mm]) }
+  left_ring = extrude(ring_left, 0.8 mm)
+  sketch ring_right on xz(30.7 mm) { ring = circle(d: 2.5 mm, center: [-6.5 mm, 250.6 mm]) - circle(d: 1.7 mm, center: [-6.5 mm, 250.6 mm]) }
+  right_ring = extrude(ring_right, 0.8 mm)
+
+  // Every part shares one origin: the floor between the feet.
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1])
+}

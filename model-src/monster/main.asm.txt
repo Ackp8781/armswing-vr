@@ -1,0 +1,20 @@
+partdown 3
+assembly "Playground monster" {
+  param drop = 48 mm in 30..64 mm "How far the jaw hangs"
+
+  use body = part("body.part")
+  use head = part("head.part", drop: drop)
+  use mouth = part("mouth.part")
+  use eyes = part("eyes.part")
+  use rings = part("rings.part")
+  use teeth = part("teeth.part")
+  use hair = part("hair.part")
+
+  joint body_on = fixed(world, body.seat, same_way: true)
+  joint head_on = fixed(world, head.seat, same_way: true)
+  joint mouth_on = fixed(world, mouth.seat, same_way: true)
+  joint eyes_on = fixed(world, eyes.seat, same_way: true)
+  joint rings_on = fixed(world, rings.seat, same_way: true)
+  joint teeth_on = fixed(world, teeth.seat, same_way: true)
+  joint hair_on = fixed(world, hair.seat, same_way: true)
+}

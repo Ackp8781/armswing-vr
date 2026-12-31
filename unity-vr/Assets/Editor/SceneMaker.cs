@@ -107,6 +107,7 @@ public static class SceneMaker
         game.playground = Playground();
         game.mood = game.gameObject.AddComponent<Mood>();
         game.mood.glows = Glows();
+        game.monster = Monster();
         var fur = Paint("Game/Monkey", "monkey_body", "body");
         var face = Paint("Game/Monkey", "monkey_face", "face");
         var model = new Glb("Assets/Models/ape.glb.bytes");
@@ -144,11 +145,13 @@ public static class SceneMaker
         {
             var path = AssetDatabase.GUIDToAssetPath(id);
             var t = (TextureImporter)AssetImporter.GetAtPath(path);
-            bool sprite = path.EndsWith("glow.png") || path.EndsWith("moon.png"), one = sprite || path.Contains("face") || path.EndsWith("body.png") || path.EndsWith("icon.png");
+            bool sprite = path.EndsWith("glow.png") || path.EndsWith("moon.png"), one = sprite || path.Contains("face") || path.EndsWith("body.png") || path.EndsWith("icon.png") || path.Contains("monster");
+            bool relief = path.EndsWith("relief.png"); // directions, not colours
             t.npotScale = TextureImporterNPOTScale.None;
+            t.sRGBTexture = !relief;
             t.mipmapEnabled = true; t.anisoLevel = 4; t.filterMode = FilterMode.Trilinear;
             t.wrapMode = one ? TextureWrapMode.Clamp : TextureWrapMode.Repeat;
-            t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = 1024, format = TextureImporterFormat.ASTC_4x4 });
+            t.SetPlatformTextureSettings(new TextureImporterPlatformSettings { name = "Android", overridden = true, maxTextureSize = path.Contains("monster") ? 2048 : 1024, format = relief ? TextureImporterFormat.ASTC_6x6 : TextureImporterFormat.ASTC_4x4 });
             t.SaveAndReimport();
         }
     }
@@ -245,6 +248,62 @@ public static class SceneMaker
             return pair;
         }).ToArray();
         return p;
+    }
+
+    // The monster stands under the dying lamp and looks towards the place where players start.
+    static Monster Monster()
+    {
+        var model = new Glb("Assets/Models/monster.glb.bytes");
+        var meshes = model.Nodes.Where(n => n.mesh >= 0).ToDictionary(n => n.name, n => Save(model.Build(n), "monster_" + n.name));
+        string[] names = model.Bones(); Vector3[] joints = model.Joints(); int[] parents = model.Parents();
+        Vector3 spot = new Vector3(FlickerLamp.x, 0, FlickerLamp.z);
+        var root = new GameObject("Monster").transform;
+        var bones = names.Select(n => new GameObject(n).transform).ToArray();
+        for (int i = 0; i < bones.Length; i++)
+        {
+            int p = parents[i];
+            bones[i].SetParent(p < 0 ? root : bones[p], false);
+            bones[i].localPosition = joints[i] - (p < 0 ? Vector3.zero : joints[p]);
+        }
+        Transform Bone(string n) => bones[System.Array.IndexOf(names, n)];
+        Transform[] Both(string n) => new[] { Bone(n + "L"), Bone(n + "R") };
+
+        var mat = Paint("Game/Monster", "monster", "monster");
+        mat.SetTexture("_Relief", Picture("monster_relief"));
+        mat.SetVector("_Over", G.U(FlickerLamp));
+        var skin = new GameObject("Skin").AddComponent<SkinnedMeshRenderer>();
+        skin.transform.SetParent(root, false);
+        meshes["Monster"].bindposes = joints.Select(j => Matrix4x4.Translate(-j)).ToArray();
+        skin.sharedMesh = meshes["Monster"]; skin.sharedMaterial = mat; skin.bones = bones; skin.rootBone = root;
+        skin.quality = SkinQuality.Bone4;
+        skin.localBounds = new Bounds(new Vector3(0, 1.4f, 0), Vector3.one * 4);
+        Plain(skin);
+
+        // white rings in its eyes that you can see from far away in the dark
+        var white = Paint("Game/Monkey", "monster_rings", null);
+        white.SetFloat("_Glow", 1.4f);
+        Vector3 back = -joints[System.Array.IndexOf(names, "Head")];
+        Show("Rings", meshes["Rings"], white, Bone("Head"), back);
+        var quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+        var halo = Sprite("monster_eye", "glow", new Color(0.85f, 0.95f, 1, 0.5f), true, false);
+        var halos = new[] { -0.065f, 0.065f }.Select(x => Show("Eye", quad, halo, Bone("Head"), back + G.U(new Vector3(x, 2.506f, 0.33f))).transform).ToArray();
+        foreach (var h in halos) h.localScale = new Vector3(0.1f, 0.1f, 1);
+        var dark = Sprite("monster_shadow", "glow", new Color(0, 0, 0, 0.85f), false, true, true);
+        dark.renderQueue = 3001; // on top of the light on the ground
+        var shade = Show("Shadow", quad, dark, root, new Vector3(0, 0.035f, 0)).transform;
+        shade.localScale = new Vector3(1.5f, 1.3f, 1); shade.localRotation = Quaternion.Euler(90, 0, 0);
+
+        // nobody walks through it; it is as wide as its body and does not move
+        var solid = new GameObject("Monster solid") { isStatic = true }.AddComponent<CapsuleCollider>();
+        solid.transform.position = G.U(spot + new Vector3(0, 1.4f, 0));
+        solid.radius = 0.27f; solid.height = 2.8f;
+
+        var it = root.gameObject.AddComponent<Monster>();
+        it.hips = Bone("Hips"); it.spine = Bone("Spine"); it.chest = Bone("Chest"); it.neck = Bone("Neck"); it.head = Bone("Head"); it.jaw = Bone("Jaw");
+        it.upper = Both("Upper"); it.fore = Both("Fore"); it.hand = Both("Hand"); it.fingers = Both("Fingers");
+        it.halos = halos; it.skin = skin; it.lamp = FlickerLamp; it.yaw = Mathf.Atan2(-spot.x, -spot.z);
+        G.Place(root, spot, G.Turn(G.Up, it.yaw));
+        return it;
     }
 
     // Where a bone is in the resting model, in Unity space.

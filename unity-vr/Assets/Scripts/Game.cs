@@ -18,6 +18,7 @@ public class Game : MonoBehaviour
     public Camera cam;
     public Playground playground;
     public Mood mood;
+    public Monster monster;
     public Menu menu;
     public Ape playerApe, buddyApe;
     public TextMesh updateLabel;
@@ -73,6 +74,7 @@ public class Game : MonoBehaviour
         if (!online.InServer) buddy.Step(dt, t, loco.Head);
         menu.Step(loco, hands, handTurns, triggers);
         playground.Step(dt, t, loco.Head);
+        monster.Step(dt, t, loco.Head, playground.LampOn ? Mood.LampPower(t) : 0);
         mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
     }
 
