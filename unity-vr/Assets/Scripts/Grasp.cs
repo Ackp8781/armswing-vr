@@ -51,7 +51,7 @@ public class Grasp : MonoBehaviour
         block ??= new MaterialPropertyBlock(); age += dt; left -= dt; Jump(dt, ref black);
         strong = Mathf.MoveTowards(strong, hold, dt * 1.6f);
         // the words stay for as long as it has you
-        if (will >= 0 && left <= 0) { big.text = "SOMETHING HAS YOUR BODY"; small.text = "Shake your hands to fight back"; }
+        if (will >= 0 && left <= 0) { big.text = "SOMETHING HAS YOUR BODY"; small.text = "Shake your hands"; }
         seen = Mathf.MoveTowards(seen, left > 0 ? 1 : will >= 0 ? 0.6f : 0, dt * 2.5f);
         float pulse = 0.5f + 0.5f * Mathf.Sin(age * 5.4f);
         bool on = strong > 0.005f || hunted > 0.005f || black > 0.005f || seen > 0.005f;

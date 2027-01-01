@@ -245,7 +245,7 @@ public class Menu : MonoBehaviour
         Say(online.notice, W / 2, H - 4, 3.6f, Good, 0, W - 6);
         if (!online.signedIn)
         {
-            Say(online.busy ? "Connecting..." : "You are playing alone.", W / 2, 40, 6, Cream, 0, W - 6);
+            Say(online.busy ? "Connecting..." : "Offline", W / 2, 40, 6, Cream, 0, W - 6);
             Press("TRY AGAIN", W / 2 - 18, 52, 36, 10, () => _ = online.SignIn());
             return;
         }
@@ -254,7 +254,7 @@ public class Menu : MonoBehaviour
         if (online.ShouldBeOwner && tab is "servers" or "friends" && !(tab == "servers" && online.InServer && online.players.Count > 6))
         {
             if (online.isOwner) Press("OWNER MENU", 3, 78, 36, 8.4f, () => { Open = false; Sounds.Play("close", G.U(transform.position), 0.6f, 0.7f, 3); gameObject.SetActive(false); openOwner?.Invoke(); }, true);
-            else Say(online.notFirst ? "Not the owner: somebody had this username first" : "Asking if you are the owner...", 3, 82, 2.8f, Dim, -1, 38);
+            else Say(online.notFirst ? "Not the owner: username taken first" : "", 3, 82, 2.8f, Dim, -1, 38);
         }
         if (tab == "servers") { if (online.InServer) Inside(); else Servers(); }
         else if (tab == "friends") Friends();
@@ -280,7 +280,7 @@ public class Menu : MonoBehaviour
         Press("REFRESH", W - 27, 26.5f, 24, 7, () => _ = online.Refresh(), false, 3.4f);
         const int Per = 5;
         Pages(online.servers.Count, Per);
-        if (online.servers.Count == 0) Say("No public servers right now. Make one!", W / 2, 52, 4.2f, Dim, 0);
+        if (online.servers.Count == 0) Say("No public servers", W / 2, 52, 4.2f, Dim, 0);
         float y = 36;
         foreach (var s in online.servers.Skip(page * Per).Take(Per))
         {
@@ -297,7 +297,7 @@ public class Menu : MonoBehaviour
     {
         Say("SERVER CODE", 5, 18, 3.8f, Dim, -1, 0, true);
         Say(online.code, 5, 25.5f, 9, Good, -1, 37);
-        Say(online.isPublic ? "Public: anyone can join from the list" : "Private: only with the code, or as a friend", 5, 33, 3.2f, Dim, -1, 70);
+        Say(online.isPublic ? "Public" : "Private", 5, 33, 3.2f, Dim, -1, 70);
         Press("LEAVE SERVER", W - 40, 13.5f, 37, 10, () => _ = online.Leave());
         Press(Parrot.Allowed ? "MIMIC VOICE: ON" : "MIMIC VOICE: OFF", 43, 13.5f, 35, 10, () => { Parrot.Allowed = !Parrot.Allowed; Click(!Parrot.Allowed); stale = true; }, !Parrot.Allowed, 3.2f);
         var talk = online.talk;
@@ -325,7 +325,7 @@ public class Menu : MonoBehaviour
         Press("ADD BY USERNAME", W - 39, 14, 36, 10, () => Go("name"), false, 3.6f);
         const int Per = 6;
         Pages(online.friends.Count, Per);
-        if (online.friends.Count == 0) Say(online.friendsReady ? "No friends yet. Give them your username: @" + online.myUser + "." : "Friends could not load. Close the menu and open it again.", W / 2, 50, 4, Dim, 0, W - 8);
+        if (online.friends.Count == 0) Say(online.friendsReady ? "No friends yet" : "Friends could not load", W / 2, 50, 4, Dim, 0, W - 8);
         float y = 27;
         foreach (var f in online.friends.Skip(page * Per).Take(Per))
         {
@@ -335,7 +335,6 @@ public class Menu : MonoBehaviour
             float by = y + 0.6f;
             if (f.bond == Online.Bond.AsksYou)
             {
-                Say("wants to be friends", 51, y + 3.8f, 2.8f, Good, -1, 24);
                 Press("ACCEPT", W - 44, by, 20, 6.4f, () => _ = online.Accept(f), false, 3.2f);
                 Press("NO", W - 23, by, 19, 6.4f, () => _ = online.Remove(f), false, 3.2f);
             }
@@ -365,10 +364,9 @@ public class Menu : MonoBehaviour
             if (failed) Press("LATER", W - 24, 1.5f, 22, 8, () => { later = true; Open = false; Sounds.Play("close", G.U(transform.position), 0.6f, 0.7f, 3); gameObject.SetActive(false); });
             else if (online.myUser != "") Press("CANCEL", W - 24, 1.5f, 22, 8, () => { online.needsName = false; Go("friends"); }); // only changing it
             else Box("Title", new Rect(W - 28, 0, 27, 9.9f), Look("title", Color.white), 101);
-            Say(me ? "Everybody sees it above your head. Others can have the same name." : "Only you will have it. Friends use it to find you.", 3, 12.4f, 3.2f, Dim, -1, W - 6);
-            Say(me ? "Do not use your real name." : "Letters, numbers, _ and . - at least " + Usernames.MinUser + " of them.", 3, 16.8f, 3.2f, Dim, -1, W - 6);
+            Say(me ? "Do not use your real name." : "At least " + Usernames.MinUser + ": letters, numbers, _ and .", 3, 16.8f, 3.2f, Dim, -1, W - 6);
         }
-        else Say(forCode ? "Type the server code" : "Type your friend's username", 3, 16, 3.8f, Dim, -1, W - 6);
+        else Say(forCode ? "Server code" : "Username", 3, 16, 3.8f, Dim, -1, W - 6);
         Box("Field", new Rect(3, 20, W - 6, 11), Look("row", Color.white), 101);
         Say((forCode || me ? "" : "@") + typed + "_", 6, 25.5f, 6.5f, Cream, -1, W - 12);
         string[] lines = forCode ? new[] { "1234567890", "QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM" } : new[] { "1234567890", "QWERTYUIOP", "ASDFGHJKL", me ? "ZXCVBNM_-." : "ZXCVBNM_." };

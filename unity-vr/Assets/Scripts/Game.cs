@@ -59,7 +59,7 @@ public class Game : MonoBehaviour
         owner.dummies = dummies = new Dummies(online.net, loco, mimic, otherApe, burst, System.Environment.TickCount);
         menu.openOwner = owner.Toggle;
         online.net.Ordered += Obey;
-        online.Joined += () => { mimic.Joined(); if (!told) { told = true; grasp.Tell("SOMETHING HERE COPIES PEOPLE", Parrot.Allowed ? "It can repeat what you say. Menu: MIMIC VOICE" : "", 9); } loco.Teleport(StartSpot(online.net.MyNumber)); Sounds.Play("notice", null, 0.5f, 0.6f); Buzz.Both(0.4f, 0.2f); };
+        online.Joined += () => { mimic.Joined(); if (!told) { told = true; if (Parrot.Allowed) grasp.Tell("THE MIMIC CAN REPEAT YOUR VOICE", "Off switch: menu, MIMIC VOICE", 6); } loco.Teleport(StartSpot(online.net.MyNumber)); Sounds.Play("notice", null, 0.5f, 0.6f); Buzz.Both(0.4f, 0.2f); };
         _ = online.SignIn();
         playerApe.TuckNeck();
         updateLabel.text = "";
@@ -101,7 +101,6 @@ public class Game : MonoBehaviour
         if (!waiting) settled += dt;
         if (settled > 2 && online.needsName && !menu.Open && !menu.later) menu.Toggle(loco, headTurn); // first time: choose a name
         menu.Step(loco, hands, handTurns, triggers, dt);
-        if (settled > 4 && !menu.Open && owner.Greet()) { grasp.Tell("YOU ARE THE OWNER", "Press Y for your menu", 6); Sounds.Play("notice", null, 0.5f, 0.8f); Buzz.Hand(0, 0.6f, 0.2f); }
         burst.Step(dt, t, loco.Head, loco.turn * headTurn * G.Forward);
         playground.Step(dt, t, loco.Head);
         Mood.Dread = mimic.Hunt; mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
@@ -117,14 +116,14 @@ public class Game : MonoBehaviour
         else if (what == Net.Freeze)
         {
             if (frozen == v.x > 0) return;
-            frozen = v.x > 0; grasp.Tell(frozen ? "YOU ARE FROZEN" : "YOU CAN MOVE AGAIN", "", 3); Sounds.Play(frozen ? "lampoff" : "lampon", null, 0.8f, 0.6f); Buzz.Both(0.7f, 0.2f);
+            frozen = v.x > 0; grasp.Tell(frozen ? "FROZEN" : "", "", 3); Sounds.Play(frozen ? "lampoff" : "lampon", null, 0.8f, 0.6f); Buzz.Both(0.7f, 0.2f);
         }
         else if (what == Net.Bring && mimic.Now != Mimic.State.Dead)
         {
             Vector3 head = new Vector3(Mathf.Clamp(v.x, -Locomotion.Edge, Locomotion.Edge), Mathf.Clamp(v.y, Locomotion.HeadRadius, Owner.Ceiling), Mathf.Clamp(v.z, -Locomotion.Edge, Locomotion.Edge));
-            loco.Teleport(head - loco.turn * loco.headLocal); grasp.Tell("THE OWNER WANTS YOU HERE", "", 3); Sounds.Play("jump", null, 0.7f, 0.7f); Buzz.Both(0.6f, 0.15f);
+            loco.Teleport(head - loco.turn * loco.headLocal); Sounds.Play("jump", null, 0.7f, 0.7f); Buzz.Both(0.6f, 0.15f);
         }
-        else if (what == Net.Kick) { Sounds.Play("bang", null, 0.7f, 0.8f); Buzz.Both(0.8f, 0.3f); grasp.Tell("THROWN OUT", "The owner removed you from the server", 6); _ = online.Leave("The owner removed you from that server."); }
+        else if (what == Net.Kick) { Sounds.Play("bang", null, 0.7f, 0.8f); Buzz.Both(0.8f, 0.3f); grasp.Tell("THROWN OUT", "", 6); _ = online.Leave("The owner removed you."); }
     }
 
     // Players start in a ring, so nobody begins inside somebody else.
@@ -143,7 +142,7 @@ public class Game : MonoBehaviour
         var info = JsonUtility.FromJson<VersionInfo>(req.downloadHandler.text);
         if (info == null || info.code <= int.Parse(versionCode.text)) yield break;
         updateApk = info.apk;
-        updateLabel.text = "Update " + info.name + " available - press A to download";
+        updateLabel.text = "Update " + info.name + ": press A";
         Sounds.Play("request", null, 0.4f, 0.8f); Buzz.Both(0.4f, 0.12f);
     }
 

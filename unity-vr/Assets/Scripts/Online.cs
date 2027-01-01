@@ -63,7 +63,7 @@ public class Online
         this.services = services; this.profile = profile; names = new Usernames(() => Auth.AccessToken);
         talk = new Talk(() => services == null ? VivoxService.Instance : services.GetVivoxService()); talk.Changed += () => Changed?.Invoke();
         net.Claimed += Doubt; net.Challenged += word => _ = Prove(word); net.Proven += n => _ = Judge(n); net.Kicked += id => _ = ThrowOut(id);
-        net.Lost += () => { if (session != null && !leaving) _ = Leave("The server closed, or the connection broke."); };
+        net.Lost += () => { if (session != null && !leaving) _ = Leave("Connection lost."); };
     }
 
     public static string Short(string name) { int i = (name ?? "").IndexOf('#'); return i > 0 ? name.Substring(0, i) : name ?? ""; }
@@ -87,20 +87,20 @@ public class Online
             {
                 SessionError.SessionNotFound or SessionError.SessionDeleted => "No server with that code.",
                 SessionError.Unknown when s.Message.Contains("session code") => "No server with that code.", // letters that codes never use
-                SessionError.RateLimitExceeded => "Too fast. Wait a moment and try again.",
-                _ => s.Message.IndexOf("full", StringComparison.OrdinalIgnoreCase) >= 0 ? "That server is full." : "That did not work. Check the internet and try again."
+                SessionError.RateLimitExceeded => "Too fast. Wait a moment.",
+                _ => s.Message.IndexOf("full", StringComparison.OrdinalIgnoreCase) >= 0 ? "That server is full." : "Did not work. Check the internet."
             };
         if (e is FriendsServiceException f)
-            return f.StatusCode == System.Net.HttpStatusCode.NotFound ? "No player with that name." : f.StatusCode == (System.Net.HttpStatusCode)429 ? "Too fast. Wait a moment and try again." : "The friends service did not accept that.";
-        if (e is Usernames.Refused r) return r.status == 429 ? "Too fast. Wait a moment and try again." : r.status == 0 ? "No connection. Check the internet and try again." : "That did not work. Try again in a moment.";
+            return f.StatusCode == System.Net.HttpStatusCode.NotFound ? "No player with that name." : f.StatusCode == (System.Net.HttpStatusCode)429 ? "Too fast. Wait a moment." : "Did not work.";
+        if (e is Usernames.Refused r) return r.status == 429 ? "Too fast. Wait a moment." : r.status == 0 ? "No connection." : "Did not work. Try again.";
         if (e is TimeoutException) return "The server did not answer.";
-        return "No connection. Check the internet and try again.";
+        return "No connection.";
     }
 
     public async Task SignIn()
     {
         if (signedIn) return;
-        if (string.IsNullOrEmpty(Application.cloudProjectId)) { Tell("Online play is not switched on in this version yet."); return; }
+        if (string.IsNullOrEmpty(Application.cloudProjectId)) { Tell("Online play is off."); return; }
         await Do("Connecting...", async () =>
         {
             if (services == null) await UnityServices.InitializeAsync(Talk.Address(new InitializationOptions()));
@@ -130,7 +130,7 @@ public class Online
             notice = "@" + user + " is taken. Try another one."; return;
         }
         myName = net.myName = name; myUser = user; needsName = false;
-        notice = "Welcome, " + name + "! Your username is @" + user + ".";
+        notice = "";
         await CheckOwner();
         // Unity's own name is only seen by games that cannot read the chosen one
         try { await Auth.UpdatePlayerNameAsync(name.Replace(' ', '_')); } catch (Exception e) { Debug.LogWarning("[online] name: " + e.Message); }
@@ -236,7 +236,7 @@ public class Online
 
     public Task JoinCode(string typed) => Do("Joining " + typed + "...", async () =>
     {
-        if (typed == code) { notice = "You are already in that server."; return; }
+        if (typed == code) { notice = "Already in that server."; return; }
         await LeaveNow();
         await EnterChecked(await Sessions.JoinSessionByCodeAsync(typed, JoinOptions(net)));
     });
@@ -253,7 +253,7 @@ public class Online
         {
             leaving = true;
             try { await s.LeaveAsync(); } finally { leaving = false; net.Close(); }
-            notice = "That server runs another version of the game. Both players need the newest one.";
+            notice = "Other game version. Both need the newest.";
             return;
         }
         Enter(s);
@@ -356,7 +356,7 @@ public class Online
 
     Task Friendly(string doing, string done, Func<IFriendsService, Task> work) => Do(doing, async () =>
     {
-        if (!friendsReady) { notice = "Friends are not loaded yet."; return; }
+        if (!friendsReady) { notice = "Friends not loaded yet."; return; }
         await work(Circle);
         ReadFriends();
         if (done != "") notice = done;
@@ -369,16 +369,16 @@ public class Online
         if (Usernames.Wrong(user) != "") return Said(Usernames.Wrong(user));
         return Do("Asking...", async () =>
         {
-            if (!friendsReady) { notice = "Friends are not loaded yet."; return; }
+            if (!friendsReady) { notice = "Friends not loaded yet."; return; }
             var who = await names.Find(user);
             if (who == null) { notice = "No player is called @" + user + "."; return; }
             await Circle.AddFriendAsync(who.id);
             ReadFriends();
-            notice = "Friend request sent to @" + user + ".";
+            notice = "Request sent.";
         });
     }
-    public Task AddPlayer(Player p) => Friendly("Asking...", "Friend request sent to " + Short(p.name) + ".", f => f.AddFriendAsync(p.id));
-    public Task Accept(Friend p) => Friendly("Accepting...", Short(p.name) + " is your friend now.", f => f.AddFriendAsync(p.id));
+    public Task AddPlayer(Player p) => Friendly("Asking...", "Request sent.", f => f.AddFriendAsync(p.id));
+    public Task Accept(Friend p) => Friendly("Accepting...", "", f => f.AddFriendAsync(p.id));
     public Task Remove(Friend p) => Friendly("Removing...", "", f => p.bond switch
     {
         Bond.Friend => f.DeleteFriendAsync(p.id), Bond.AsksYou => f.DeleteIncomingFriendRequestAsync(p.id), _ => f.DeleteOutgoingFriendRequestAsync(p.id)

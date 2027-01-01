@@ -134,8 +134,8 @@ public class Ears
 
     // For the owner's menu: whether it can hear at all, and what it understood last. Only shown on this headset, and forgotten after a few seconds.
     string heard = ""; float heardAt = -99; void Note(string text) { heard = (text ?? "").Trim(); heardAt = clock; }
-    public string Heard => clock - heardAt < 6 && heard != "" ? "It heard: " + (heard.Length > 40 ? heard.Substring(0, 40) + "..." : heard) : "";
-    public string State => broken ? "Its ears do not work on this headset" : Ready ? "Its ears are ready" : !talk.Ready ? "Its ears need voice chat" : fetching ? $"Loading its ears: {share * 100:F0} of 100" : File.Exists(Place) ? "Its ears open when it has a body" : "Its ears are not loaded yet";
+    public string Heard => clock - heardAt < 6 && heard != "" ? "Heard: " + (heard.Length > 40 ? heard.Substring(0, 40) + "..." : heard) : "";
+    public string State => broken ? "Ears do not work on this headset" : Ready ? "" : !talk.Ready ? "Needs voice chat" : fetching ? $"Loading ears: {share * 100:F0} of 100" : File.Exists(Place) ? "" : "Ears not loaded yet";
 
     public void Add(string who, float[] sound, int rate) => waiting.Enqueue((who, sound, rate, clock));
 

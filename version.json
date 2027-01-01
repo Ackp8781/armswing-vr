@@ -1,9 +1,13 @@
 {
-  "code": 50,
-  "name": "1.29.0",
+  "code": 51,
+  "name": "1.30.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "Test dummies in the owner menu: spawn up to four, let them follow, stay, walk around, drive them with the stick, make them talk, freeze them, bring them, make them the mimic, let them scream or let the monster out of them. In a server they hear the owner and answer, and a dummy that is the mimic attacks when it is called one. Everybody in the server sees them with this version",
+  "notes": "Less text: the explanations and messages that were only filler are gone from all menus and from the screen",
   "history": [
+    {
+      "name": "1.30.0",
+      "notes": "Less text: the explanations and messages that were only filler are gone from all menus and from the screen"
+    },
     {
       "name": "1.29.0",
       "notes": "Test dummies in the owner menu: spawn up to four, let them follow, stay, walk around, drive them with the stick, make them talk, freeze them, bring them, make them the mimic, let them scream or let the monster out of them. In a server they hear the owner and answer, and a dummy that is the mimic attacks when it is called one. Everybody in the server sees them with this version"
@@ -79,10 +83,6 @@
     {
       "name": "1.13.0",
       "notes": "The ground is a little bumpy everywhere, and you feel it with your hands. Lying still, you no longer creep down gentle slopes"
-    },
-    {
-      "name": "1.12.0",
-      "notes": "Tall grass behind the fence, all the way round. It is higher than the boards and sways in the wind"
     }
   ]
 }
