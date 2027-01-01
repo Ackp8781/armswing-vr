@@ -1,9 +1,13 @@
 {
-  "code": 48,
-  "name": "1.27.1",
+  "code": 49,
+  "name": "1.28.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "The flying mimic stretches its arms out straight",
+  "notes": "The mimic hears much better when you call it out: say you are a mimic, he is a mimic or just mimic, also with a high, quick or foreign voice. It hears from 12 m, and a second try counts more. The owner menu has a new page to become the mimic yourself. Everybody in the server needs this version",
   "history": [
+    {
+      "name": "1.28.0",
+      "notes": "The mimic hears much better when you call it out: say you are a mimic, he is a mimic or just mimic, also with a high, quick or foreign voice. It hears from 12 m, and a second try counts more. The owner menu has a new page to become the mimic yourself. Everybody in the server needs this version"
+    },
     {
       "name": "1.27.1",
       "notes": "The flying mimic stretches its arms out straight"
@@ -79,10 +83,6 @@
     {
       "name": "1.11.0",
       "notes": "New sky and new light: moonlit clouds, stars, a bigger moon, and black shapes on the horizon. Trees, toys and monkeys throw moon shadows, lamps glow in the mist, and far lightning lights up the clouds"
-    },
-    {
-      "name": "1.10.0",
-      "notes": "New menu: a rotten, bloody board that the monster holds. Its fingers come round the edges, it looks over the top and its eyes follow what you point at. Scratched letters, and blood on the button you point at"
     }
   ]
 }

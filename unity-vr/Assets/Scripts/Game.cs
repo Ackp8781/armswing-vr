@@ -81,7 +81,7 @@ public class Game : MonoBehaviour
         if (mimic.Screams) loco.Glide(Mathf.Min(dt, 0.05f), mimic.Flight, true);
         else if (frozen) loco.velocity = Vector3.zero;
         else if (mimic.Carries) loco.Carry(Mathf.Min(dt, 0.05f), mimic.habits.Went, mimic.habits.High);
-        else if (owner.Flies && mimic.Now == Mimic.State.You) loco.Glide(Mathf.Min(dt, 0.05f), owner.Push(loco.turn * headTurn, leftStick), owner.ghost);
+        else if (owner.Flies && (mimic.Now == Mimic.State.You || mimic.Mine)) loco.Glide(Mathf.Min(dt, 0.05f), owner.Push(loco.turn * headTurn, leftStick), owner.ghost);
         else if (mimic.Now != Mimic.State.Dead) loco.Step(Mathf.Min(dt, 0.05f), mimic.hands);
         mimic.Moved(dt);
         PoseAvatar(playerApe, loco, mimic.head, mimic.hands, mimic.turns, dt);

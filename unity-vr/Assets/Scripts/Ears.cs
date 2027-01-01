@@ -38,7 +38,7 @@ public class Ears
             int size = rate / 50; if (piece == null || piece.Length != size) { piece = new float[size]; filled = 0; }
             piece[filled++] = x; if (filled < size) return null;
             filled = 0; float sum = 0; foreach (float v in piece) sum += v * v;
-            float loud = Mathf.Sqrt(sum / size); bool voice = loud > Mathf.Max(0.004f, noise * 3);
+            float loud = Mathf.Sqrt(sum / size); bool voice = loud > Mathf.Max(0.004f, Mathf.Min(noise, 0.012f) * 3); // somebody who goes on and on is not the noise of the room
             noise = Mathf.Lerp(noise, loud, loud < noise ? 0.1f : 0.002f); take.AddRange(piece);
             if (voice) { silent = 0; loudFor += 0.02f; } else silent += 0.02f;
             if (loudFor == 0) { int before = rate / 4; if (take.Count > before) take.RemoveRange(0, take.Count - before); return null; }
@@ -47,15 +47,16 @@ public class Ears
         }
     }
 
-    public void Forget() { waiting.Clear(); tongues.Clear(); foreach (var l in lines.Values) Drop(l); lines.Clear(); }
+    public void Forget() { waiting.Clear(); later = null; suspected.Clear(); heardAt = -99; heard = ""; tongues.Clear(); foreach (var l in lines.Values) Drop(l); lines.Clear(); }
     public string Languages => string.Join("; ", tongues.Select(p => p.Key + ": " + string.Join(" ", p.Value.Select(l => l.Key + l.Value)))); // for the checks
 
     readonly Talk talk; readonly Dictionary<string, Line> lines = new Dictionary<string, Line>();
     readonly Queue<(string who, float[] sound, int rate, float at)> waiting = new Queue<(string, float[], int, float)>();
-    Scribe brain; Task work; bool loading, fetching, broken; float untilFetch = 20, clock;
+    Scribe brain; Task work; bool loading, fetching, broken; float untilFetch = 3, clock, quiet, share;
     static string Place => Path.Combine(Application.persistentDataPath, "ears.bin");
 
     public Action<string, string> Said;            // who (their id for the service), what
+    public Action<string> Accused;                 // this player says that you are a mimic
     public bool Ready => brain != null;
     public bool Busy => work != null || waiting.Count > 0;
     public float Took { get; private set; }        // seconds for the last sentence
@@ -67,10 +68,10 @@ public class Ears
     public void Step(float dt, IEnumerable<string> near, Parrot parrot)
     {
         clock += dt; var who = near.Take(Most).ToList();
-        if (talk.Ready && (untilFetch -= dt) <= 0) { untilFetch = 120; if (!File.Exists(Place)) _ = Fetch(); } // only who plays with others needs it
+        if (talk.Ready && (untilFetch -= dt) <= 0) { untilFetch = 30; if (!File.Exists(Place)) _ = Fetch(); } // only who plays with others needs it
         if (work != null && work.IsCompleted) { if (work.IsFaulted) { Debug.LogWarning("[ears] " + work.Exception.InnerException?.Message); broken = true; } work = null; }
         foreach (var gone in lines.Where(l => !who.Contains(l.Key) && (l.Value.unseen += dt) > 3 || who.Count == 0 || !talk.Ready).Select(l => l.Key).ToList()) { Drop(lines[gone]); lines.Remove(gone); }
-        if (who.Count == 0 || broken || !talk.Ready) { waiting.Clear(); return; }
+        if (who.Count == 0 || broken || !talk.Ready) { waiting.Clear(); later = null; return; }
         if (brain == null) { if (!loading && File.Exists(Place)) _ = Load(Place); return; }
 
         foreach (var w in who)
@@ -80,13 +81,47 @@ public class Ears
             int have = line.ear.wrote, rate = AudioSettings.outputSampleRate; if (have - line.read > line.ear.ring.Length) line.read = have - line.ear.ring.Length;
             for (; line.read < have; line.read++) { var s = line.Hear(line.ear.ring[line.read % line.ear.ring.Length], rate); if (s != null) Add(w, s, rate); }
         }
+        quiet = lines.Values.Any(l => l.Speaking) ? 0 : quiet + dt;
         if (work != null) return;
-        // what somebody said long ago needs no answer any more
-        while (waiting.Count > 0 && clock - waiting.Peek().at > 5) waiting.Dequeue();
-        if (waiting.Count > 0) { var next = waiting.Dequeue(); work = Write(next.who, () => next.sound, next.rate, text => Said?.Invoke(next.who, text)); }
-        // when nobody speaks: what did you say in the phrases it can use?
-        else if (!lines.Values.Any(l => l.Speaking) && parrot != null && parrot.Unread(out var phrase)) work = Write("", () => phrase.Select(v => v / 32000f).ToArray(), 48000, text => parrot.Read(phrase, text));
+        // First of all: does somebody say that it is a mimic? Every sentence is looked at for that, even when the headset is slow and it was a while ago.
+        while (waiting.Count > 0 && clock - waiting.Peek().at > 20) waiting.Dequeue();
+        if (waiting.Count > 0) { var next = waiting.Dequeue(); work = Doubt(next); return; }
+        // then what the last one was about. What somebody said long ago needs no answer any more
+        if (later != null) { var l = later.Value; later = null; if (clock - l.at < 8) { work = Write(l.who, () => l.sound, l.rate, text => { Note(text); Said?.Invoke(l.who, text); }); return; } }
+        // when nobody speaks for a while: what did you say in the phrases it can use?
+        if (quiet > 2 && parrot != null && parrot.Unread(out var phrase)) work = Write("", () => phrase.Select(v => v / 32000f).ToArray(), 48000, text => parrot.Read(phrase, text));
     }
+
+    (string who, float[] sound, int rate, float at)? later; // it still has to be understood, if nothing newer comes
+    readonly Dictionary<string, float> suspected = new Dictionary<string, float>(); // when this player said something that could have been it
+    const float Sure = -2.3f, Maybe = -3.5f, Again = 15;       // how well it has to fit; twice "maybe" within this many seconds is enough
+    async Task Doubt((string who, float[] sound, int rate, float at) s)
+    {
+        float start = Time.realtimeSinceStartup; bool caught = false; string first = null;
+        foreach (string tongue in Tongues(s.who))
+        {
+            // the end of a long sentence by itself too: "listen, I think that you're a mimic"
+            int end = (int)(s.rate * 1.9f); var parts = s.sound.Length > s.rate * 3.2f ? new[] { s.sound, s.sound.Skip(s.sound.Length - end).ToArray() } : new[] { s.sound };
+            foreach (var part in parts)
+            {
+                var (fits, text) = await Task.Run(() => brain.Suspect(part, s.rate, tongue)); first ??= text;
+                bool before = suspected.TryGetValue(s.who, out float t) && clock - t < Again;
+                if (Words.Of(text) == Words.Kind.Accuse || fits > Sure || fits > Maybe && before) { caught = true; break; }
+                if (fits > Maybe) { suspected[s.who] = clock; break; }
+            }
+            if (caught) break;
+        }
+        Took = Time.realtimeSinceStartup - start;
+        if (caught) { suspected.Remove(s.who); waiting.Clear(); later = null; Note("you are a mimic"); Accused?.Invoke(s.who); return; }
+        Note(first); later = s;
+    }
+    // English, and French for those who speak it: these two have been tried out. For all others the words decide, see Words.cs.
+    IEnumerable<string> Tongues(string who) { bool french = Home == "fr" || Usual(who, "fr") == "fr"; if (french) yield return "fr"; yield return "en"; }
+
+    // For the owner's menu: whether it can hear at all, and what it understood last. Only shown on this headset, and forgotten after a few seconds.
+    string heard = ""; float heardAt = -99; void Note(string text) { heard = (text ?? "").Trim(); heardAt = clock; }
+    public string Heard => clock - heardAt < 6 && heard != "" ? "It heard: " + (heard.Length > 40 ? heard.Substring(0, 40) + "..." : heard) : "";
+    public string State => broken ? "Its ears do not work on this headset" : Ready ? "Its ears are ready" : !talk.Ready ? "Its ears need voice chat" : fetching ? $"Loading its ears: {share * 100:F0} of 100" : File.Exists(Place) ? "Its ears open when it has a body" : "Its ears are not loaded yet";
 
     public void Add(string who, float[] sound, int rate) => waiting.Enqueue((who, sound, rate, clock));
 
@@ -151,7 +186,8 @@ public class Ears
         // If the game went down twice while it began to listen, this version does not try again: a mimic that understands nothing is better than no game.
         int tries = PlayerPrefs.GetInt(Trying, 0); if (tries >= 2) { Debug.LogWarning("[ears] switched off, it stopped the game twice"); broken = true; loading = false; return; }
         PlayerPrefs.SetInt(Trying, tries + 1); PlayerPrefs.Save();
-        try { brain = await Scribe.Load(file); broken = brain == null; }
+        // once with silence: what can go wrong goes wrong here, and not only when somebody speaks
+        try { var made = await Scribe.Load(file); broken = made == null; if (made != null) { await Task.Run(() => made.Suspect(new float[16000], 16000, "en")); brain = made; Fine(); } }
         catch (Exception e) { Debug.LogWarning("[ears] " + e.Message); broken = true; }
         loading = false;
     }
@@ -163,7 +199,7 @@ public class Ears
         try
         {
             using var ask = new UnityWebRequest(From, "GET", new DownloadHandlerFile(part) { removeFileOnAbort = true }, null);
-            var run = ask.SendWebRequest(); while (!run.isDone) await Task.Yield();
+            var run = ask.SendWebRequest(); while (!run.isDone) { share = ask.downloadProgress; await Task.Yield(); }
             if (ask.result != UnityWebRequest.Result.Success) Debug.LogWarning("[ears] " + ask.error);
             else if (await Task.Run(() => { using var f = File.OpenRead(part); using var h = SHA256.Create(); return BitConverter.ToString(h.ComputeHash(f)).Replace("-", "").ToLowerInvariant(); }) != Sum) { File.Delete(part); Debug.LogWarning("[ears] the file is damaged"); }
             else { if (File.Exists(Place)) File.Delete(Place); File.Move(part, Place); }

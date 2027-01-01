@@ -75,6 +75,31 @@ namespace Whisper.Native
         public static extern WhisperNativeTokenData whisper_full_get_token_data(whisper_context_ptr ctx, int i_segment,
             int i_token);
 
+        // Added for Pokol: one step of the decoder on the sound that whisper_full has listened to last.
+        [DllImport(LibraryName)]
+        public static extern int whisper_decode(whisper_context_ptr ctx, int* tokens, int n_tokens, int n_past, int n_threads);
+
+        [DllImport(LibraryName)]
+        public static extern float* whisper_get_logits(whisper_context_ptr ctx);
+
+        [DllImport(LibraryName)]
+        public static extern int whisper_n_vocab(whisper_context_ptr ctx);
+
+        [DllImport(LibraryName)]
+        public static extern int whisper_tokenize(whisper_context_ptr ctx, byte* text, int* tokens, int n_max_tokens);
+
+        [DllImport(LibraryName)]
+        public static extern int whisper_token_sot(whisper_context_ptr ctx);
+
+        [DllImport(LibraryName)]
+        public static extern int whisper_token_lang(whisper_context_ptr ctx, int lang_id);
+
+        [DllImport(LibraryName)]
+        public static extern int whisper_token_transcribe(whisper_context_ptr ctx);
+
+        [DllImport(LibraryName)]
+        public static extern int whisper_token_not(whisper_context_ptr ctx);
+
         [DllImport(LibraryName)]
         public static extern void whisper_free(whisper_context_ptr ctx);
     }

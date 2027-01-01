@@ -92,7 +92,7 @@ public class Owner : MonoBehaviour
         if (!look.Open) Shader.SetGlobalFloat(LightId, 1);
         string now = !online.InServer ? "You play alone" : online.net.Hosting ? "This is your server" : online.net.Obeyed ? "The server obeys you" : online.ownerWaits ? "Asking the server..." : "This server does not obey you";
         if (now != status) { status = now; stale = true; }
-        if ((redraw -= dt) < 0) { redraw = 1; if (page is "players" or "one") stale = true; }
+        if ((redraw -= dt) < 0) { redraw = 1; if (page is "players" or "one" or "mimic") stale = true; }
         if (stale) Draw();
         cool -= dt;
         if (hands[0] != null)
@@ -208,9 +208,9 @@ public class Owner : MonoBehaviour
         }
         Box("Board", Board, look.Look("board", Color.white), 140);
         Say("OWNER", W / 2, 6, 8.5f, Good, 0, 60, true);
-        void Tab(string text, string to, float x) => Key(text, x, 12.5f, 31, 11, () => { page = to; said = ""; }, page == to || page == "one" && to == "players", 4.4f);
-        Tab("ME", "me", 2); Tab("PLAYERS", "players", 34.5f); Tab("WORLD", "world", 67);
-        if (page == "me") Me(); else if (page == "world") Whole(); else if (page == "one" && online.net.peers.ContainsKey(chosen)) One(); else { page = "players"; Everybody(); }
+        void Tab(string text, string to, float x) => Key(text, x, 12.5f, 23, 11, () => { page = to; said = ""; }, page == to || page == "one" && to == "players", 4.4f);
+        Tab("ME", "me", 2); Tab("PLAYERS", "players", 26.3f); Tab("WORLD", "world", 50.7f); Tab("MIMIC ME", "mimic", 75);
+        if (page == "me") Me(); else if (page == "world") Whole(); else if (page == "mimic") Myself(); else if (page == "one" && online.net.peers.ContainsKey(chosen)) One(); else { page = "players"; Everybody(); }
         Say(said != "" ? said : status, W / 2, H - 5, 4, said != "" ? Good : Dim, 0, W - 6);
     }
 
@@ -226,6 +226,28 @@ public class Owner : MonoBehaviour
         Toggle("INVISIBLE", hidden, () => { Flip(ref hidden, "Invisible"); if (hidden) said = "Nobody sees you. They still hear you"; });
         Toggle("SEE NAMES", names, () => Flip(ref names, "Names through walls"));
         Toggle("NO MIMIC", safe, () => { Flip(ref safe, "Mimic protection"); if (safe) mimic.Free(false); });
+    }
+
+    // You as the mimic. Also shows whether its ears work and what they have just understood, so you can try them out with a friend.
+    void Myself()
+    {
+        bool can = Rules && online.InServer && online.net.peers.Count > 0, taken = mimic.Now == Mimic.State.Taken, free = can && mimic.Now != Mimic.State.Dead && !mimic.Screams;
+        Key("BE THE MIMIC", 2, 27, 47, 17, !free ? null : () => { if (mimic.Mine) { mimic.Free(false); said = "You are yourself again"; } else Self(Net.Be, "You are the mimic. You move and talk yourself"); }, mimic.Mine, 5);
+        Key("LET IT TAKE ME", 51, 27, 47, 17, !free ? null : () => Self(Net.Mimic, "It takes your body. It moves and talks"), taken && !mimic.Mine, 5);
+        Key("SCREAM", 2, 46, 47, 17, !free ? null : () => Self(Net.Yell, "You fly at the one who is nearest"), mimic.Screams, 5);
+        Key("MONSTER", 51, 46, 47, 17, !free ? null : () => Self(Net.Monster, "The monster comes out of you"), false, 5);
+        Key("STOP", 26.5f, 65, 47, 13, !taken ? null : () => { mimic.Free(false); said = "You are yourself again"; }, false, 5);
+        Say(mimic.ears.State, W / 2, 86, 4.2f, Cream, 0, W - 8);
+        string heard = taken ? mimic.ears.Heard : ""; if (heard != "") Say(heard, W / 2, 95, 4.2f, Good, 0, W - 8);
+        if (!can) Say(online.InServer && online.net.peers.Count == 0 ? "Somebody else has to be here" : !online.InServer ? "Join a server with a friend first" : "This server does not obey you", W / 2, 103, 4, Dim, 0, W - 8);
+    }
+
+    void Self(byte what, string text)
+    {
+        // what would stand in its way
+        safe = hidden = mimic.immune = false; mimic.Hurry();
+        if (mimic.Now == Mimic.State.Taken && what != Net.Yell) mimic.Free(false);
+        Order(what, online.net.MyNumber, Vector3.zero, text);
     }
 
     void Everybody()

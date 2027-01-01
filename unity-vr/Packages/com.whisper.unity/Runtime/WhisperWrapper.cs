@@ -170,6 +170,43 @@ namespace Whisper
             return await asyncTask;
         }
 
+        // Added for Pokol: how likely each of these sentences is for the sound that GetText has listened to last, as logarithms.
+        // The sentences share their beginnings, so a beginning is only worked out once. With … at its end a sentence may go on.
+        public unsafe float[] Likely(string[] sentences, string language, int threads)
+        {
+            lock (_lock)
+            {
+                var all = new int[sentences.Length][]; var sum = new float[sentences.Length]; int vocab = WhisperNative.whisper_n_vocab(_whisperCtx), end = WhisperNative.whisper_token_eot(_whisperCtx);
+                for (int i = 0; i < all.Length; i++)
+                {
+                    var bytes = System.Text.Encoding.UTF8.GetBytes(sentences[i].TrimEnd('…') + "\0"); bool open = sentences[i].EndsWith("…"); var room = new int[64]; int n;
+                    fixed (byte* b = bytes) fixed (int* r = room) n = WhisperNative.whisper_tokenize(_whisperCtx, b, r, room.Length);
+                    n = Math.Max(0, n); all[i] = new int[open ? n : n + 1]; Array.Copy(room, all[i], n); if (!open) all[i][n] = end;
+                }
+                var start = new[] { WhisperNative.whisper_token_sot(_whisperCtx), WhisperNative.whisper_token_lang(_whisperCtx, WhisperNative.whisper_lang_id(language)), WhisperNative.whisper_token_transcribe(_whisperCtx), WhisperNative.whisper_token_not(_whisperCtx) };
+                void Go(int[] tokens, int past, List<int> which, int depth)
+                {
+                    fixed (int* t = tokens) if (WhisperNative.whisper_decode(_whisperCtx, t, tokens.Length, past, threads) != 0) { foreach (int i in which) sum[i] = -1000; return; }
+                    float* logits = WhisperNative.whisper_get_logits(_whisperCtx);
+                    float top = float.MinValue; for (int i = 0; i < vocab; i++) top = Math.Max(top, logits[i]);
+                    double whole = 0; for (int i = 0; i < vocab; i++) { float d = logits[i] - top; if (d > -20) whole += Math.Exp(d); }
+                    float less = top + (float)Math.Log(whole);
+                    var next = new Dictionary<int, List<int>>();
+                    foreach (int i in which)
+                    {
+                        int token = all[i][depth]; sum[i] += logits[token] - less;
+                        if (depth + 1 >= all[i].Length) continue;
+                        if (!next.TryGetValue(token, out var l)) next[token] = l = new List<int>();
+                        l.Add(i);
+                    }
+                    foreach (var n in next) Go(new[] { n.Key }, past + tokens.Length, n.Value, depth + 1);
+                }
+                var every = new List<int>(); for (int i = 0; i < all.Length; i++) every.Add(i);
+                Go(start, 0, every, 0);
+                return sum;
+            }
+        }
+
         private unsafe bool InferenceWhisper(float[] samples, WhisperNativeParams param)
         {
             LogUtils.Log("Inference Whisper on input data...");

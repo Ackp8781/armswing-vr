@@ -166,7 +166,7 @@ public static class OnlineCheck
             typeof(Unity.Services.Vivox.VivoxService).GetProperty("Instance").SetValue(null, b.talk.Service);
             parrot = new Parrot(b.talk);
             foreach (var f in System.IO.Directory.GetFiles(dir, "me_*.wav").OrderBy(f => f)) { var x = Sound(f, out int rate); foreach (float v in x) parrot.Hear(v, rate); for (int i = 0; i < rate; i++) parrot.Hear(0, rate); }
-            var e = new Ears(b.talk) { Said = (who, text) => heard = text }; await e.Load(Environment.GetEnvironmentVariable("MODEL")); ears = e; Say($"model loaded {e.Ready}; {parrot.Count} phrases of the player");
+            var e = new Ears(b.talk) { Said = (who, text) => heard = text, Accused = who => heard = "you are a mimic" }; await e.Load(Environment.GetEnvironmentVariable("MODEL")); ears = e; Say($"model loaded {e.Ready}; {parrot.Count} phrases of the player");
             bool known = await Until(() => !parrot.Unread(out _), 30); Say($"all phrases read {known}"); code = 0; int right = 0, all = 0;
             foreach (var f in System.IO.Directory.GetFiles(dir, "*_*.wav").Where(f => !System.IO.Path.GetFileName(f).StartsWith("me_")).OrderBy(f => f))
             {

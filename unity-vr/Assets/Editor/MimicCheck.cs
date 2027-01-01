@@ -144,7 +144,13 @@ public static class MimicCheck
         play(14, () => friend.loco.Teleport(it.loco.Head + V(it.loco.Head.x > 0 ? -20 : 20, 0, 0) - friend.loco.headLocal)); Say($"never reached: {it.mimic.Now}, screaming {it.mimic.Screams}, faces {faces}; red now {friend.mimic.Hunt:F2} (want 0)"); faces = 0;
         // the owner orders it
         friend.loco.Teleport(V(9, 0, -9)); it.loco.Teleport(V(-3, 0, 6)); play(26, null); friend.net.Take(it.net.MyNumber, 3); bool did = false; play(10, () => did |= it.mimic.Screams); Say($"ordered to scream: {did}, faces {faces} (want 1)");
-        play(26, null); Sounds.Heard -= ear;
+        play(26, null);
+        // the owner wants to be it: the body stays theirs, until somebody finds it out
+        faces = 0; it.loco.Teleport(V(-3, 0, 6)); friend.loco.Teleport(V(9, 0, -9)); friend.net.GiveOrder(Net.Be, it.net.MyNumber, Vector3.zero); play(0.5f, null); bool no = it.mimic.Mine; friend.net.Trust(it.net.MyNumber); play(0.3f, null);
+        it.net.GiveOrder(Net.Be, it.net.MyNumber, Vector3.zero); play(0.5f, null); bool own = true; Vector3 was = it.loco.Head; play(5, () => { own &= it.mimic.hands[0] == it.hands[0]; t0 += Dt; it.hands[0] = V(-0.25, 1.1 + 0.2 * Math.Sin(t0), -0.3); }); Shoot(game, it, dir + "/be_it.png", friend.loco.Head);
+        Say($"owner is the mimic {it.mimic.Mine} (nobody can do that to somebody else {!no}); own hands {own}, stays where they stand {Vector3.Distance(was, it.loco.Head) < 0.5f}");
+        play(130, null); bool lasts = it.mimic.Mine; it.mimic.Understood("friend", "How are you?"); bool quiet = !it.mimic.Screams; it.mimic.Accused("friend"); did = it.mimic.Screams; play(12, null); Say($"still after two minutes {lasts}, a question does nothing {quiet}, found out: screams {did}, faces {faces} (want 1), afterwards {it.mimic.Now}, mine {it.mimic.Mine}");
+        it.net.GiveOrder(Net.Be, it.net.MyNumber, Vector3.zero); play(0.5f, null); did = it.mimic.Mine; it.mimic.Free(false); play(0.5f, null); Say($"again {did}, and stopped {it.mimic.Now}"); Sounds.Heard -= ear;
     }
 
     static float t0, other;

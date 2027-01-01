@@ -94,8 +94,9 @@ public static class OwnerCheck
         online.players.Add(new Online.Player { id = "c", name = "Sleepy Monkey", user = "sleepy7" });
         Say($"players page {it.Press("PLAYERS")}"); Shot("players");
         var pick = me.peers.Keys.OrderBy(k => k).ToList(); it.Press("PICK"); Shot("host"); Say($"the host cannot be kicked {!it.Press("KICK")}"); it.Press("FREEZE"); it.Press("MIMIC"); Play(0.4f); it.Press("BACK");
+        me.TakenOver += m => taken += " me " + m; it.Press("MIMIC ME"); Shot("mimic"); foreach (var b in new[] { "BE THE MIMIC", "LET IT TAKE ME", "SCREAM", "MONSTER" }) { it.Press("MIMIC ME"); it.Press(b); Play(0.2f); } c.GiveOrder(Net.Be, c.MyNumber, Vector3.zero); me.GiveOrder(Net.Be, cn, Vector3.zero); Play(0.3f);
         it.Press("WORLD"); Shot("world"); it.Press("DAY"); it.Press("BRING ALL"); it.Press("FREEZE ALL"); Play(0.5f);
-        Say($"host got{gotHost} |{taken}; the other got{gotC} (1 bring, 2 freeze, 6 time)");
+        Say($"host got{gotHost} |{taken}; the other got{gotC} (1 bring, 2 freeze, 6 time; me 4, 0, 3, 2 are the wishes for yourself, and nobody else may have a 4)");
         // somebody who comes later has the same time
         var late = new Net { myName = "Late", myPlayerId = "l" }; string gotLate = ""; late.Ordered += (w, v) => gotLate += $" {w}:{v.x:F0}"; late.Open(new NetworkSettings(), false, NetworkEndpoint.LoopbackIpv4, at);
         void With(float s) { for (float t = 0; t < s; t += Dt) { late.Step(Dt, Stand(V(4, 1, 4))); Play(Dt * 0.5f); } } With(0.8f); Say($"somebody who comes later got{gotLate}");

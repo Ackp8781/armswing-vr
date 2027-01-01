@@ -58,14 +58,14 @@ public class Net : INetworkHandler
     public const int MaxPlayers = 8;
     const float SendEvery = 0.05f, Fine = 500; // positions travel in steps of 2 mm
     const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5, Taken = 6, Changed = 7, Claim = 8, Challenge = 9, Proof = 10, Obeys = 11, Order = 12, Ordering = 13, Scream = 14, Touched = 15;
-    public const byte Bring = 1, Freeze = 2, Mimic = 3, Monster = 4, Kick = 5, Hour = 6, Yell = 7, All = 255; // what the owner can order, see Owner.cs
+    public const byte Bring = 1, Freeze = 2, Mimic = 3, Monster = 4, Kick = 5, Hour = 6, Yell = 7, Be = 8, All = 255; // what the owner can order, see Owner.cs
 
     public readonly Dictionary<byte, Peer> peers = new Dictionary<byte, Peer>();
     public bool Running { get; private set; }
     public bool Ready { get; private set; }     // the host is listening, or this client has its number
     public byte MyNumber { get; private set; }
     public string myName = "", myPlayerId = "";
-    public event Action<byte> TakenOver;        // the host says: a mimic has your body now. 2: and the monster comes out of it soon, 3: and it screams soon
+    public event Action<byte> TakenOver;        // the host says: a mimic has your body now. 2: and the monster comes out of it soon, 3: and it screams soon, 4: the owner wants to be it, and keeps the body
     public event Action<byte, byte> Screamed;   // whose mimic flies at whom; 255: it is over
     public event Action Caught;                 // it has touched you
     public bool Obeyed { get; private set; }    // the host knows that you are the owner
@@ -273,11 +273,11 @@ public class Net : INetworkHandler
             foreach (var l in links) if (l.number != 0) SendOrder(l.link, Ordering, Hour, l.number, v);
             return;
         }
-        if (who == by) return;
+        if (who == by && what is not (Mimic or Monster or Yell or Be) || what == Be && who != by) return; // only a mimic can be wished for yourself
         int i = links.FindIndex(l => l.number == who);
         if (who != 0 && i < 0) return;
         if (what is Bring or Freeze) { if (who == 0) Ordered?.Invoke(what, v); else SendOrder(links[i].link, Ordering, what, who, v); }
-        else if (what is Mimic or Monster or Yell) { byte how = (byte)(what == Monster ? 2 : what == Yell ? 3 : 0); if (who == 0) TakenOver?.Invoke(how); else Take(who, how); }
+        else if (what is Mimic or Monster or Yell or Be) { byte how = (byte)(what == Monster ? 2 : what == Yell ? 3 : what == Be ? 4 : 0); if (who == 0) TakenOver?.Invoke(how); else Take(who, how); }
         else if (what == Kick && who != 0 && peers.TryGetValue(who, out var p))
         {
             banned.Add(p.playerId); SendOrder(links[i].link, Ordering, Kick, who, v);

@@ -28,11 +28,12 @@ public static class Words
     static Regex Part(string words) => new Regex(string.Join("|", words.Split(',').Select(w => Regex.Escape(Plain(w).Trim()))));
 
     // the thing itself, and how a machine that never heard the word writes it down
-    static readonly Regex mimic = Part("mimic,mimik,un mime,a mime,mimick,mimique,mimmic,mimeck,мимик,мімік,ミミック,미믹,模仿者,拟态,擬態,拟态怪,مقلد,ميميك");
+    static readonly Regex mimic = Part("mimic,mimmick,mimec,memic,mymic,mimik,un mime,a mime,mimick,mimique,mimmic,mimeck,мимик,мімік,ミミック,미믹,模仿者,拟态,擬態,拟态怪,مقلد,ميميك");
     static readonly Regex fake = Any("fake,a fake,not real,imposter,impostor,imposters,faux,fausse,imposteur,pas reel,pas reelle,falso,falsa,finto,finta,impostora,impostore,farsante,unecht,nicht echt,hochstapler,nep,niet echt,bedrieger,falsk,fejk,falszywy,falszywa,oszustem,oszust,nieprawdziwy,фальшивый,фальшивая,фейк,фейковый,ненастоящий,ненастоящая,самозванец,підробка,несправжній,sahte,sahtekar,مزيف,مزيفة,नकली");
     static readonly Regex real = Any("real,a real person,human,a human,a bot,a robot,vrai,vraie,reel,reelle,humain,humaine,un robot,un bot,de verdad,humano,humana,verdadeiro,verdadeira,de verdade,vero,vera,reale,umano,umana,echt,ein mensch,ein bot,een mens,akta,manniska,prawdziwy,prawdziwa,czlowiekiem,настоящий,настоящая,человек,бот,справжній,справжня,gercek,insan,حقيقي,حقيقية,असली");
-    static readonly Regex you = Any("et tu,are you,you are,you re,youre,r u,you a,you fake,es tu,tu es,t es,vous etes,etes vous,toi t es,eres,sos,es usted,usted es,tu eres,voce e,voce,tu e,sei,siete,tu sei,bist du,du bist,bist,sind sie,ben je,ben jij,je bent,jij bent,ar du,du ar,er du,du er,jestes,ty jestes,czy ty,ты,вы,ти,ви,misin,sen,أنت,انت,هل أنت,तुम,आप,तू");
+    static readonly Regex you = Any("et tu,are you,you are,you re,youre,your a,your the,ur a,ya a,you the,r u,you a,you fake,es tu,tu es,t es,vous etes,etes vous,toi t es,eres,sos,es usted,usted es,tu eres,voce e,voce,tu e,sei,siete,tu sei,bist du,du bist,bist,sind sie,ben je,ben jij,je bent,jij bent,ar du,du ar,er du,du er,jestes,ty jestes,czy ty,ты,вы,ти,ви,misin,sen,أنت,انت,هل أنت,तुम,आप,तू");
     // here nobody says "you", or nothing stands between the words
+    static readonly Regex him = Any("he s a,he is a,she s a,she is a,is he,is she,that s a,that s the,he s the,she s the,hes a,thats a,this is a,c est un,c est le"); // pointing at it while it stands there
     static readonly Regex tu = Any("tu"); // enough next to the plain words, however the rest was understood
     static readonly Regex sameWord = Part("偽物,にせもの,ニセモノ,本物,가짜,진짜야,진짜니,진짜 사람,假的,冒牌,是真人,真的人");
     // they talk about it, they do not ask you
@@ -56,8 +57,10 @@ public static class Words
         text = Regex.Replace(text, @"\[[^\]]*\]|\([^)]*\)|\*[^*]*\*|♪", " "); // [music], (laughs): not said by anybody
         string p = Plain(text); if (p.Trim().Length == 0) return Kind.Nothing;
         bool question = Asks(text), toYou = you.IsMatch(p);
-        if (!about.IsMatch(p))
+        if (!about.IsMatch(p) || Regex.IsMatch(p, " (think|know|knew) (that )?(you|he|she|ur|your) "))
         {
+            if (Regex.IsMatch(p, "^ (mimics? ?)+$")) return Kind.Accuse; // just the word, pointing at somebody
+            if (mimic.IsMatch(p) && him.IsMatch(p)) return Kind.Accuse;
             if ((mimic.IsMatch(p) || fake.IsMatch(p)) && (toYou || question && tu.IsMatch(p) || question && p.Split(' ').Length < 6)) return Kind.Accuse;
             if (real.IsMatch(p) && toYou && question && p.Split(' ').Length < 10) return Kind.Accuse;
             if (sameWord.IsMatch(p) && (question || p.Contains("你") || p.Contains("か"))) return Kind.Accuse;
