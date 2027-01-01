@@ -21,7 +21,8 @@ public class Others
     static readonly Color Quiet = new Color(0.95f, 0.88f, 0.75f), Speaking = new Color(0.74f, 0.95f, 0.36f);
 
     // talk: the name of a player lights up while they speak
-    public void Step(Net net, Vector3 eye, Talk talk = null)
+    // stare: on this headset they stand still and look at you, see Stare.cs
+    public void Step(Net net, Vector3 eye, Talk talk = null, Stare stare = null)
     {
         gone.Clear();
         foreach (var p in bodies.Keys) if (!net.peers.ContainsValue(p)) gone.Add(p);
@@ -39,7 +40,7 @@ public class Others
             // somebody who is invisible is far below the ground, see Owner.cs
             if (b.away != s.neck.p.y < -20) { b.away = !b.away; b.ape.gameObject.SetActive(!b.away); }
             if (b.away) continue;
-            b.ape.Show(s);
+            if (stare != null) s = stare.Show(b.ape, s); else b.ape.Show(s);
             Taps(b, s, eye);
             Vector3 at = G.U(s.neck.p + new Vector3(0, 0.5f, 0)), away = at - G.U(eye);
             b.label.transform.position = at;
@@ -58,6 +59,7 @@ public class Others
         for (int i = 0; i < 2; i++)
         {
             Vector3 p = i == 0 ? s.left.p : s.right.p;
+            if (b.ape.gone[i]) { b.high[i] = p.y; b.fall[i] = 0; continue; } // no arm, no sound
             float now = Mathf.Lerp(b.fall[i], (b.high[i] - p.y) / dt, 0.5f);
             if (b.fall[i] > 0.5f && now <= 0.5f && Vector3.Distance(p, eye) < 25 && (p.y < 0.12f || World.Touch(p, 0.1f, out _, out _))) Sounds.Play(World.Surface(p, Vector3.up), p, 0.6f, 1, 1);
             b.high[i] = p.y; b.fall[i] = now;

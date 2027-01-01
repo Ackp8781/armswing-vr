@@ -1,0 +1,20 @@
+{"layout": [
+  {"piece": "doll", "x": -23.5, "y": 0.45, "z": 16.2, "turn": 20},
+  {"piece": "teddy", "x": -5, "y": 0, "z": 21, "turn": 165},
+  {"piece": "gate", "x": 0, "y": 0, "z": 57.2, "turn": 180},
+  {"piece": "rabbit", "x": 7, "y": 0, "z": 20, "turn": 200},
+  {"piece": "duck", "x": 10.5, "y": 0, "z": 22.5, "turn": 170},
+  {"piece": "frog", "x": 4.2, "y": 0, "z": 22.6, "turn": 190},
+  {"piece": "rabbit", "x": 14, "y": 0, "z": 20.5, "turn": 150},
+  {"piece": "elephant", "x": 46, "y": 0, "z": -44, "turn": -40},
+  {"piece": "worm_head", "x": 47, "y": 0, "z": 8.3, "turn": 0},
+  {"piece": "rabbit", "x": -43.09, "y": 0.45, "z": 0.94, "turn": 20},
+  {"piece": "duck", "x": -46.11, "y": 0.45, "z": -1.1, "turn": 92},
+  {"piece": "frog", "x": -48.98, "y": 0.45, "z": 1.15, "turn": 164},
+  {"piece": "rabbit", "x": -47.73, "y": 0.45, "z": 4.57, "turn": 236},
+  {"piece": "duck", "x": -44.09, "y": 0.45, "z": 4.44, "turn": 308},
+  {"piece": "frog", "x": 9, "y": 0, "z": -42, "turn": 30},
+  {"piece": "duck", "x": -12, "y": 0, "z": -40, "turn": -30},
+  {"piece": "rabbit", "x": 36, "y": 0, "z": 30, "turn": 220},
+  {"piece": "frog", "x": -33, "y": 0, "z": 37, "turn": 150}
+]}

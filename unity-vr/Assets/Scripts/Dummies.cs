@@ -26,7 +26,7 @@ public class Dummies
         public Ape ape; internal string voice; internal TextMesh label; internal readonly Locomotion loco = new Locomotion { headLocal = new Vector3(0, 0.8f, 0) }; internal Habits habits;
         internal readonly Vector3?[] hands = new Vector3?[2]; internal readonly Quaternion[] turns = { Quaternion.identity, Quaternion.identity }; internal Quaternion head = Quaternion.identity;
         internal readonly Vector3?[] held = new Vector3?[2]; internal readonly Vector3[] slip = new Vector3[2], down = new Vector3[2];
-        internal float gone, talks, sayIn, way, flight, avoid, stuck, detour, aside, rest, eyes; internal bool going; internal Vector3 speed, stuckAt, beside, goal; internal Quaternion lookAt = Quaternion.identity;
+        internal float found, gone, talks, sayIn, way, flight, avoid, stuck, detour, aside, rest, eyes; internal bool going; internal Vector3 speed, stuckAt, beside, goal; internal Quaternion lookAt = Quaternion.identity;
         internal AudioSource mouth; internal AudioClip clip; internal Line? answer; internal Words.Kind asked; internal string question;
     }
     public readonly List<Dummy> all = new List<Dummy>();
@@ -91,9 +91,17 @@ public class Dummies
     // It rises, screams and flies at you. False when it cannot right now.
     public bool Scream(Dummy d)
     {
+        d.found = 0;
         if (d.Gone || d.screams || !mimic.Howl(d.ape, true)) return false;
         Hush(d); d.mimic = d.screams = true; d.frozen = false; d.flight = 0; d.speed = Vector3.zero; if (driven == d) driven = null;
         net.SendPuppetDid(d.index, Howls, d.Head, 0); return true;
+    }
+    // You have found it out: everybody looks at you, and after a while it comes.
+    public void Discover(Dummy d)
+    {
+        if (mimic.stare.On || mimic.Hunted) return;
+        foreach (var x in all) { Hush(x); x.found = 0; }
+        d.found = mimic.Wait(); if (driven == d) driven = null; mimic.Gaze();
     }
     void Calm(Dummy d, bool touched) { d.screams = d.mimic = false; d.sayIn = Between(4, 8); d.loco.velocity = Vector3.zero; mimic.Hushed(d.ape, touched); net.SendPuppetDid(d.index, Quiet, d.Head, 0); }
 
@@ -147,6 +155,9 @@ public class Dummies
             d.ape.gameObject.SetActive(true); d.gone = 0; Put(d, d.Head + new Vector3(0, 0.3f, 0)); Sounds.Play("join", d.Head, 0.7f, 0.6f, 6); Answer(d, Line.Gasp, 0.5f);
         }
         if (d.talks > 0) { d.talks -= dt; if (d.mouth != null) d.mouth.transform.position = G.U(d.Head); }
+        if (d.found > 0 && !mimic.stare.On) d.found = 0;
+        if (d.found > 0 && (d.found -= dt) <= 0 && !Scream(d)) mimic.stare.End();
+        if (mimic.stare.On) { mimic.stare.Turn(d.ape, d.ape.Read(d.loco.turn * d.head)); Name(d.label, d.Head + new Vector3(0, 0.3f, 0)); return; }
         if (d.screams) Fly(d, dt);
         else if (!d.frozen)
         {
@@ -160,7 +171,7 @@ public class Dummies
             d.head = Quaternion.Slerp(pose.head, Quaternion.RotateTowards(G.Turn(G.Up, d.loco.bodyYaw), d.lookAt, 75), G.Smooth(0, 1, d.eyes));
             Hands(d, pose, dt); Speech(d, dt);
         }
-        Game.PoseAvatar(d.ape, d.loco, d.head, d.hands, d.turns, dt); var s = d.ape.Read(d.loco.turn * d.head); d.ape.PoseHead(new Pose3(s.neck.p, s.head));
+        Game.PoseAvatar(d.ape, d.loco, d.head, d.hands, d.turns, dt); var s = d.ape.Read(d.loco.turn * d.head); d.ape.PoseHead(new Pose3(s.neck.p, s.head)); mimic.stare.Turn(d.ape, s);
         Name(d.label, d.Head + new Vector3(0, 0.3f, 0));
     }
 
@@ -234,8 +245,7 @@ public class Dummies
     {
         d.flight += dt; Vector3 to = me.Head + new Vector3(0, -0.1f, 0) - d.Head;
         if (d.flight > Mimic.Longest || mimic.Now == Mimic.State.Dead) { Calm(d, false); return; }
-        d.way = Way(to); Vector3 want = d.flight < Mimic.Rise ? new Vector3(0, 0.9f, 0) : to.normalized * Mathf.Min(3 + (d.flight - Mimic.Rise) * 3, 11);
-        d.speed = Vector3.Lerp(d.speed, want, 1 - Mathf.Exp(-dt * 5)); d.loco.Glide(Mathf.Min(dt, 0.05f), d.speed, true);
+        d.way = Way(to); d.speed = d.loco.velocity = Mimic.Rush(d.speed, to, d.flight, Mathf.Min(dt, 0.05f)); d.loco.Glide(Mathf.Min(dt, 0.05f), d.speed, true);
         d.held[0] = d.held[1] = null; d.head = Mimic.Wings(d.loco, d.way, d.flight, d.hands, d.turns);
         if (d.flight > Mimic.Rise && to.magnitude < Mimic.Touching) Calm(d, true);
     }
@@ -283,7 +293,7 @@ public class Dummies
         }
         if (who == null) return;
         // a mimic feels found out, unless you clearly speak to another one
-        if (text == null) { if (liar != null && worst < best + 2 && Scream(liar)) return; if (!who.frozen) Answer(who, Line.Gasp, 0.2f); return; }
+        if (text == null) { if (liar != null && worst < best + 2) { Discover(liar); return; } if (!who.frozen) Answer(who, Line.Gasp, 0.2f); return; }
         if (who.frozen) return;
         var kind = Words.Of(text); if (kind == Words.Kind.Nothing) return;
         Answer(who, kind == Words.Kind.Greeting ? Line.Hello : kind is Words.Kind.Question or Words.Kind.YesNo ? Line.Okay : Line.Ask, Between(0.1f, 0.4f)); who.asked = kind; who.question = text;
@@ -315,7 +325,7 @@ public class Dummies
             s.hidden -= dt; if (!s.where.Read(net.Clock, out var at)) continue;
             bool on = at.neck.p.y > -20 && s.hidden <= 0; if (s.ape.gameObject.activeSelf != on) s.ape.gameObject.SetActive(on);
             if (!on) continue;
-            s.ape.Show(at); Name(s.label, at.neck.p + new Vector3(0, 0.5f, 0));
+            at = mimic.stare.Show(s.ape, at); Name(s.label, at.neck.p + new Vector3(0, 0.5f, 0));
         }
     }
 

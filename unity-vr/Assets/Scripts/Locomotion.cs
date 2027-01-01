@@ -105,10 +105,11 @@ public class Locomotion
         {
             velocity.y -= Gravity * weight * dt;
             origin += velocity * dt;
+            if (sits) Sit(dt);
         }
         for (int i = 0; i < 2; i++)
         {
-            if (hands[i] == null) { anchors[i] = null; lastArm[i] = null; freeSpots[i] = null; continue; }
+            if (hands[i] == null) { anchors[i] = null; lastArm[i] = null; freeSpots[i] = null; stopped[i] = null; continue; }
             Vector3 handWorld = ToWorld(hands[i].Value), arm = turn * hands[i].Value;
             // Speed of the arm itself. Body speed is left out, so a landing is not a push.
             Vector3 armSpeed = lastArm[i] != null ? (arm - lastArm[i].Value) / dt : Vector3.zero;
@@ -210,6 +211,16 @@ public class Locomotion
 
     // The body is only a head, like a ball with arms. Gravity pulls it down until a
     // hand or the head touches something, so you rest on your hands, not your legs.
+    // Both hands are busy with something else, see Arms.cs: you do not lie down on your face, but sit, with your head this high above the ground.
+    public const float Sitting = 0.68f; [System.NonSerialized] public bool sits;
+    void Sit(float dt)
+    {
+        float low = Sitting - (Head.y - World.FloorUnder(Head));
+        if (low <= 0 || velocity.y > 0.5f) return;
+        velocity.y = Mathf.Max(velocity.y, 0); origin.y += Mathf.Min(low, Mathf.Min(0.9f, low * 4 + 0.05f) * dt);
+        float drag = Mathf.Exp(-GroundFriction * dt); velocity.x *= drag; velocity.z *= drag;
+    }
+
     void BodyCollide(float dt)
     {
         Vector3 start = Head, head = start;

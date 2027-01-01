@@ -20,7 +20,10 @@ public class Mood : MonoBehaviour
     readonly float[] near = new float[3];
 
     // How much power the lamps have now: none by day.
-    public static float LampPower(float t) => Steady(t) * Sun.Lamps(Sun.Now);
+    public static float LampPower(float t) => Steady(t) * Sun.Lamps(Sun.Now) * Level;
+    public static float Level = 0.36f, Weak;       // how strong the lamps are, and how much the hunter troubles your torch, both from Bells.cs
+    [NonSerialized] public Glow[] bells;           // the bells that wait to be struck
+    const float DarkSky = 0.40f, DarkMoon = 0.10f, DarkDay = 0.17f; // how much is left of the light: it is nearly pitch dark at night, and the day is a grey dusk
 
     static float Steady(float t)
     {
@@ -36,7 +39,7 @@ public class Mood : MonoBehaviour
     // torch: how strong the torch is, 1 is as strong as in the playground.
     public static void OnlyLamp(float power, Vector3 head, Vector3 look, float torch = 1)
     {
-        Shader.SetGlobalFloat(DreadId, 0); Shader.SetGlobalFloat(PowerId, power); Shader.SetGlobalFloat(NightId, 0); Shader.SetGlobalFloat(FlashId, 0);
+        Shader.SetGlobalFloat(DreadId, 0); Shader.SetGlobalFloat(GrayId, 0); Shader.SetGlobalFloat(PowerId, power); Shader.SetGlobalFloat(NightId, 0); Shader.SetGlobalFloat(FlashId, 0);
         Shader.SetGlobalVectorArray(PosId, Nowhere);
         Shader.SetGlobalVectorArray(ColorId, Nothing);
         Midnight();
@@ -61,9 +64,9 @@ public class Mood : MonoBehaviour
     void Hour(float s, Vector3 head)
     {
         var look = Sun.At(s); float u = Sun.Path(s), moon = Sun.MoonOn(s); bool sun = u > 0 && u < 1 && moon <= 0; var way = sun ? Sun.Way(u) : Sun.Moon;
-        Shader.SetGlobalFloat(DayId, Sun.Day(s)); Shader.SetGlobalFloat(MoonOnId, moon); Shader.SetGlobalVector(SkyLightId, look.sky);
-        Shader.SetGlobalVector(LowId, look.low); Shader.SetGlobalVector(HighId, look.high); Shader.SetGlobalVector(GlowId, look.glow); Shader.SetGlobalVector(SunDirId, Sun.Way(u));
-        Vector3 shine = sun ? Sun.Shine(u) : (Vector3)Moonshine * moon;
+        Shader.SetGlobalFloat(DayId, Sun.Day(s)); Shader.SetGlobalFloat(MoonOnId, moon); Shader.SetGlobalVector(SkyLightId, look.sky * Mathf.Lerp(DarkSky, DarkDay, Sun.Day(s)));
+        Shader.SetGlobalVector(LowId, look.low * DarkDay); Shader.SetGlobalVector(HighId, look.high * DarkDay); Shader.SetGlobalVector(GlowId, look.glow * DarkDay); Shader.SetGlobalVector(SunDirId, Sun.Way(u));
+        Vector3 shine = sun ? Sun.Shine(u) * DarkDay : (Vector3)Moonshine * (moon * DarkMoon);
         if (way.y < 0.12f) { way.y = 0.12f; way.Normalize(); } // shadows never get endlessly long
         Shader.SetGlobalVector(DirectId, shine); Shader.SetGlobalVector(LightDirId, With(way, sun ? 0.5f * shine.x : 0.62f * moon));
         if (sun)
@@ -75,7 +78,7 @@ public class Mood : MonoBehaviour
         else { Shader.SetGlobalTexture(MapAId, moonMap); Shader.SetGlobalTexture(MapBId, moonMap); Shader.SetGlobalVector(WayAId, With(Sun.Moon, moonMap.width)); Shader.SetGlobalVector(WayBId, With(Sun.Moon, moonMap.width)); Shader.SetGlobalFloat(MixId, 0); }
         // the fog gets thicker and thinner by itself, over a minute or two
         float swell = 1 + 0.22f * Mathf.Sin(s * Mathf.PI * 2 / 90) + 0.10f * Mathf.Sin(s * Mathf.PI * 2 / 40);
-        Shader.SetGlobalVector(FogId, new Vector4(look.fog.x * swell, look.fog.y, look.fog.z, 0)); Shader.SetGlobalVector(RoundId, G.U(head));
+        Shader.SetGlobalVector(FogId, new Vector4(look.fog.x * swell * 1.7f, look.fog.y, look.fog.z, 0)); Shader.SetGlobalVector(RoundId, G.U(head));
     }
 
     // Lightning far away, behind the clouds: two soft pulses every 47 seconds.
@@ -94,20 +97,23 @@ public class Mood : MonoBehaviour
     }
 
     public static float Dread;                     // 0 to 1: how red the world is, see Mimic.Hunt
-    static readonly int DreadId = Shader.PropertyToID("_Dread");
+    public static float Gray;                      // 0 to 1: how little colour is left, see Stare.cs
+    static readonly int DreadId = Shader.PropertyToID("_Dread"), GrayId = Shader.PropertyToID("_Gray");
 
     public void Step(float t, Vector3 head, Vector3 look)
     {
         float power = LampPower(t), s = Sun.Now, night = 1 - Sun.Day(s);
-        Hour(s, head); Shader.SetGlobalFloat(DreadId, Dread);
+        Hour(s, head); Shader.SetGlobalFloat(DreadId, Dread); Shader.SetGlobalFloat(GrayId, Gray);
         Shader.SetGlobalFloat(PowerId, power);
         Shader.SetGlobalFloat(NightId, 1); Shader.SetGlobalFloat(FlashId, Lightning(t)); Shader.SetGlobalFloat(TimeId, t);
         Shader.SetGlobalTexture("_MoonMap", moonMap); Shader.SetGlobalTexture("_GroundMap", groundMap); Shader.SetGlobalTexture("_Clouds", clouds);
         // the three nearest glows; they fade in with distance, so a change is never seen
         for (int k = 0; k < 3; k++) { near[k] = 45; colors[k] = Vector4.zero; places[k] = new Vector4(0, -100, 0, 1); }
-        for (int i = guestPower > 0 ? -1 : 0; i < glows.Length; i++)
+        int many = glows.Length + (bells?.Length ?? 0);
+        for (int i = guestPower > 0 ? -1 : 0; i < many; i++)
         {
-            var g = i < 0 ? guest : glows[i];
+            var g = i < 0 ? guest : i < glows.Length ? glows[i] : bells[i - glows.Length];
+            if (i >= glows.Length && g.color.r == 0) continue; // this one has been struck
             float d = Vector3.Distance(g.at, head);
             int k = 2;
             if (d >= near[2]) continue;
@@ -120,6 +126,6 @@ public class Mood : MonoBehaviour
         }
         Shader.SetGlobalVectorArray(PosId, places);
         Shader.SetGlobalVectorArray(ColorId, colors);
-        Torch(head, look, new Vector3(0.36f, 0.37f, 0.36f) * (0.1f + 0.9f * night) * (0.94f + 0.06f * Mathf.Sin(t * 2.3f) * Mathf.Sin(t * 3.7f)));
+        Torch(head, look, new Vector3(0.92f, 0.88f, 0.74f) * (0.45f + 0.55f * night) * (1 - Weak * (0.45f + 0.35f * Mathf.Sin(t * 9) * Mathf.Sin(t * 2.3f))) * (0.94f + 0.06f * Mathf.Sin(t * 2.3f) * Mathf.Sin(t * 3.7f)));
     }
 }

@@ -37,7 +37,7 @@ public class Feel
         if (loco.Sliding && speed > 0.8f && (slid += dt) > 0.05f) { slid = 0; Buzz.Both(Mathf.Min(0.3f, 0.04f * speed), 0.06f); }
 
         // the night. The crickets fall silent when the lamps go out
-        float s = Sun.Now, day = Sun.Day(s), on = Sun.Lamps(s), power = Mood.LampPower(t), dark = (1 - G.Smooth(0, 0.6f, power)) * (1 - day) * on;
+        float s = Sun.Now, day = Sun.Day(s), on = Sun.Lamps(s), power = Mood.LampPower(t), dark = (1 - G.Smooth(0, 0.2f, power)) * (1 - day) * on;
         Hours(s, day, head, t, dt);
         Sounds.Hold("wind", "wind", null, 0.20f + 0.08f * Mathf.Sin(t * 0.23f) + 0.12f * dark);
         Sounds.Hold("crickets", "crickets", null, 0.07f * (1 - dark) * (1 - day));

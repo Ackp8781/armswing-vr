@@ -42,6 +42,9 @@ public class Camcorder : MonoBehaviour
         if (now != drawn) { drawn = now; Draw(now / 2, now % 2 == 0); }
     }
 
+    // Something tears the picture from outside, but never more than twice a second.
+    public void Tear(float much) { if (gameObject.activeSelf && since > 0.5f) Disturb(much); }
+
     void Disturb(float much)
     {
         since = 0; wait = 0; hard = much; height = 0.35f - 0.55f * Mathf.Repeat(age * 0.37f, 1);

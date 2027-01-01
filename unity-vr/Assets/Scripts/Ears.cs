@@ -30,9 +30,18 @@ public class Ears
     // Finds where somebody begins and ends to speak.
     public class Line
     {
-        internal Ear ear; internal int read; internal float unseen, least = 0.004f; // least: quieter than this is never a voice
+        internal Ear ear; internal int read; internal float unseen; public float least = 0.004f; // least: quieter than this is never a voice
         readonly List<float> take = new List<float>(); float silent, loudFor, noise = 0.002f; float[] piece; int filled;
         public bool Speaking => loudFor > 0;
+        // What has been said so far, when enough of it is new. The sentence still goes on.
+        float peeked; const float More = 0.3f, Most = 3.5f;
+        public float[] SoFar(int rate)
+        {
+            if (loudFor < peeked) peeked = 0;
+            if (loudFor < Shortest || loudFor - peeked < More && !(silent > 0.1f && loudFor > peeked)) return null;
+            peeked = loudFor; int n = Mathf.Min(take.Count, (int)(Most * rate)); return take.GetRange(take.Count - n, n).ToArray();
+        }
+        public void Drop() { take.Clear(); silent = loudFor = peeked = 0; }
         public float[] Hear(float x, int rate)
         {
             int size = rate / 50; if (piece == null || piece.Length != size) { piece = new float[size]; filled = 0; }
@@ -57,6 +66,23 @@ public class Ears
         own ??= new Line { least = 0.0015f }; muddy = echo || muddy && own.Speaking; bool mixed = muddy; var s = own.Hear(x, rate); if (s == null) return; // the microphone is very quiet before the voice service has worked on it
         float top = 0.001f; foreach (float v in s) top = Mathf.Max(top, Mathf.Abs(v)); for (int i = 0; i < s.Length; i++) s[i] *= 0.6f / top;
         Add(mixed ? Muddy : Me, s, rate);
+    }
+
+    // It does not wait until you have finished: while you still speak, what you have said so far is looked at again and again.
+    // Half a sentence can mean anything, so it has to fit better than a whole one.
+    public const float Early = -1.4f;
+    // English speech fits the French sentences better than it should, so French has to fit better still.
+    static float Bar(string tongue) => tongue == "fr" ? 1.4f : 0;
+    public static bool Calls(float fits, string text, string tongue) => fits > Early + Bar(tongue) && !Words.About(text) || Words.Of(text, false) == Words.Kind.Accuse;
+    async Task Peek(float[] s, int rate)
+    {
+        float start = Time.realtimeSinceStartup, top = 0.001f; foreach (float v in s) top = Mathf.Max(top, Mathf.Abs(v)); for (int i = 0; i < s.Length; i++) s[i] *= 0.6f / top;
+        foreach (string tongue in Tongues(Me))
+        {
+            var (fits, text) = await Task.Run(() => brain.Suspect(s, rate, tongue)); if (!Calls(fits, text, tongue)) continue;
+            own?.Drop(); suspected.Remove(Me); waiting.Clear(); later = null; Note("you are a mimic"); Accused?.Invoke(muddy ? Muddy : Me); break;
+        }
+        Took = Time.realtimeSinceStartup - start;
     }
 
     public void Forget() { own = null; waiting.Clear(); later = null; suspected.Clear(); heardAt = -99; heard = ""; tongues.Clear(); foreach (var l in lines.Values) Drop(l); lines.Clear(); }
@@ -100,6 +126,7 @@ public class Ears
         // First of all: does somebody say that it is a mimic? Every sentence is looked at for that, even when the headset is slow and it was a while ago.
         while (waiting.Count > 0 && clock - waiting.Peek().at > 20) waiting.Dequeue();
         if (waiting.Count > 0) { var next = waiting.Dequeue(); work = Doubt(next); return; }
+        if (own != null && own.SoFar(AudioSettings.outputSampleRate) is float[] half) { work = Peek(half, AudioSettings.outputSampleRate); return; }
         // then what the last one was about. What somebody said long ago needs no answer any more
         if (later != null) { var l = later.Value; later = null; if (clock - l.at < 8) { work = Write(l.who, () => l.sound, l.rate, text => { Note(text); Said?.Invoke(l.who, text); }); return; } }
         // when nobody speaks for a while: what did you say in the phrases it can use?
@@ -120,8 +147,9 @@ public class Ears
             {
                 var (fits, text) = await Task.Run(() => brain.Suspect(part, s.rate, tongue)); first ??= text;
                 bool before = suspected.TryGetValue(key, out float t) && clock - t < Again;
-                if (Words.Of(text) == Words.Kind.Accuse || fits > Sure || fits > Maybe && before) { caught = true; break; }
-                if (fits > Maybe) { suspected[key] = clock; break; }
+                if (Words.Of(text) == Words.Kind.Accuse || fits > Sure + Bar(tongue) || fits > Maybe + Bar(tongue) && before) { caught = true; break; }
+                if (fits > Maybe + Bar(tongue)) { suspected[key] = clock; break; }
+                if (Words.About(text)) break; // "did you see the mimic over there": its end alone would sound like one
             }
             if (caught) break;
         }

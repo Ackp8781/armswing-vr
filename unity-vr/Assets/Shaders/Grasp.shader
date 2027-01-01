@@ -17,7 +17,7 @@ Shader "Game/Grasp"
             #include "UnityCG.cginc"
             sampler2D _MainTex; float _Kind; half4 _Color;
             float4 _Grasp; // how strong it is; black over everything; the beat of the heart; how much you are hunted
-            float4 _Hunt; // how near it is, 0 to 1; how far the streaks have run; the beat of your own heart; not used
+            float4 _Hunt; // how near it is, 0 to 1; how far the streaks have run; the beat of your own heart; 1 when it is only your own pain, and nothing races at you
             float Dice(float2 p) { float3 q = frac(p.xyx * float3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return frac((q.x + q.y) * q.z); }
             struct Vert { float4 at : POSITION; float2 uv : TEXCOORD0; UNITY_VERTEX_INPUT_INSTANCE_ID };
             struct Mid { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 p : TEXCOORD1; UNITY_VERTEX_OUTPUT_STEREO };
@@ -44,6 +44,7 @@ Shader "Game/Grasp"
                     float turn = (atan2(i.p.y, i.p.x) / 6.2831853 + 0.5) * 150, ray = floor(turn), side = abs(frac(turn) - 0.5) * 2;
                     float run = frac(Dice(float2(ray, 3)) + _Hunt.y * (0.6 + 0.5 * Dice(float2(ray, 9)))), head = lerp(1.25, 0.42, run);
                     float streak = step(0.45, Dice(float2(ray, 21))) * smoothstep(1, 0.2, side) * smoothstep(head, head + 0.22, r) * smoothstep(head + 0.70, head + 0.22, r) * smoothstep(0, 0.15, run) * smoothstep(1, 0.7, run);
+                    streak *= 1 - _Hunt.w;
                     float cover = saturate(rim * 0.72 + vein * (0.30 + 0.25 * beat) + streak * 0.30) * _Grasp.w;
                     float3 red = lerp(float3(0.16, 0.003, 0.002), float3(0.42, 0.012, 0.006), saturate(vein * 0.8 + streak)) * (0.8 + 0.2 * beat) * smoothstep(1.5, 0.75, r);
                     light = light * (1 - cover) + red * cover; dark = 1 - (1 - dark) * (1 - cover);

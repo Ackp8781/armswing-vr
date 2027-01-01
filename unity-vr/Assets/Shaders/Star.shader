@@ -24,7 +24,7 @@ Shader "Game/Star"
                 float3 dir = normalize(v.at.xyz); o.pos = FarAway(dir); o.uv = v.uv * 2 - 1;
                 o.color = v.color.rgb * (1 - _Day) * (1 - _Day) * (1 - Cloud(dir)) * (0.85 + 0.15 * sin(_SkyTime * (1 + 2 * v.color.a) + v.color.a * 90)) * (1 - 0.9 * pow(saturate(dot(dir, MOON)), 40)); return o;
             }
-            half4 frag(Mid i) : SV_Target { UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i); half d = saturate(1 - dot(i.uv, i.uv)); return half4(i.color * d * d, 1); }
+            half4 frag(Mid i) : SV_Target { UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i); half d = saturate(1 - dot(i.uv, i.uv)); return half4(Drained(i.color) * d * d, 1); }
             ENDHLSL
         }
     }

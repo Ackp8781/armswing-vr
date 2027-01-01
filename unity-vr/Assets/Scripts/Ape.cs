@@ -18,6 +18,9 @@ public class Ape : MonoBehaviour
     [System.NonSerialized] public bool remote;                      // another player: its owner already kept it out of the ground
     readonly Pose3[] shown = new Pose3[2];                          // where the hands ended up
     readonly float[] swing = new float[2], turned = new float[2];   // elbow swung clear of a surface, forearm turned with the hand
+    [System.NonSerialized] public readonly bool[] gone = new bool[2];   // this arm is not on the body, see Arms.cs
+    [System.NonSerialized] public readonly float[] holds = new float[2]; // half the thickness of what this hand carries, or 0
+    [System.NonSerialized] public readonly Vector3[] lift = new Vector3[2]; // and how far that keeps the hand off the ground
 
     // For the player: tucks the neck into the chest, so it does not block the view.
     public void TuckNeck() => tucked = true;
@@ -32,6 +35,19 @@ public class Ape : MonoBehaviour
     }
 
     public void PoseHead(Pose3 at) => G.Place(head, at.p, at.q);
+
+    // The head turns by itself, further than a neck goes; half of it is in the neck, so the skin wrings.
+    public void Wring(Quaternion way) { G.Place(head, neck.p, way); G.Place(neckBone, neck.p, Quaternion.Slerp(neck.q, way, 0.5f)); }
+
+    // Makes this one glow red through everything, 0 to 1: it is the one.
+    static readonly int MarkId = Shader.PropertyToID("_Mark"); MaterialPropertyBlock block; float mark;
+    public void Mark(float much)
+    {
+        if (much == mark) return;
+        mark = much; block ??= new MaterialPropertyBlock();
+        foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>(true)) { r.GetPropertyBlock(block); block.SetFloat(MarkId, much); r.SetPropertyBlock(block); }
+    }
+    public float Marked => mark;
 
     // What other players need to see this monkey just as it is. view: where the player looks.
     public Stance Read(Quaternion view) => new Stance { neck = neck, left = shown[0], right = shown[1], head = view * G.Turn(G.Up, Mathf.PI) };
@@ -52,7 +68,7 @@ public class Ape : MonoBehaviour
     // hand: palm centre, fingers along -Z, back of the hand along +Y. i is 0 for left, 1 for right.
     public void PoseArm(int i, Pose3 hand)
     {
-        if (!remote) hand = Settle(hand, i == 0 ? cornersL : cornersR);
+        if (!remote) hand = Settle(holds[i] > 0 ? new Pose3(hand.p + lift[i], hand.q) : hand, i == 0 ? cornersL : cornersR, holds[i]);
         shown[i] = hand;
         G.Place(hands[i], hand.p, hand.q);
         float side = i == 0 ? 1 : -1;
@@ -84,7 +100,41 @@ public class Ape : MonoBehaviour
         turned[i] += G.Wrap(roll - turned[i]) * Mathf.Clamp01(hinge.magnitude * 1.5f - 0.2f) * 0.6f;
         turned[i] = Mathf.Clamp(turned[i], -3, 3);
         Limb(twist[i], elbow, wrist, G.Turn(axis, turned[i] * 0.85f) * bend, foreLength);
+        arms[i] = new Arm { from = neck.Apply(from), elbow = neck.Apply(elbow), wrist = neck.Apply(wrist), back = neck.q * bend, low = neck.q * bend, roll = neck.q * (G.Turn(axis, turned[i] * 0.85f) * bend), hand = hand };
     }
+
+    // ---- an arm that something else moves, see Arms.cs
+    // In map coordinates: its joints, the way its elbow points, seen from the upper arm and from the forearm, and the same for the lower forearm, which turns with the hand.
+    public struct Arm
+    {
+        public Vector3 from, elbow, wrist, back, low, roll; public Pose3 hand;
+        public static Arm Mix(Arm a, Arm b, float k) => new Arm { from = Vector3.Lerp(a.from, b.from, k), elbow = Vector3.Lerp(a.elbow, b.elbow, k), wrist = Vector3.Lerp(a.wrist, b.wrist, k), back = Vector3.Slerp(a.back, b.back, k), low = Vector3.Slerp(a.low, b.low, k), roll = Vector3.Slerp(a.roll, b.roll, k), hand = new Pose3(Vector3.Lerp(a.hand.p, b.hand.p, k), Quaternion.Slerp(a.hand.q, b.hand.q, k)) };
+    }
+    public static readonly float UpperLength = Vector3.Distance(Shoulder, Elbow), ForeLength = Vector3.Distance(Elbow, HandJoint);
+    readonly Arm[] arms = new Arm[2];
+    public Arm Posed(int i) => arms[i];            // where its own controller wants it
+    public Pose3 Palm(int i) => shown[i];
+    public Pose3 Chest => neck;
+    public static Vector3 WristOf(Pose3 hand) => hand.Apply(Wrist);
+    public static Pose3 HandAt(Vector3 wrist, Quaternion q) => new Pose3(wrist - q * Wrist, q);
+    public void Lay(int i, Arm a, float thick = 1) => Lay(a, upper[i], fore[i], twist[i], hands[i], thick);
+    public static void Lay(Arm a, Transform upper, Transform fore, Transform twist, Transform hand, float thick = 1)
+    {
+        void Bone(Transform t, Vector3 from, Vector3 to, Vector3 back, float length) { G.Place(t, from, Frame(from, to, back)); t.localScale = new Vector3(thick, Vector3.Distance(from, to) / length, thick); }
+        Bone(upper, a.from, a.elbow, a.back, UpperLength); Bone(fore, a.elbow, a.wrist, a.low, ForeLength); Bone(twist, a.elbow, a.wrist, a.roll, ForeLength);
+        G.Place(hand, a.wrist + (a.hand.p - a.wrist) * thick, a.hand.q); hand.localScale = Vector3.one * thick;
+    }
+
+    // Closes a hand round something, 0 to 1.
+    readonly float[] shut = new float[2];
+    public void Close(int i, float much)
+    {
+        if (shut[i] == much) return;
+        shut[i] = much;
+        foreach (var r in GetComponentsInChildren<SkinnedMeshRenderer>(true)) Close(r, i, much);
+    }
+    public static void Close(SkinnedMeshRenderer r, int i, float much) { int k = r.sharedMesh != null ? r.sharedMesh.GetBlendShapeIndex(i == 0 ? "GripL" : "GripR") : -1; if (k >= 0) r.SetBlendShapeWeight(k, much * 100); }
+    public float Closed(int i) => shut[i];
 
     // Where the palm is, seen from the neck, when the arm points straight out to the side and the hand goes on in the same line. side: -1 is left, 1 is right, as the player sees it.
     public static Vector3 Spread(float side) => new Vector3(side * (Shoulder.x + 0.998f * (Vector3.Distance(Shoulder, Elbow) + Vector3.Distance(Elbow, HandJoint)) + Wrist.z), Shoulder.y - Wrist.y, 0);
@@ -96,9 +146,11 @@ public class Ape : MonoBehaviour
 
     // Keeps a hand out of the ground and the equipment by moving it, never by turning it:
     // the hand must always point the way the controller points.
-    static Pose3 Settle(Pose3 h, Vector3[] corners)
+    static Pose3 Settle(Pose3 h, Vector3[] corners, float carries)
     {
         const float Reach = 0.17f, Gap = 0.004f;
+        // what it carries lies between the hand and the ground
+        for (int k = 0; k < 2 && carries > 0; k++) h.p += World.Out(h.Apply(Held(carries)), carries);
         if (World.Touch(h.p, PalmHeight, out var up, out float depth)) h.p += up * depth;
         for (int pass = 0; pass < 3 && World.Touch(h.p, Reach, out _, out _); pass++)
         {
@@ -120,6 +172,9 @@ public class Ape : MonoBehaviour
         h.p.y += Gap - low;
         return h;
     }
+
+    // Where the middle of something lies that a closed hand holds, in hand space. thick: half of its thickness.
+    public static Vector3 Held(float thick) => new Vector3(0, -0.02f - thick, -0.02f);
 
     void Limb(Transform bone, Vector3 from, Vector3 to, Vector3 back, float length)
     {

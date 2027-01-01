@@ -63,8 +63,8 @@ class Soup:
                 out += [np.stack(t, 1) for t in tri]
             self.d = np.concatenate(out)
 
-def load(path):
-    m, bones, _ = glb.read(path); s = m['Skin']; names = [n for n, _ in bones]
+def load(path, which='Skin'):
+    m, bones, _ = glb.read(path); s = m[which]; names = [n for n, _ in bones]
     w = np.zeros((len(s['POSITION']), len(names))); j = s['JOINTS_0'].astype(int)
     for i in range(4): np.add.at(w, (np.arange(len(w)), j[:, i]), s['WEIGHTS_0'][:, i])
     w /= w.sum(1, keepdims=True)

@@ -121,14 +121,17 @@ def swap(w, n):
     o[:, vi.B['Stump' + n]] = arm; o[:, vi.B['Up']] += body; return o
 
 def together(raw, stubs, tile=11.):
-    """One mesh out of everything raw: places in metres, soft normals, picture places, slant of the picture, colours (alpha: how wet), weights."""
+    """One mesh out of everything raw."""
     items = insides(stubs); n = len(raw['p']); w = np.zeros((n, ALL)); w[:, :len(vi.BONES)] = raw['w']; q = np.round(raw['p'], 3); key = np.concatenate([q, np.round(raw['w'], 2)], 1); _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True)
-    items.insert(0, ('flap', raw['p'][first], inv.reshape(-1, 3), w[first], raw['deep'][first])); out = dict(p=[], n=[], uv=[], tan=[], col=[], w=[], tri=[]); at = 0; count = {}
+    items.insert(0, ('flap', raw['p'][first], inv.reshape(-1, 3), w[first], raw['deep'][first])); return dress(items, tile)
+def dress(items, tile=11.):
+    """Pieces as (kind, places, triangles, weights, how deep or its own colours) become one mesh: places in metres, soft normals, picture places, slant of the picture, colours (alpha: how wet), weights."""
+    out = dict(p=[], n=[], uv=[], tan=[], col=[], w=[], tri=[]); at = 0; count = {}
     for it in items:
         kind, p, t, w = it[:4]; t = t[(t[:, 0] != t[:, 1]) & (t[:, 1] != t[:, 2]) & (t[:, 2] != t[:, 0])]; f = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]); nn = np.zeros_like(p); ids = vi.weld(p, 3); s = np.zeros((ids.max() + 1, 3))
         if kind == 'flap': ids = np.arange(len(p)); s = np.zeros((len(p), 3))
         for k in range(3): np.add.at(s, ids[t[:, k]], f)
-        nn = s[ids]; nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-12; col = paint(kind, p, it[4] if len(it) > 4 else None)
+        nn = s[ids]; nn /= np.linalg.norm(nn, axis=1, keepdims=True) + 1e-12; col = it[4] if len(it) > 4 and np.ndim(it[4]) == 2 else paint(kind, p, it[4] if len(it) > 4 else None)
         if kind == 'eye': front = -p[:, 1]; near = np.hypot(np.abs(p[:, 0]) - (3.6 if p[:, 2].max() > 50 else 0), p[:, 2] - (88.9 if p[:, 2].max() > 50 else 0)); m = (front > (6.5 if p[:, 2].max() > 50 else 1.0)); col = np.where((m & (near < 1.0))[:, None], rgb('1b0d08'), col); col = mix(col, np.ones((len(p), 1)) * rgb('8c1512'), (small(p) - .1) * 2 + (~m) * .6)
         ax = np.argmax(np.abs(f), 1)                                                            # flat picture on the side the triangle looks to
         for k in range(3):

@@ -27,8 +27,13 @@ float4 _Fog;                                        // how thick it is, how much
 sampler2D _Clouds; float _SkyTime;
 half _Dread;                                        // 1 while a screaming mimic flies at you: the whole world turns red
 
+half _Gray;                                         // 1 while everybody stares at you: no colour is left, only dull gray
+
+// Light that is added to what is there already, like the glow of the lamps, only loses its colour.
+half3 Drained(half3 c) { return lerp(c, dot(c, half3(0.33, 0.45, 0.22)).xxx, _Gray); }
+
 // The world in blood light. Bright things stay bright, so you still see what is coming.
-half3 Dread(half3 c) { half l = dot(c, half3(0.40, 0.45, 0.15)); return lerp(c, half3(l * 2.1 + 0.010, l * l * 0.55 + l * 0.10, l * 0.07), _Dread * 0.92); }
+half3 Dread(half3 c) { half g = dot(c, half3(0.33, 0.45, 0.22)); c = lerp(c, half3(1, 1, 1) * (g * 2.3 + 0.045), _Gray); half l = dot(c, half3(0.40, 0.45, 0.15)); return lerp(c, half3(l * 2.1 + 0.010, l * l * 0.55 + l * 0.10, l * 0.07), _Dread * 0.92); }
 
 // The empty sky in one direction. Everything far away fades into it. Bluish round the moon, and something burns on the other side.
 half3 Haze(float3 dir)
@@ -36,7 +41,7 @@ half3 Haze(float3 dir)
     half up = saturate(dir.y), low = exp(-up * 5.5), m = saturate(dot(dir, MOON) * 0.5 + 0.5);
     half3 c = lerp(half3(0.0014, 0.0026, 0.0062), half3(0.0085, 0.0155, 0.0245), low) * (0.7 + 0.9 * m * m);
     half red = saturate(-dot(dir.xz, normalize(MOON.xz))); c += half3(0.034, 0.0062, 0.0022) * red * red * exp(-up * 9);
-    c = c * (1 - _Day) + lerp(_HazeHigh.rgb, _HazeLow.rgb, low);
+    c = c * (1 - _Day) * 0.20 + lerp(_HazeHigh.rgb, _HazeLow.rgb, low);
     half s = saturate(dot(dir, _SunDir.xyz)); s *= s; s *= s; c += _SunGlow.rgb * (s * 0.5 + s * s * s);
     return lerp(GammaToLinearSpace(NIGHT), c + _Flash * half3(0.020, 0.026, 0.040) * low, _Night);
 }
@@ -66,7 +71,7 @@ half2 Ground(float2 at) { half2 g = tex2D(_GroundMap, at / 128 + 0.5).rg; return
 
 // How much of the night hides a point. Mist lies near the ground.
 half FogAmount(float3 away) { return 1 - exp(-length(away) * _Fog.x); }
-half3 Mist(float3 dir) { return lerp(lerp(GammaToLinearSpace(MIST) * (0.55 + 0.45 * _LampPower) * (1 + 4.6 * _Night), Haze(dir) * 1.6, 0.35 * _Night), Haze(dir) * 1.08, _Day); }
+half3 Mist(float3 dir) { return lerp(lerp(GammaToLinearSpace(MIST) * (0.55 + 0.45 * _LampPower) * (1 - 0.35 * _Night), Haze(dir) * 1.6, 0.35 * _Night), Haze(dir) * 1.08, _Day); }
 half3 Fog(half3 c, float3 away)
 {
     float d = length(away), y = max(0, away.y + _WorldSpaceCameraPos.y);

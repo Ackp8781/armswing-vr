@@ -37,6 +37,16 @@ public static class World
         return depth > 0;
     }
 
+    // The same for a ball that may be so deep in the ground that its middle is under it, where nothing would push it out any more. Returns how it has to move.
+    public static Vector3 Out(Vector3 at, float radius)
+    {
+        const float Deep = 0.2f; Vector3 move = Vector3.zero, u = G.U(at);
+        // a surface above it, and no underside of anything between them
+        if (Physics.Raycast(u + Vector3.up * Deep, Vector3.down, out var h, Deep, 1, QueryTriggerInteraction.Ignore) && !Physics.Raycast(u, Vector3.up, h.point.y - u.y, 1, QueryTriggerInteraction.Ignore)) move.y = h.point.y - u.y + radius;
+        if (Touch(at + move, radius, out var n, out float depth)) move += n * depth;
+        return move;
+    }
+
     // Moves a ball from one point to another. Returns false when the way is clear, or else
     // where its centre stops (at) and which way the surface faces (n).
     public static bool Sweep(Vector3 from, Vector3 to, float radius, out Hit hit)
@@ -64,7 +74,7 @@ public static class World
         if (map == null) map = Object.FindAnyObjectByType<Playground>();
         if (!Physics.Raycast(G.U(at + n * 0.05f), G.U(-n), out var h, 0.25f, 1, QueryTriggerInteraction.Ignore)) return "grass";
         if (map != null && h.collider == map.solid) return h.triangleIndex >= 0 && h.triangleIndex < map.kinds.Length ? Kinds[map.kinds[h.triangleIndex]] : "soft";
-        return h.collider.name == "Fence wall" ? "wood" : h.collider is MeshCollider ? "grass" : "soft";
+        return h.collider.name is "Fence wall" or "Bell post" ? "wood" : h.collider is MeshCollider ? "grass" : "soft";
     }
     // Which of the kinds a piece of the map is, by the name of its picture.
     public static byte Kind(string look) => (byte)(look switch { "wood" or "gate" => 1, "paint" or "glow" => 2, "stone" => 3, "ground" or "hill" or "sand" or "grass" => 4, _ => 0 });

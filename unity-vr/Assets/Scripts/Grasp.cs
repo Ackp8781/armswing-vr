@@ -34,6 +34,8 @@ public class Grasp : MonoBehaviour
     // A screaming mimic flies at you. much: how far the red has come, near: how close it is, beat: your heart, each from 0 to 1. run only ever grows.
     Vector4 hunt; float hunted;
     public void Hunted(float much, float near, float run, float beat) { hunted = much; hunt = new Vector4(near, run, beat, 0); }
+    // Something hurts: the same red, but nothing races at you. Being hunted counts more.
+    public float Pain { get; private set; } float throb; public void Hurt(float much, float beat) { Pain = much; throb = beat; }
 
     public void Tell(string what, string more, float seconds) { big.text = what; small.text = more; left = seconds; }
 
@@ -54,9 +56,10 @@ public class Grasp : MonoBehaviour
         if (will >= 0 && left <= 0) { big.text = "SOMETHING HAS YOUR BODY"; small.text = "Shake your hands"; }
         seen = Mathf.MoveTowards(seen, left > 0 ? 1 : will >= 0 ? 0.6f : 0, dt * 2.5f);
         float pulse = 0.5f + 0.5f * Mathf.Sin(age * 5.4f);
-        bool on = strong > 0.005f || hunted > 0.005f || black > 0.005f || seen > 0.005f;
+        bool hurts = Pain > hunted; float red = Mathf.Max(hunted, Pain);
+        bool on = strong > 0.005f || red > 0.005f || black > 0.005f || seen > 0.005f;
         if (dark.enabled != on) dark.enabled = on;
-        Shader.SetGlobalVector(GraspId, new Vector4(strong, black, pulse, hunted)); Shader.SetGlobalVector(HuntId, hunt);
+        Shader.SetGlobalVector(GraspId, new Vector4(strong, black, pulse, red)); Shader.SetGlobalVector(HuntId, hurts ? new Vector4(0.55f * Pain, 0, throb, 1) : hunt);
         Ink(big, fight ? Bone : Blood, seen); Ink(small, Bone, seen * 0.9f);
         bool show = will >= 0;
         if (bar.parent.gameObject.activeSelf != show) bar.parent.gameObject.SetActive(show);

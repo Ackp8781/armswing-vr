@@ -8,6 +8,7 @@ public class Pack
     public class Table { public string text; public int[] size; public float[] f; public int[] i; public short[] h; public int Rows => size[0]; public int Wide => size.Length > 1 ? size[1] : 1; }
     readonly Dictionary<string, Table> all = new Dictionary<string, Table>();
     public Table this[string name] => all[name];
+    public bool Has(string name) => all.ContainsKey(name);
 
     public Pack(byte[] data)
     {

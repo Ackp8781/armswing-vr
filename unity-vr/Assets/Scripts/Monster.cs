@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // The thing on the loading screen. It breathes, its jaw dangles and its head jerks after you.
-// It is not in the playground any more.
+// In the playground it is the hunter, see Bells.cs.
 public class Monster : MonoBehaviour
 {
     public Transform hips, spine, chest, neck, head, jaw;
@@ -22,6 +22,7 @@ public class Monster : MonoBehaviour
         public Vector3 facing;                     // which way the palms face
         public float claw;                         // how far the fingers are bent, in radians
         public bool still;                         // the head is not tilted
+        public bool stands;                        // it stays where it was put, and eyes does not count
     }
     [System.NonSerialized] public Strings strings; // has to be there before the first step
 
@@ -85,7 +86,7 @@ public class Monster : MonoBehaviour
             hand[i].localRotation = G.U(G.Turn(G.Right, near * 0.85f + 0.08f + 0.10f * sway) * G.Turn(G.Back, side * near * 0.12f));
             fingers[i].localRotation = G.U(G.Turn(G.Right, -0.10f - 0.5f * twitch - near * (0.12f + 0.10f * Mathf.Sin(t * 2.1f + i))));
         }
-        transform.position += G.U(s.eyes) - (halos[0].position + halos[1].position) / 2;
+        if (!s.stands) transform.position += G.U(s.eyes) - (halos[0].position + halos[1].position) / 2;
         for (int i = 0; i < 2 && s.reach > 0; i++) Reach(i, i == 0 ? 1 : -1, body);
         block.SetFloat(Sky, s.sky * light); block.SetVector(Sink, new Vector4(s.dark, s.dark + s.gloom, 0, 0));
         light *= s.power;

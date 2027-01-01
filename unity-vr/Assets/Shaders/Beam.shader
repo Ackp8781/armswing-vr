@@ -26,7 +26,7 @@ Shader "Game/Beam"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 half edge = abs(dot(normalize(i.normal.xz), normalize(i.away.xz + 1e-4))), left = 1 - i.down;
                 half k = edge * edge * edge * left * left * 0.060 * _LampPower * saturate(length(i.away) * 0.5 - 0.4) * (1 - FogAmount(i.away));
-                return half4(Grain(LAMP * k * lerp(1, half3(1, 0.15, 0.1), _Dread), i.pos.xy), 1);
+                return half4(Grain(Drained(LAMP) * k * lerp(1, half3(1, 0.15, 0.1), _Dread), i.pos.xy), 1);
             }
             ENDHLSL
         }

@@ -57,7 +57,7 @@ public class Net : INetworkHandler
 {
     public const int MaxPlayers = 8;
     const float SendEvery = 0.05f, Fine = 500; // positions travel in steps of 2 mm
-    const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5, Taken = 6, Changed = 7, Claim = 8, Challenge = 9, Proof = 10, Obeys = 11, Order = 12, Ordering = 13, Scream = 14, Touched = 15, Puppets = 16, PuppetDid = 17;
+    const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5, Taken = 6, Changed = 7, Claim = 8, Challenge = 9, Proof = 10, Obeys = 11, Order = 12, Ordering = 13, Scream = 14, Touched = 15, Puppets = 16, PuppetDid = 17, Bell = 18, AllBells = 19, Lurk = 20, Grabbed = 21, Here = 22, Found = 23, Limb = 24;
     public const byte Bring = 1, Freeze = 2, Mimic = 3, Monster = 4, Kick = 5, Hour = 6, Yell = 7, Be = 8, All = 255; // what the owner can order, see Owner.cs
 
     public readonly Dictionary<byte, Peer> peers = new Dictionary<byte, Peer>();
@@ -68,6 +68,8 @@ public class Net : INetworkHandler
     public event Action<byte> TakenOver;        // the host says: a mimic has your body now. 2: and the monster comes out of it soon, 3: and it screams soon, 4: the owner wants to be it, and keeps the body
     public event Action<byte, byte> Screamed;   // whose mimic flies at whom; 255: it is over
     public event Action Caught;                 // it has touched you
+    public event Action<byte> MimicIs;          // this player is a mimic right now: only for the ears of your headset, you are never told
+    public event Action<byte, float> Stared;    // somebody has found a mimic out. To the mimic: who did, to the one who did: which mimic; and in how many seconds it comes
     public bool Obeyed { get; private set; }    // the host knows that you are the owner
     public event Action<byte> Claimed, Proven;  // host: this player says to be the owner; says that the proof is there
     public event Action<string> Challenged;     // the word to prove it with
@@ -80,6 +82,12 @@ public class Net : INetworkHandler
     public const int MaxPuppets = 4;
     public event Action<float, List<Puppet>> PuppetsMoved; public event Action<byte, byte, Vector3, float> PuppetActed; // number, what, where, which way
     readonly List<Puppet> got = new List<Puppet>();
+    // The bells and the hunter, see Bells.cs. The host decides; the others only say which bell they have struck.
+    public event Action<byte, byte> BellTouched; public event Action<byte, byte, float> BellsAre; public event Action<Vector3, float> Lurks; public event Action Got;
+    // An arm that is being torn off, see Arms.cs. way: what happens to it, one of Arms.Way. fresh: it happened just now; the same is sent again and again for those who come later.
+    // along: where the other hand holds it. Then the places of its torn end, elbow, wrist and fingers, how fast it flies, and where its elbow points.
+    public struct Torn { public byte side, way; public bool fresh, flip; public float along; public Vector3 a, b, c, d, speed, back; }
+    public event Action<byte, Torn> TornIs;
     public event Action Lost;                   // the connection to the host broke
 
     NetworkDriver driver;
@@ -193,6 +201,25 @@ public class Net : INetworkHandler
     // It has touched this player, or 255: it gave up.
     public void SendCaught(byte prey) { if (Hosting) PassCaught(0, prey); else if (Ready) Send(toHost, Touched, prey); }
 
+    // A mimic has your body. The other headsets have to know, or they could not listen for what their players say about it.
+    public void SendHere() { if (Hosting) PassHere(0); else if (Ready) Send(toHost, Here, MyNumber); }
+    void PassHere(byte who) { foreach (var l in links) if (l.number != 0 && l.number != who) Send(l.link, Here, who); if (who != 0) MimicIs?.Invoke(who); }
+    void Send(NetworkConnection to, byte kind, byte number) { if (driver.BeginSend(sure, to, out var w) != 0) return; w.WriteByte(kind); w.WriteByte(number); driver.EndSend(w); }
+
+    // One of you two is a mimic, and the other one has found it out.
+    public void SendStare(byte other, float seconds) { if (Hosting) PassStare(0, other, seconds); else if (Ready) SendStare(toHost, MyNumber, other, seconds); }
+    void PassStare(byte from, byte to, float seconds)
+    {
+        if (to == 0) { Stared?.Invoke(from, seconds); return; }
+        int i = links.FindIndex(l => l.number == to); if (i >= 0) SendStare(links[i].link, from, to, seconds);
+    }
+    void SendStare(NetworkConnection link, byte from, byte to, float seconds)
+    {
+        if (driver.BeginSend(sure, link, out var w) != 0) return;
+        w.WriteByte(Found); w.WriteByte(from); w.WriteByte(to); w.WriteFloat(seconds); driver.EndSend(w);
+    }
+    static bool ReadStare(ref DataStreamReader r, out byte to, out float seconds) { to = r.ReadByte(); seconds = r.ReadFloat(); return !r.HasFailedReads && seconds >= 0 && seconds <= Stare.Longest; }
+
     void PassScream(byte who, byte prey)
     {
         yelling.Add(who);
@@ -229,6 +256,38 @@ public class Net : INetworkHandler
     {
         var p = Place(ref r); at = p.p; Vector3 way = p.q * G.Back; yaw = Mathf.Atan2(way.x, way.z);
         return !r.HasFailedReads;
+    }
+
+    // ---- arms that come off
+    public void SendTorn(Torn t) { if (Hosting) PassTorn(0, t); else if (Ready) SendTorn(toHost, MyNumber, t); }
+    void PassTorn(byte who, Torn t) { foreach (var l in links) if (l.number != 0 && l.number != who) SendTorn(l.link, who, t); if (who != 0) TornIs?.Invoke(who, t); }
+    void SendTorn(NetworkConnection to, byte number, Torn t)
+    {
+        if (driver.BeginSend(sure, to, out var w) != 0) return;
+        w.WriteByte(Limb); w.WriteByte(number); w.WriteByte((byte)(t.side & 1 | (t.fresh ? 2 : 0) | (t.flip ? 4 : 0) | t.way << 3)); w.WriteShort(Step(t.along));
+        Spot(ref w, t.a); Spot(ref w, t.b); Spot(ref w, t.c); Spot(ref w, t.d); Spot(ref w, t.speed); Spot(ref w, t.back); driver.EndSend(w);
+    }
+    static bool ReadTorn(ref DataStreamReader r, out Torn t)
+    {
+        byte f = r.ReadByte(); t = new Torn { side = (byte)(f & 1), fresh = (f & 2) != 0, flip = (f & 4) != 0, way = (byte)(f >> 3), along = r.ReadShort() / Fine };
+        t.a = Spot(ref r); t.b = Spot(ref r); t.c = Spot(ref r); t.d = Spot(ref r); t.speed = Spot(ref r); t.back = Spot(ref r);
+        return !r.HasFailedReads && t.way <= (byte)Arms.Way.Grows && t.along >= 0 && t.along <= Ape.UpperLength + Ape.ForeLength;
+    }
+    static void Spot(ref DataStreamWriter w, Vector3 v) { w.WriteShort(Step(v.x)); w.WriteShort(Step(v.y)); w.WriteShort(Step(v.z)); }
+    static Vector3 Spot(ref DataStreamReader r) => new Vector3(r.ReadShort(), r.ReadShort(), r.ReadShort()) / Fine;
+
+    // ---- the bells
+    public void SendBell(byte index) { if (Ready && !host) Send(toHost, Bell, MyNumber, index); }
+    public void SendGot(byte number) { int i = links.FindIndex(l => l.number == number); if (Hosting && number != 0 && i >= 0) Send(links[i].link, Grabbed, number, 0); }
+    public void SendBells(byte seed, byte rung, float rest)
+    {
+        if (!Hosting) return;
+        foreach (var l in links) if (l.number != 0 && driver.BeginSend(sure, l.link, out var w) == 0) { w.WriteByte(AllBells); w.WriteByte(0); w.WriteByte(seed); w.WriteByte(rung); w.WriteFloat(rest); driver.EndSend(w); }
+    }
+    public void SendLurk(Vector3 at, float yaw)
+    {
+        if (!Hosting) return;
+        foreach (var l in links) if (l.number != 0 && driver.BeginSend(fast, l.link, out var w) == 0) { w.WriteByte(Lurk); w.WriteByte(0); Place(ref w, new Pose3(at, G.Turn(G.Up, yaw))); driver.EndSend(w); }
     }
 
     // ---- the owner
@@ -370,6 +429,15 @@ public class Net : INetworkHandler
                 if (!r.HasFailedReads && prey != number && (prey == 0 || peers.ContainsKey(prey))) { marked.Remove(number); PassScream(number, prey); }
             }
             else if (kind == Touched && number != 0) { byte prey = r.ReadByte(); if (!r.HasFailedReads && prey != number) PassCaught(number, prey); }
+            else if (kind == Here && number != 0 && marked.Contains(number)) PassHere(number);
+            else if (kind == Found && number != 0)
+            {
+                r.ReadByte(); if (!ReadStare(ref r, out byte to, out float seconds) || to == number || to != 0 && !peers.ContainsKey(to)) return;
+                // the host is never in the list of those it has taken: its own mimic knows by itself whether it is one
+                if (marked.Contains(number) || to == 0 || marked.Contains(to)) PassStare(number, to, seconds);
+            }
+            else if (kind == Bell && number != 0) { r.ReadByte(); byte index = r.ReadByte(); if (!r.HasFailedReads && index < Bells.Count) BellTouched?.Invoke(number, index); }
+            else if (kind == Limb && number != 0) { r.ReadByte(); if (ReadTorn(ref r, out var torn)) PassTorn(number, torn); }
             else if (kind == Claim && number != 0)
             {
                 asked.TryGetValue(number, out int times); asked[number] = times + 1;
@@ -400,6 +468,12 @@ public class Net : INetworkHandler
         if (kind == Challenge && who == MyNumber) { string word = Text(ref r); if (!r.HasFailedReads) Challenged?.Invoke(word); }
         else if (kind == Scream && who != MyNumber) { byte prey = r.ReadByte(); if (!r.HasFailedReads) Screamed?.Invoke(who, prey); }
         else if (kind == Touched && who == MyNumber) Caught?.Invoke();
+        else if (kind == Here && who != MyNumber) MimicIs?.Invoke(who);
+        else if (kind == Found && who != MyNumber) { if (ReadStare(ref r, out byte to, out float seconds) && to == MyNumber) Stared?.Invoke(who, seconds); }
+        else if (kind == Grabbed && who == MyNumber) Got?.Invoke();
+        else if (kind == AllBells) { byte seed = r.ReadByte(), rung = r.ReadByte(); float rest = r.ReadFloat(); if (!r.HasFailedReads && rest >= 0 && rest <= Bells.Calm) BellsAre?.Invoke(seed, rung, rest); }
+        else if (kind == Lurk) { if (ReadTurned(ref r, out var at, out float yaw)) Lurks?.Invoke(at, yaw); }
+        else if (kind == Limb && who != MyNumber) { if (ReadTorn(ref r, out var torn)) TornIs?.Invoke(who, torn); }
         else if (kind == Obeys && who == MyNumber) Obeyed = true;
         else if (kind == Ordering && who == MyNumber) { if (ReadOrder(ref r, out byte what, out var v)) Ordered?.Invoke(what, v); }
         else if (kind == Puppets && who != MyNumber) { if (ReadPuppets(ref r, out float sent)) PuppetsMoved?.Invoke(sent, got); }

@@ -125,6 +125,7 @@ public static class SceneMaker
         var dark = Object.Instantiate(own, own.transform.parent); dark.name = "Shadow"; dark.sharedMesh = parts["Skin"]; dark.sharedMaterial = shade;
         var other = game.otherApe.GetComponentInChildren<SkinnedMeshRenderer>(); other.sharedMaterials = new[] { fur, shade };
         game.burst = Burst(game, fur, face, shade);
+        game.arms = Arms(game, fur, shade);
         game.otherApe.gameObject.SetActive(false); // only copies of it are ever seen
         game.lamps = Spots(Lamps).Select(G.U).Append(FlickerLamp).ToArray();
 
@@ -138,6 +139,7 @@ public static class SceneMaker
         game.cam = cam;
         game.updateLabel = Label("Update notice", cam.transform, new Vector3(0, -0.35f, 0.8f), 36, new Color(1, 0.85f, 0.2f));
         game.camcorder = OldCamera(cam.transform);
+        game.bells = Bells(game);
         game.grasp = Hold(cam.transform);
         game.menu = new GameObject("Menu").AddComponent<Menu>();
         game.menu.quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
@@ -286,7 +288,7 @@ public static class SceneMaker
         for (int i = 0; i < kinds.Length; i++)
         {
             Vector3 a = v[t[i * 3]], b = v[t[i * 3 + 1]], c = v[t[i * 3 + 2]], mid = (a + b + c) / 3, n = Vector3.Cross(b - a, c - a).normalized;
-            float best = 0.5f; kinds[i] = World.Kind("paint");
+            float best = 0.5f; kinds[i] = World.Kind("paint"); if (n == Vector3.zero) continue; // too small to have a side
             foreach (float way in new[] { 1f, -1f })
                 foreach (var s in seen)
                     if (s.Raycast(new Ray(mid + n * (0.2f * way), -n * way), out var h, 0.4f) && Mathf.Abs(h.distance - 0.2f) < best) { best = Mathf.Abs(h.distance - 0.2f); kinds[i] = World.Kind(s.name.Split('_')[1]); }
@@ -427,13 +429,51 @@ public static class SceneMaker
         return t;
     }
 
+    // ---- the heads of the toys, which can turn (Faces.cs). toys.json: their places, taken from model-src/playground/layout.json
+    [System.Serializable] class Plan { public Piece[] layout; }
+    [System.Serializable] class Piece { public string piece; public float x, y, z, turn; }
+    // piece: where its neck begins and ends, how wide it is there, how far it can turn to either side and how far it can nod, in degrees
+    static readonly Dictionary<string, (float low, float high, float wide, float most, float nod)> Necks = new()
+    {
+        { "rabbit", (1.02f, 1.42f, 1.3f, 180, 25) }, { "duck", (0.98f, 1.38f, 1.3f, 180, 25) }, { "frog", (0.52f, 0.84f, 1.3f, 180, 20) }, { "teddy", (1.95f, 2.36f, 2.4f, 180, 20) },
+        { "doll", (-0.60f, -0.25f, 2.6f, 180, 10) }, { "elephant", (1.70f, 2.50f, 5.0f, 60, 12) }, { "gate", (-0.60f, -0.25f, 5.4f, 50, 6) }, { "worm_head", (-0.60f, -0.25f, 2.8f, 60, 5) }
+    };
+    static List<Faces.Toy> Toys() => JsonUtility.FromJson<Plan>(System.IO.File.ReadAllText("Assets/Models/toys.json")).layout.Where(o => Necks.ContainsKey(o.piece)).Select(o =>
+    {
+        var n = Necks[o.piece]; return new Faces.Toy { name = o.piece, foot = new Vector3(o.x, o.y, o.z), way = o.turn * Mathf.Deg2Rad, low = o.y + n.low, high = o.y + n.high, wide = n.wide, most = n.most * Mathf.Deg2Rad, nod = n.nod * Mathf.Deg2Rad };
+    }).ToList();
+
+    // Takes the head of this toy out of a piece of the map. What lies below the neck stays where it is, so there is no gap when it turns.
+    static Mesh Cut(ref Mesh map, Faces.Toy toy, string name)
+    {
+        var v = map.vertices; var t = map.triangles; var head = new List<int>(); var rest = new List<int>();
+        for (int i = 0; i < t.Length; i += 3)
+        {
+            Vector3 mid = (v[t[i]] + v[t[i + 1]] + v[t[i + 2]]) / 3; float top = Mathf.Max(v[t[i]].y, v[t[i + 1]].y, v[t[i + 2]].y); mid.y = 0;
+            var side = Quaternion.Inverse(G.Turn(G.Up, toy.way)) * (G.U(mid) - new Vector3(toy.foot.x, 0, toy.foot.z)); // z: the way its face looks
+            bool its = top > toy.low + 0.001f && side.magnitude < toy.wide && (toy.name != "worm_head" || side.z > -0.86f) && (toy.name != "gate" || Mathf.Abs(side.z) < 1.2f); // next to them are the other rings of the worm, and the fence
+            (its ? head : rest).AddRange(new[] { t[i], t[i + 1], t[i + 2] });
+        }
+        if (head.Count == 0) return null;
+        var made = Only(map, head); made.name = $"{name}_{toy.name}_{Mathf.RoundToInt(toy.foot.x)}_{Mathf.RoundToInt(toy.foot.z)}"; map = Only(map, rest); map.name = name; return made;
+    }
+    static Mesh Only(Mesh from, List<int> tris)
+    {
+        var old = tris.Distinct().OrderBy(i => i).ToArray(); var now = new Dictionary<int, int>(); for (int i = 0; i < old.Length; i++) now[old[i]] = i;
+        var v = from.vertices; var uv = from.uv; var c = from.colors32; var light = new List<Vector4>(); from.GetUVs(1, light);
+        var m = new Mesh { name = from.name, indexFormat = from.indexFormat }; if (old.Length == 0) return m;
+        m.vertices = old.Select(i => v[i]).ToArray(); m.uv = old.Select(i => uv[i]).ToArray(); m.colors32 = old.Select(i => c[i]).ToArray(); m.SetUVs(1, old.Select(i => light[i]).ToList());
+        m.triangles = tris.Select(i => now[i]).ToArray(); m.RecalculateBounds(); return m;
+    }
+
     static Playground Playground()
     {
         var root = new GameObject("Playground");
         var p = root.AddComponent<Playground>();
         var model = new Glb("Assets/Models/playground.glb.bytes");
         var looks = new Dictionary<string, Material>();
-        var moving = new Dictionary<string, Transform>(); var seen = new List<MeshCollider>();
+        p.faces = root.AddComponent<Faces>(); var toys = Toys(); var cut = toys.Select(_ => new List<MeshFilter>()).ToArray();
+        var moving = new Dictionary<string, Transform>(); var seen = new List<MeshCollider>(); var empty = new List<GameObject>();
         foreach (var n in model.Nodes)
         {
             if (n.mesh < 0) continue;
@@ -441,7 +481,9 @@ public static class SceneMaker
             var made = model.Build(n); // still flat
             if (words[0] == "Collide") Bumps.Without(made, model.Nodes.Where(h => h.mesh >= 0 && h.name.StartsWith("Map_hill")).Select(h => model.Build(h)));
             if (kind == "ground") Bumps.Ground(made); else if (kind is "grass" or "hill") Bumps.Lift(made);
-            var mesh = Save(made, n.name);
+            bool toy = words[0] == "Map" && (words.Length > 2 && words[2] == "face" || kind is "paint" or "fur"); var whole = toy ? Object.Instantiate(made) : null; var heads = new List<(int toy, Mesh head)>();
+            if (toy) for (int i = 0; i < toys.Count; i++) { var head = Cut(ref made, toys[i], n.name); if (head != null) heads.Add((i, head)); }
+            var mesh = made.vertexCount > 0 ? Save(made, n.name) : null;
             if (words[0] == "Collide")
             {
                 var solid = new GameObject("Solid shapes") { isStatic = true };
@@ -449,7 +491,7 @@ public static class SceneMaker
                 p.solid = solid.AddComponent<MeshCollider>(); p.solid.sharedMesh = mesh;
                 continue;
             }
-            Unmix(mesh, words[1] == "glow");
+            if (mesh != null) Unmix(mesh, words[1] == "glow");
             string look = words.Length > 2 && words[2] == "face" ? "face_" + words[1] : words[1];
             if (!looks.TryGetValue(look, out var mat))
             {
@@ -458,7 +500,8 @@ public static class SceneMaker
                 mat.SetFloat("_Ground", look == "grass" ? 2 : look is "ground" or "sand" or "hill" ? 1 : 0);
                 looks[look] = mat;
             }
-            if (words[0] == "Map") { var g = Show(n.name, mesh, mat, root.transform, model.Place(n)); g.isStatic = true; if (kind != "grass") { var c = g.AddComponent<MeshCollider>(); c.sharedMesh = mesh; if (kind is not ("ground" or "hill")) seen.Add(c); } continue; }
+            foreach (var (i, head) in heads) { var h = Save(head, head.name); Unmix(h, false); cut[i].Add(Show(head.name, h, mat, root.transform, model.Place(n)).GetComponent<MeshFilter>()); }
+            if (words[0] == "Map") { var g = mesh != null ? Show(n.name, mesh, mat, root.transform, model.Place(n)) : new GameObject(n.name); g.transform.SetParent(root.transform, false); g.isStatic = mesh != null; if (mesh == null) empty.Add(g); if (kind != "grass") { var c = g.AddComponent<MeshCollider>(); c.sharedMesh = toy ? whole : mesh; if (kind is not ("ground" or "hill")) seen.Add(c); } continue; }
             // all meshes of one moving piece share a pivot
             if (!moving.TryGetValue(words[0], out var pivot))
             {
@@ -471,6 +514,9 @@ public static class SceneMaker
         }
         p.kinds = Kinds(p.solid.sharedMesh, seen);
         foreach (var c in seen) Object.DestroyImmediate(c); // they were only there to be looked at
+        foreach (var g in empty) Object.DestroyImmediate(g); // all of it belongs to a toy that can turn
+        for (int i = 0; i < toys.Count; i++) { toys[i].parts = cut[i].ToArray(); if (cut[i].Count < 2) Debug.LogError("the head of " + toys[i].name + " is not complete"); }
+        p.faces.toys = toys.ToArray();
         p.swings = moving.Where(m => m.Key.StartsWith("Swing")).OrderBy(m => m.Key).Select(m => m.Value).ToArray();
         p.spinner = moving["Spinner"];
         p.balloons = moving["Balloons"];
@@ -671,7 +717,99 @@ public static class SceneMaker
         return it;
     }
 
+    // Arms that can be torn off, and the blood that comes with it. All shapes are made by model-src/arms/arms.py.
+    static Arms Arms(Game game, Material fur, Material shade)
+    {
+        var p = new Pack(System.IO.File.ReadAllBytes("Assets/Models/arms.bytes")); var root = new GameObject("Torn arms"); var it = root.AddComponent<Arms>(); string[] bones = p["bones"].text.Split('\n');
+        Vector3 Map(Pack.Table t, int i, int first = 0) => new Vector3(t.f[i * t.Wide + first], t.f[i * t.Wide + first + 1], t.f[i * t.Wide + first + 2]); Vector3 At(Pack.Table t, int i, int first = 0) => G.U(Map(t, i, first));
+        Mesh Build(string name, string kind, Matrix4x4[] rest)
+        {
+            Pack.Table at = p[name + "_at"], normal = p[name + "_normal"], uv = p[name + "_uv"], tri = p[name + "_tri"]; var all = Enumerable.Range(0, at.Rows); bool skin = kind == "arm_";
+            var mesh = new Mesh { vertices = all.Select(i => At(at, i)).ToArray(), normals = all.Select(i => At(normal, i)).ToArray() };
+            mesh.uv = all.Select(i => new Vector2(uv.f[i * 2], skin ? 1 - uv.f[i * 2 + 1] : uv.f[i * 2 + 1])).ToArray();
+            if (skin) { Pack.Table lay = p[name + "_lay"], red = p[name + "_red"]; mesh.SetUVs(1, all.Select(i => new Vector4(lay.f[i * 4], lay.f[i * 4 + 1], lay.f[i * 4 + 2], lay.f[i * 4 + 3])).ToList()); mesh.SetUVs(2, all.Select(i => new Vector2(red.f[i * 2], red.f[i * 2 + 1])).ToList()); }
+            else
+            {
+                Pack.Table t = p[name + "_tangent"], c = p[name + "_color"];
+                mesh.tangents = all.Select(i => new Vector4(t.f[i * 4], t.f[i * 4 + 1], -t.f[i * 4 + 2], -t.f[i * 4 + 3])).ToArray(); mesh.colors32 = all.Select(i => (Color32)new Color(c.f[i * 4], c.f[i * 4 + 1], c.f[i * 4 + 2], c.f[i * 4 + 3])).ToArray();
+            }
+            mesh.triangles = Enumerable.Range(0, tri.Rows).SelectMany(i => new[] { tri.i[i * 3], tri.i[i * 3 + 2], tri.i[i * 3 + 1] }).ToArray();
+            if (rest != null)
+            {
+                Pack.Table bone = p[name + "_bone"], weight = p[name + "_weight"]; mesh.bindposes = rest;
+                mesh.boneWeights = all.Select(i => new BoneWeight { boneIndex0 = bone.i[i * 4], boneIndex1 = bone.i[i * 4 + 1], boneIndex2 = bone.i[i * 4 + 2], boneIndex3 = bone.i[i * 4 + 3], weight0 = weight.f[i * 4], weight1 = weight.f[i * 4 + 1], weight2 = weight.f[i * 4 + 2], weight3 = weight.f[i * 4 + 3] }).ToArray();
+            }
+            // how a hand looks when it is closed round something
+            if (skin) foreach (string side in new[] { "L", "R" }) if (p.Has(name + "_grip_" + side)) { var g = p[name + "_grip_" + side]; mesh.AddBlendShapeFrame("Grip" + side, 100, all.Select(i => At(g, i)).ToArray(), all.Select(i => At(g, i, 3)).ToArray(), null); }
+            mesh.RecalculateBounds(); return Save(mesh, kind + name);
+        }
+        var body = bones.Select(b => Rest(b).inverse).ToArray(); it.whole = Build("skin", "arm_", body); it.wholeOwn = Build("skinown", "arm_", body);
+        it.sides = new[] { "L", "R" }.Select(s =>
+        {
+            Pack.Table shreds = p["shreds_" + s], middle = p["stump_" + s + "_middle"]; Matrix4x4[] Raw(int first) => new[] { Matrix4x4.identity, Rest("Upper" + s).inverse }.Concat(Enumerable.Range(first, 4).Select(i => Matrix4x4.Translate(-At(shreds, i * 2)))).ToArray();
+            return new Arms.Side { body = Build("body_" + s, "arm_", body), own = Build("own_" + s, "arm_", body), arm = Build("arm_" + s, "arm_", body), stump = Build("stump_" + s, "raw_", Raw(0)), end = Build("end_" + s, "raw_", Raw(4)), middle = Map(middle, 0), way = Map(middle, 1).normalized, shreds = Enumerable.Range(0, shreds.Rows).Select(i => Map(shreds, i)).ToArray() };
+        }).ToArray();
+        // everybody wears the skin with fingers that can close
+        foreach (var s in game.playerApe.GetComponentsInChildren<SkinnedMeshRenderer>(true).Concat(game.otherApe.GetComponentsInChildren<SkinnedMeshRenderer>(true))) s.sharedMesh = s.name == "Skin" && s.transform.parent == game.playerApe.transform ? it.wholeOwn : it.whole;
+
+        it.fur = fur; it.shade = shade; it.flesh = Paint("Game/Gore", "gore", "meat"); it.bloody = Save(new Material(fur), "monkey_bloody"); it.bloody.SetTexture("_Veins", Picture("veins")); it.bloody.SetFloat("_Bloody", 1); it.bloody.EnableKeyword("BLOODY");
+        var blood = it.blood = root.AddComponent<Blood>(); var splat = Paint("Game/Splat", "blood_splat", null); splat.SetTexture("_Veins", Picture("veins"));
+        blood.air = Show("Blood in the air", null, Paint("Game/Drops", "blood_drops", null), root.transform, Vector3.zero).GetComponent<MeshFilter>(); blood.ground = Show("Blood on the ground", null, splat, root.transform, Vector3.zero).GetComponent<MeshFilter>();
+        var bits = Enumerable.Range(0, 6).Select(i => Build("bit_" + i, "raw_", null)).ToArray(); blood.bits = Enumerable.Range(0, 10).Select(i => Show("Flesh " + i, bits[i % 6], it.flesh, root.transform, Vector3.zero).transform).ToArray(); foreach (var b in blood.bits) b.gameObject.SetActive(false);
+        blood.lamps = Spots(Lamps).Select(G.U).Append(FlickerLamp).ToArray();
+        return it;
+    }
+
     // One square for each drop and each puff of mist. Where it is comes from the shader.
+    // Four bells on wooden posts, and the places where they can hang: flat open ground, far from each other.
+    static Bells Bells(Game game)
+    {
+        Physics.SyncTransforms();
+        var it = new GameObject("Bells").AddComponent<Bells>(); var r = new System.Random(21); var spots = new List<Vector3>(); var ways = new List<float>();
+        for (int i = 0; i < 20000 && spots.Count < 14; i++)
+        {
+            var at = new Vector3((float)r.NextDouble() * 104 - 52, 0, (float)r.NextDouble() * 104 - 52); float High(float x, float z) => World.FloorUnder(new Vector3(at.x + x, 2.5f, at.z + z));
+            at.y = High(0, 0);
+            if (at.magnitude < 13 || at.y > 0.5f || spots.Any(s => (s - at).magnitude < 17) || game.lamps.Any(l => new Vector2(l.x - at.x, l.z - at.z).magnitude < 5) || !World.Clear(at + new Vector3(0, 1.35f, 0), 1.1f)) continue;
+            if (new[] { High(0.5f, 0), High(-0.5f, 0), High(0, 0.5f), High(0, -0.5f) }.Any(h => Mathf.Abs(h - at.y) > 0.12f)) continue;
+            spots.Add(at); ways.Add((float)r.NextDouble() * 6.28f);
+        }
+        if (spots.Count < 8) Debug.LogError("too few places for bells: " + spots.Count); else Debug.Log("[game] places for bells: " + spots.Count);
+        var wood = Paint("Game/Monkey", "bell_post", "wood"); wood.color = new Color(0.75f, 0.62f, 0.50f); var brass = Paint("Game/Monkey", "bell_metal", null); brass.color = new Color(0.62f, 0.40f, 0.16f);
+        var cube = Resources.GetBuiltinResource<Mesh>("Cube.fbx"); var shape = Save(BellMesh(), "bell");
+        var posts = new List<Transform>(); var hung = new List<Transform>(); var metal = new List<Renderer>();
+        for (int i = 0; i < global::Bells.Count; i++)
+        {
+            var post = new GameObject("Post").transform; post.SetParent(it.transform, false);
+            void Beam(Vector3 at, Vector3 size, float turn, bool solid) { var g = Show("Bell post", cube, wood, post, at); g.transform.localScale = size; g.transform.localRotation = Quaternion.Euler(0, 0, turn); if (solid) g.AddComponent<BoxCollider>(); }
+            Beam(new Vector3(0, 0.92f, 0), new Vector3(0.14f, 2.24f, 0.14f), 0, true); Beam(new Vector3(0.24f, 1.95f, 0), new Vector3(0.72f, 0.11f, 0.11f), 0, true); Beam(new Vector3(0.17f, 1.76f, 0), new Vector3(0.44f, 0.07f, 0.07f), 45, false);
+            var pivot = new GameObject("Bell").transform; pivot.SetParent(post, false); pivot.localPosition = new Vector3(0.48f, 1.91f, 0);
+            metal.Add(Show("Metal", shape, brass, pivot, Vector3.zero).GetComponent<Renderer>()); posts.Add(post); hung.Add(pivot);
+            G.Place(post, spots[i], G.Turn(G.Up, ways[i])); // out of the way until the round begins
+        }
+        it.posts = posts.ToArray(); it.hung = hung.ToArray(); it.metal = metal.ToArray(); it.spots = spots.ToArray(); it.ways = ways.ToArray();
+        it.beast = Monster(); it.beast.name = "Hunter"; it.beast.gameObject.SetActive(false); it.lamps = game.lamps; it.mood = game.mood; it.camera_ = game.camcorder;
+        return it;
+    }
+
+    // Flat sides, hanging from its top at the origin: a loop, the bell, and the clapper.
+    static Mesh BellMesh()
+    {
+        var at = new List<Vector3>(); const int Sides = 9;
+        void Turned(params Vector2[] line)
+        {
+            for (int k = 0; k + 1 < line.Length; k++) for (int i = 0; i < Sides; i++)
+            {
+                Vector3 P(int ring, int side) { float a = side * Mathf.PI * 2 / Sides; return new Vector3(Mathf.Cos(a) * line[ring].x, line[ring].y, Mathf.Sin(a) * line[ring].x); }
+                Vector3 a_ = P(k, i), b = P(k, i + 1), c = P(k + 1, i + 1), d = P(k + 1, i); at.AddRange(new[] { a_, b, c, a_, c, d });
+            }
+        }
+        Turned(new Vector2(0, 0.05f), new Vector2(0.018f, 0.05f), new Vector2(0.018f, -0.10f), new Vector2(0.075f, -0.115f), new Vector2(0.105f, -0.17f), new Vector2(0.12f, -0.27f), new Vector2(0.15f, -0.35f), new Vector2(0.195f, -0.40f), new Vector2(0.17f, -0.40f), new Vector2(0.10f, -0.25f), new Vector2(0, -0.16f));
+        Turned(new Vector2(0, -0.16f), new Vector2(0.012f, -0.17f), new Vector2(0.012f, -0.37f), new Vector2(0.04f, -0.40f), new Vector2(0.04f, -0.43f), new Vector2(0, -0.46f));
+        var mesh = new Mesh { name = "bell" }; mesh.SetVertices(at); mesh.SetUVs(0, at.Select(p => new Vector2(p.x, p.y)).ToList()); mesh.SetTriangles(Enumerable.Range(0, at.Count).ToArray(), 0); mesh.RecalculateNormals(); mesh.RecalculateBounds();
+        return mesh;
+    }
+
     static Mesh DropMesh(Pack p)
     {
         var at = new List<Vector3>(); var speed = new List<Vector3>(); var corner = new List<Vector2>(); var when = new List<Vector4>(); var tris = new List<int>();

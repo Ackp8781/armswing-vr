@@ -39,6 +39,7 @@ Shader "Game/Sky"
                 // thin edges catch the moon, the thick middle stays dark
                 half3 cloud = haze * 1.15 + half3(0.0035, 0.0050, 0.0080) + half3(0.62, 0.78, 1.0) * ring * (1.35 - thick) + half3(0.0130, 0.0185, 0.0280) * (1 - thick) * (1 - _Day) + (sun + _SunGlow.rgb * disc * 2.5) * (1.2 - thick) - haze * _Day * (0.42 * thick) + _Flash * half3(0.10, 0.12, 0.17) * (0.3 + thick) * saturate(dir.x * 0.6 - dir.z * 0.6 + 0.4);
                 c = lerp(c, cloud, thick * (0.94 - 0.40 * pow(m, 260)));
+                c = haze + (c - haze) * 0.16; // the clouds let hardly anything through
                 half solid = tex2Dlod(_Skyline, float4(atan2(dir.x, dir.z) / 6.2831853 + 0.5, asin(dir.y) / 0.3927, 0, 0)).r * step(abs(dir.y - 0.19), 0.191);
                 c = lerp(c, haze * lerp(lerp(0.36, 1, saturate(_Fog.x * 14)), 1, saturate(-dir.y * 14)), max(solid, step(dir.y, 0)));
                 return half4(Grain(Dread(c), i.pos.xy), 1);

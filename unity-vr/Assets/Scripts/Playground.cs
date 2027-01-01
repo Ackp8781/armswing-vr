@@ -5,6 +5,7 @@ public class Playground : MonoBehaviour
 {
     public Transform[] swings, eyes;
     public Transform spinner, balloons;
+    public Faces faces;
     public GameObject[] flicker;
     public MeshCollider solid; public byte[] kinds; // what each triangle of the solid shapes is made of, see World.Surface
     const float Far = 15;                          // nothing here is heard from further away
