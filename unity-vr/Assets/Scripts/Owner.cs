@@ -4,7 +4,7 @@ using System.Linq;
 using UnityEngine;
 
 // The owner's own menu. It hangs above the left hand, Y opens it, and it is pressed with the tip of the right hand.
-// Only the player who holds the username Online.OwnerUser gets it. What it does to others goes through the host of the server,
+// The player who holds the username Online.OwnerUser gets all of it, and those with another rank the part that Ranks.cs gives them. What it does to others goes through the host of the server,
 // which first checks with the account service that it is really the owner who asks, see Online.cs.
 public class Owner : MonoBehaviour
 {
@@ -39,7 +39,8 @@ public class Owner : MonoBehaviour
     // y: the Y button is down. grips: both grip buttons.
     public void Step(float dt, Vector3?[] hands, Quaternion[] turns, bool y, bool[] grips)
     {
-        if (!online.isOwner)
+        if (online.Rank != rank) { rank = online.Rank; page = "me"; stale = true; fly &= Can("FLY"); fast &= Can("SPEED"); light &= Can("LOW GRAVITY"); ghost &= Can("NO WALLS"); platforms &= Can("PLATFORMS"); hidden &= Can("INVISIBLE"); names &= Can("SEE NAMES"); safe &= Can("NO MIMIC"); }
+        if (rank == 0)
         {
             if (Open) Show(false);
             fly = fast = light = ghost = platforms = hidden = safe = names = false;
@@ -90,7 +91,7 @@ public class Owner : MonoBehaviour
         if (!look.Open) Shader.SetGlobalFloat(LightId, 1);
         string now = !online.InServer || Rules ? "" : online.ownerWaits ? "Asking the server..." : "No power over others here";
         if (now != status) { status = now; stale = true; }
-        if ((redraw -= dt) < 0) { redraw = 1; if (page is "players" or "one" or "mimic" or "dummies" or "dummy") stale = true; }
+        if ((redraw -= dt) < 0) { redraw = 1; if (page is "players" or "one" or "mimic" or "dummies" or "dummy" or "ranks" or "rank") stale = true; }
         if (stale) Draw();
         cool -= dt;
         if (hands[0] != null)
@@ -163,6 +164,10 @@ public class Owner : MonoBehaviour
 
     // ---------------------------------------------------------------- drawing
 
+    byte rank;
+    bool Can(string power) => Ranks.Has(online.Rank, power);
+    bool May(byte what) => Ranks.May(online.Rank, what);
+    bool Below(byte who) => online.net.RankOf(who) < online.Rank; // only these can be given orders
     bool Rules => online.net.Hosting || online.net.Obeyed;
 
     Material Face(Button b, bool pointed)
@@ -175,7 +180,7 @@ public class Owner : MonoBehaviour
     {
         var b = new Button { text = text, at = new Rect(x, y, w, h), act = act, lit = lit };
         b.face = Box(text, b.at, Face(b, false), 142); buttons.Add(b);
-        Say(text, x + w / 2, y + h / 2, size, act != null ? Cream : Dim, 0, w - 4, true);
+        Say(text, x + w / 2, y + h / 2, size, act != null ? Cream : Dim, 0, w < 18 ? w - 1.6f : w - 4, true);
     }
 
     Renderer Box(string name, Rect r, Material m, int layer)
@@ -205,17 +210,22 @@ public class Owner : MonoBehaviour
             tip.gameObject.AddComponent<MeshFilter>().sharedMesh = look.quad; var r = tip.gameObject.AddComponent<MeshRenderer>(); r.sharedMaterial = look.Look("ring", Color.white); r.sortingOrder = 150;
         }
         Box("Board", Board, look.Look("board", Color.white), 140);
-        Say("OWNER", W / 2, 6, 8.5f, Good, 0, 60, true);
-        void Tab(string text, string to, float x) => Key(text, x, 12.5f, 18.6f, 11, () => { page = to; said = ""; }, page == to || page == "one" && to == "players" || page == "dummy" && to == "dummies", 4.4f);
-        Tab("ME", "me", 2); Tab("PLAYERS", "players", 21.4f); Tab("WORLD", "world", 40.7f); Tab("MIMIC ME", "mimic", 60.1f); Tab("DUMMIES", "dummies", 79.4f);
-        if (page == "me") Me(); else if (page == "world") Whole(); else if (page == "mimic") Myself(); else if (page == "dummy" && dummies.all.Contains(puppet)) Puppet(); else if (page is "dummies" or "dummy") { page = "dummies"; Puppets(); } else if (page == "one" && online.net.peers.ContainsKey(chosen)) One(); else { page = "players"; Everybody(); }
+        Say(Ranks.Title(online.Rank), W / 2, 6, 8.5f, online.isOwner ? Good : Ranks.Paint(online.Rank), 0, 60, true);
+        var tabs = new List<(string text, string to)> { ("ME", "me"), ("PLAYERS", "players") };
+        if (May(Net.Hour)) tabs.Add(("WORLD", "world"));
+        if (May(Net.Be)) tabs.Add(("MIMIC ME", "mimic"));
+        if (online.isOwner) { tabs.Add(("DUMMIES", "dummies")); tabs.Add(("RANKS", "ranks")); }
+        float wide = Mathf.Min((W - 4) / tabs.Count, 32);
+        void Tab(string text, string to, float x) => Key(text, x, 12.5f, wide - 0.8f, 11, () => { page = to; said = ""; }, page == to || page == "one" && to == "players" || page == "dummy" && to == "dummies" || page == "rank" && to == back, 4.4f);
+        for (int i = 0; i < tabs.Count; i++) Tab(tabs[i].text, tabs[i].to, W / 2 - wide * tabs.Count / 2 + wide * i + 0.4f);
+        if (page == "me") Me(); else if (page == "world") Whole(); else if (page == "mimic") Myself(); else if (page == "dummy" && dummies.all.Contains(puppet)) Puppet(); else if (page is "dummies" or "dummy") { page = "dummies"; Puppets(); } else if (page == "ranks") Ranked(); else if (page == "rank") Rank(); else if (page == "one" && online.net.peers.ContainsKey(chosen)) One(); else { page = "players"; Everybody(); }
         Say(said != "" ? said : status, W / 2, H - 5, 4, said != "" ? Good : Dim, 0, W - 6);
     }
 
     void Me()
     {
         int n = 0;
-        void Toggle(string text, bool on, Action act) { Key(text, n % 2 == 0 ? 2 : 51, 27 + n / 2 * 19, 47, 17, act, on, 5); n++; }
+        void Toggle(string text, bool on, Action act) { if (!Can(text)) return; Key(text, n % 2 == 0 ? 2 : 51, 27 + n / 2 * 19, 47, 17, act, on, 5); n++; }
         Toggle("FLY", fly, () => Flip(ref fly));
         Toggle("SPEED", fast, () => Flip(ref fast));
         Toggle("LOW GRAVITY", light, () => Flip(ref light));
@@ -229,10 +239,10 @@ public class Owner : MonoBehaviour
     // You as the mimic. Also shows whether its ears work and what they have just understood, so you can try them out with a friend.
     void Myself()
     {
-        bool can = Rules && online.InServer && online.net.peers.Count > 0, taken = mimic.Now == Mimic.State.Taken, free = can && mimic.Now != Mimic.State.Dead && !mimic.Screams;
+        bool can = Rules && online.InServer && online.net.peers.Count > 0, taken = mimic.Now == Mimic.State.Taken, free = can && mimic.Now != Mimic.State.Dead;
         Key("BE THE MIMIC", 2, 27, 47, 17, !free ? null : () => { if (mimic.Mine) mimic.Free(); else Self(Net.Be); }, mimic.Mine, 5);
         Key("LET IT TAKE ME", 51, 27, 47, 17, !free ? null : () => Self(Net.Mimic), taken && !mimic.Mine, 5);
-        Key("SCREAM", 2, 46, 47, 17, !free ? null : () => Self(Net.Yell), mimic.Screams, 5);
+        Key("SCREAM", 2, 46, 47, 17, !free ? null : () => Self(Net.Yell), false, 5);
         Key("MONSTER", 51, 46, 47, 17, !free ? null : () => Self(Net.Monster), false, 5);
         Key("STOP", 26.5f, 65, 47, 13, !taken ? null : () => mimic.Free(), false, 5);
         Say(mimic.ears.State, W / 2, 86, 4.2f, Cream, 0, W - 8);
@@ -308,30 +318,72 @@ public class Owner : MonoBehaviour
     {
         var p = online.net.peers[chosen]; byte who = chosen; string name = Online.Short(p.name); bool cold = frozen.Contains(who), host = !online.net.Hosting && who == 0;
         Say(name, W / 2, 30, 6, Cream, 0, W - 10);
-        Key("GO TO", 2, 37, 47, 17, () => GoTo(p), false, 5);
-        Key("BRING", 51, 37, 47, 17, !Rules ? null : () => Order(Net.Bring, who, Beside(0)), false, 5);
-        Key(cold ? "UNFREEZE" : "FREEZE", 2, 56, 47, 17, !Rules ? null : () => { if (cold) frozen.Remove(who); else frozen.Add(who); Order(Net.Freeze, who, new Vector3(cold ? 0 : 1, 0, 0)); }, cold, 5);
-        Key("MIMIC", 51, 56, 47, 17, !Rules ? null : () => Order(Net.Mimic, who, Vector3.zero), false, 5);
-        Key("MONSTER", 2, 75, 47, 17, !Rules ? null : () => Order(Net.Monster, who, Vector3.zero), false, 5);
+        byte has = online.net.RankOf(who); if (has > 0) Say(Ranks.Title(has), W / 2, 35.5f, 3.6f, Ranks.Paint(has), 0, W - 10);
+        bool can = Rules && Below(who); int n = 0;
+        void Do(string text, byte what, Action act, bool lit = false) { if (what != 0 && !May(what)) return; Key(text, n % 2 == 0 ? 2 : 51, 39 + n / 2 * 13.4f, 47, 12.2f, act, lit, 5); n++; }
+        Do("GO TO", 0, () => GoTo(p));
+        Do("BRING", Net.Bring, !can ? null : () => Order(Net.Bring, who, Beside(0)));
+        Do(cold ? "UNFREEZE" : "FREEZE", Net.Freeze, !can ? null : () => { if (cold) frozen.Remove(who); else frozen.Add(who); Order(Net.Freeze, who, new Vector3(cold ? 0 : 1, 0, 0)); }, cold);
+        Do("MIMIC", Net.Mimic, !can ? null : () => Order(Net.Mimic, who, Vector3.zero));
+        Do("MONSTER", Net.Monster, !can ? null : () => Order(Net.Monster, who, Vector3.zero));
+        Do("SCREAM", Net.Yell, !can ? null : () => Order(Net.Yell, who, Vector3.zero));
         // the host carries the server, so it cannot be thrown out of it. Asks once more, so a slip of the hand throws nobody out
-        if (sure == "kick" + who) Key("SURE?", 51, 75, 47, 17, () => { sure = ""; Order(Net.Kick, who, Vector3.zero); page = "players"; }, true, 5);
-        else Key("KICK", 51, 75, 47, 17, !Rules || host ? null : () => sure = "kick" + who, false, 5);
-        Key("SCREAM", 2, 94, 47, 11, !Rules ? null : () => Order(Net.Yell, who, Vector3.zero), false, 5);
-        Key("BACK", 51, 94, 47, 11, () => { page = "players"; said = ""; }, false, 4.4f);
+        void Out(string text, byte what)
+        {
+            if (sure == text + who) Do("SURE?", what, () => { sure = ""; Order(what, who, Vector3.zero); page = "players"; }, true);
+            else Do(text, what, !can || host ? null : () => sure = text + who);
+        }
+        Out("KICK", Net.Kick); Out("BAN", Net.Ban);
+        if (online.isOwner) Do("RANK", 0, () => { chosenId = p.playerId; chosenName = name; back = "players"; page = "rank"; });
+        Do("BACK", 0, () => { page = "players"; said = ""; });
+    }
+
+    // ---- ranks, see Ranks.cs
+    string chosenId = "", chosenName = "", back = "ranks"; int first; bool giving;
+
+    void Ranked()
+    {
+        var all = online.ranked.OrderByDescending(x => x.Value).ThenBy(x => x.Key).ToList(); const int Rows = 6; float y = 27;
+        if (first >= all.Count) first = 0;
+        if (all.Count == 0) Say("Nobody has a rank", W / 2, 60, 5, Dim, 0, W - 10);
+        foreach (var x in all.Skip(first).Take(Rows))
+        {
+            string id = x.Key, user = online.UserOf(id), name = user != "" ? "@" + user : "...";
+            Box("Row", new Rect(2, y, W - 4, 10), look.Look("row", Color.white), 141);
+            Say(name, 5, y + 5, 4, Cream, -1, 34); Say(Ranks.Title(x.Value), 41, y + 5, 3.6f, Ranks.Paint(x.Value), -1, 30);
+            Key("PICK", W - 27, y + 0.8f, 24, 8.4f, () => { chosenId = id; chosenName = name; back = "ranks"; page = "rank"; }, false, 4);
+            y += 11.3f;
+        }
+        if (all.Count > Rows) Key("MORE", 26.5f, 96, 47, 10, () => first += Rows, false, 4.4f);
+    }
+
+    void Rank()
+    {
+        online.ranked.TryGetValue(chosenId, out byte has); float y = 38; string id = chosenId;
+        Say(chosenName, W / 2, 30, 6, Cream, 0, W - 10);
+        foreach (byte r in Ranks.Given.Append(Ranks.None)) { byte to = r; Key(to == 0 ? "NO RANK" : Ranks.Title(to), 14, y, 72, 12.2f, giving || has == to ? null : () => _ = Give(id, to), has == to, 5); y += 13.4f; }
+        Key("BACK", 26.5f, y, 47, 11, () => { page = back; said = ""; }, false, 4.4f);
+    }
+
+    async System.Threading.Tasks.Task Give(string id, byte to)
+    {
+        giving = true; bool done = await online.GiveRank(id, to); giving = false; stale = true;
+        said = done ? "" : "Did not work"; Done(done ? "bell" : "close");
     }
 
     void Whole()
     {
-        bool can = !online.InServer || Rules, some = Rules && online.net.peers.Count > 0;
+        var low = online.net.peers.Keys.Where(Below).ToList(); bool can = !online.InServer || Rules, some = Rules && low.Count > 0;
         Key("DAY", 2, 27, 47, 17, !can ? null : () => Time(360), Sun.Fixed == 360, 5);
         Key("NIGHT", 51, 27, 47, 17, !can ? null : () => Time(0), Sun.Fixed == 0, 5);
         Key("NORMAL TIME", 2, 46, 47, 17, !can ? null : () => Time(-1), Sun.Fixed == null, 5);
-        Key("MIMIC SOMEBODY", 51, 46, 47, 17, !some ? null : () => { var who = online.net.peers.Keys.ToList(); Order(Net.Mimic, who[UnityEngine.Random.Range(0, who.Count)], Vector3.zero); }, false, 5);
-        Key("BRING ALL", 2, 65, 47, 17, !some ? null : () => { int n = 0; foreach (byte who in online.net.peers.Keys.ToList()) Order(Net.Bring, who, Beside(n++)); }, false, 5);
+        if (!May(Net.Mimic)) return;
+        Key("MIMIC SOMEBODY", 51, 46, 47, 17, !some ? null : () => Order(Net.Mimic, low[UnityEngine.Random.Range(0, low.Count)], Vector3.zero), false, 5);
+        Key("BRING ALL", 2, 65, 47, 17, !some ? null : () => { int n = 0; foreach (byte who in low) Order(Net.Bring, who, Beside(n++)); }, false, 5);
         Key(allFrozen ? "UNFREEZE ALL" : "FREEZE ALL", 51, 65, 47, 17, !some ? null : () =>
         {
-            allFrozen = !allFrozen; frozen.Clear(); if (allFrozen) frozen.UnionWith(online.net.peers.Keys);
-            foreach (byte who in online.net.peers.Keys.ToList()) Order(Net.Freeze, who, new Vector3(allFrozen ? 1 : 0, 0, 0));
+            allFrozen = !allFrozen; frozen.Clear(); if (allFrozen) frozen.UnionWith(low);
+            foreach (byte who in low) Order(Net.Freeze, who, new Vector3(allFrozen ? 1 : 0, 0, 0));
         }, allFrozen, 5);
     }
 }

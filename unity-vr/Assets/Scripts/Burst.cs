@@ -12,7 +12,8 @@ public class Burst : MonoBehaviour
 
     public TextAsset move;
     public Transform[] bones, beast;               // of the torn monkey with all that is in it, and of the monster
-    public Transform beastRoot;
+    public Transform beastRoot; public Legs legs;
+    public int[] strand;                           // bones with the same number belong to one piece, or to one string
     public string[] follows;                       // for each bone of the torn monkey: which bone of a whole one it belongs to
     public Matrix4x4[] undo;                       // takes a place on the resting monkey into that bone
     public SkinnedMeshRenderer skin; public Mesh shut, torn; // the skin moves as one until it tears
@@ -23,6 +24,9 @@ public class Burst : MonoBehaviour
 
     public float Now { get; private set; } = -1;   // seconds since it began, or -1
     public bool Busy => Now >= 0;
+    [System.NonSerialized] public bool leaves;     // it is the hunter that came out: it does not sink into the blood but goes on hunting, see Nest.cs and Bells.cs
+    public bool Left { get; private set; }         // and it has gone
+    public void Leave() { if (!Left) fellAt = Now; Left = true; } float fellAt;
 
     static readonly int NowId = Shader.PropertyToID("_Now"), StageId = Shader.PropertyToID("_Stage"), VeinId = Shader.PropertyToID("_Vein"), PressId = Shader.PropertyToID("_Press"), ColorId = Shader.PropertyToID("_Color"),
         BloodId = Shader.PropertyToID("_Blood"), OverId = Shader.PropertyToID("_Over"), GlowId = Shader.PropertyToID("_Glow"), DryId = Shader.PropertyToID("_Dry"), FadeId = Shader.PropertyToID("_Fade"), AcrossId = Shader.PropertyToID("_Across"), AlongId = Shader.PropertyToID("_Along");
@@ -32,7 +36,7 @@ public class Burst : MonoBehaviour
         (0.28f, "neck", 0.7f, 1), (0.62f, "neck", 0.7f, 0.9f), (1.12f, "snap", 0.9f, 1), (1.38f, "snap", 0.9f, 1.1f), (1.60f, "snap", 0.9f, 0.95f), (2.05f, "land", 0.9f, 1.1f), (2.45f, "wet", 0.6f, 0.8f),
         (3.02f, "rip", 1, 0.9f), (3.06f, "splat", 1, 1), (3.20f, "splat", 1, 0.9f), (3.55f, "wet", 1, 0.8f), (4.32f, "snap", 1, 0.8f), (4.50f, "wet", 1, 0.9f), (4.85f, "splat", 0.9f, 0.85f),
         (5.90f, "splat", 1, 0.8f), (5.90f, "land", 1, 1), (6.14f, "rip", 0.8f, 1.1f), (6.32f, "land", 1, 0.95f), (6.62f, "wet", 1, 1), (7.52f, "splat", 0.9f, 0.9f), (7.52f, "land", 0.9f, 1), (8.05f, "land", 0.9f, 0.9f),
-        (8.38f, "slime", 0.9f, 0.9f), (8.74f, "splat", 0.8f, 1), (9.36f, "snap", 1, 0.75f), (9.7f, "growl", 0.8f, 0.7f), (10.50f, "splat", 0.9f, 1.1f), (11.18f, "scream", 1, 0.8f), (15.2f, "growl", 0.8f, 0.7f),
+        (8.25f, "snap", 1, 0.9f), (8.38f, "slime", 0.9f, 0.9f), (8.62f, "rip", 0.9f, 0.9f), (8.74f, "splat", 0.8f, 1), (8.95f, "snap", 1, 1.05f), (9.36f, "snap", 1, 0.75f), (9.55f, "rip", 0.8f, 1), (9.95f, "snap", 1, 0.95f), (10.2f, "land", 0.9f, 0.8f), (9.7f, "growl", 0.8f, 0.7f), (10.50f, "splat", 0.9f, 1.1f), (11.18f, "scream", 1, 0.8f), (15.2f, "growl", 0.8f, 0.7f),
         (19.1f, "slime", 1, 0.7f), (19.9f, "slime", 1, 0.65f), (20.7f, "slime", 0.9f, 0.6f), (21.5f, "slime", 0.8f, 0.6f), (22.2f, "slime", 0.7f, 0.55f), (62.2f, "slime", 0.4f, 0.6f), (64.5f, "slime", 0.3f, 0.6f),
     };
     Pack.Table at, turn, size, beastAt, beastTurn, beastSize, track, pivot;
@@ -42,6 +46,8 @@ public class Burst : MonoBehaviour
     const int Cells = 8;
     readonly float[] ground = new float[(Cells + 1) * (Cells + 1)]; int gx, gz; float level; // heights of the ground round it, one for each metre
     Color fur = Color.white; Vector3 lamp;
+    bool[] rides;                                  // what hangs on the monster and goes where it goes
+    Vector3[] lies;                                // where the pieces are once they have come to rest
     float[] high;                                  // how high each bone of the torn monkey is at the end
     Vector2 look;                                  // how far the monster turns its head after you
     float buzz;
@@ -51,7 +57,7 @@ public class Burst : MonoBehaviour
     {
         if (at != null) return;
         var p = new Pack(move.bytes); at = p["at"]; turn = p["turn"]; size = p["size"]; beastAt = p["monster_at"]; beastTurn = p["monster_turn"]; beastSize = p["monster_size"]; track = p["track"]; pivot = p["pivot"];
-        block = new MaterialPropertyBlock(); from = new Vector3[bones.Length]; high = new float[bones.Length]; fromTurn = new Quaternion[bones.Length];
+        block = new MaterialPropertyBlock(); from = new Vector3[bones.Length]; high = new float[bones.Length]; lies = new Vector3[bones.Length]; rides = new bool[bones.Length]; fromTurn = new Quaternion[bones.Length];
     }
 
     // Call every frame.
@@ -74,6 +80,11 @@ public class Burst : MonoBehaviour
         G.Place(transform, pos, G.Turn(G.Up, yaw));
         Ground();
         frame = at.Rows - 2; part = 1; Place(bones, at, turn, size, 0); for (int i = 0; i < bones.Length; i++) high[i] = bones[i].localScale.x > 0 ? bones[i].localPosition.y : 0;
+        for (int i = 0; i < bones.Length; i++)
+        {
+            rides[i] = false;
+            for (int k = 0; k < bones.Length; k++) if (strand[k] == strand[i] && high[k] > 0.9f) { Vector3 p = bones[k].localPosition; rides[i] |= p.x * p.x + p.z * p.z < 0.5f; }
+        }
         lamp = lamps[0]; foreach (var l in lamps) if ((l - pos).sqrMagnitude < (lamp - pos).sqrMagnitude) lamp = l;
         gameObject.SetActive(true);
     }
@@ -81,7 +92,7 @@ public class Burst : MonoBehaviour
     // pos: on the ground under the monkey, in map coordinates. yaw: which way it looks.
     public void Begin(Ape ape, Vector3 pos, float yaw)
     {
-        warm = 3; Sounds.Cut("burst");
+        warm = 3; Sounds.Cut("burst"); leaves = Left = false;
         Set(pos, yaw);
         for (int i = 0; i < bones.Length; i++)
         {
@@ -104,8 +115,9 @@ public class Burst : MonoBehaviour
         float before = Now;
         Now += dt;
         Vector3 here = G.U(transform.position) + new Vector3(0, 0.8f, 0);
-        foreach (var n in Noise) if (n.when > before && n.when <= Now) Sounds.Play(n.name, here, n.loud, n.pitch, 2.2f, "burst");
-        if (Now > 12.4f && Now < Gone - 1) Sounds.Hold("burst", "breath", here + new Vector3(0, 1, 0), 0.9f, 0.8f, 2);
+        if (leaves && Now > Stands + 3) Leave(); // nobody has told of it
+        foreach (var n in Noise) if (n.when > before && n.when <= Now && !(leaves && n.when > Stands && n.when < Clears)) Sounds.Play(n.name, here, n.loud, n.pitch, 2.2f, "burst");
+        if (Now > 12.4f && Now < Gone - 1 && !Left) Sounds.Hold("burst", "breath", here + new Vector3(0, 1, 0), 0.9f, 0.8f, 2);
         if (Now >= Over) { Stop(); return; }
         Show(Now, dt, t, eye);
         // it shakes your hands when you are near
@@ -122,19 +134,19 @@ public class Burst : MonoBehaviour
     {
         Now = now;
         float f = Mathf.Clamp(now * 30, 0, at.Rows - 1.001f); frame = (int)f; part = f - frame;
-        bool open = now >= Tears; float sink = 0.45f * G.Smooth(Clears, Over, now), down = Mathf.Clamp01((now - Sinks) / (Gone - Sinks)); down = -3.1f * down * down * (3 - 2 * down);
-        beastRoot.localPosition = new Vector3(now > Sinks ? Mathf.Sin(now * 31) * 0.006f : 0, down, 0);
+        bool open = now >= Tears; float sink = 0.45f * G.Smooth(Clears, Over, now), down = Mathf.Clamp01((now - Sinks) / (Gone - Sinks)); down = leaves ? 0 : -3.1f * down * down * (3 - 2 * down);
+        Vector3 gone = Stroll(now); beastRoot.localPosition = gone + new Vector3(now > Sinks ? Mathf.Sin(now * 31) * 0.006f : 0, down, 0);
         var shape = open ? torn : shut; if (skin.sharedMesh != shape) skin.sharedMesh = shape;
-        gore.enabled = open; monster.enabled = rings.enabled = open && now < Gone; drops.enabled = now < Stands + 2;
-        if (!still || now < Stands || sink > 0) { Place(bones, at, turn, size, sink); still = now >= Stands; }
+        gore.enabled = open; monster.enabled = rings.enabled = legs.skin.enabled = open && now < Gone && !Left; drops.enabled = now < Stands + 2;
+        if (!still || now < Stands || sink > 0) { Place(bones, at, turn, size, sink); still = now >= Stands; for (int i = 0; i < bones.Length; i++) lies[i] = bones[i].localPosition; }
         for (int i = 0; now < 0.45f && i < bones.Length; i++)
         {
             // at first it is the live monkey, wherever it had its hands and head
             float k = G.Smooth(0, 0.45f, now); bones[i].SetLocalPositionAndRotation(Vector3.Lerp(from[i], bones[i].localPosition, k), Quaternion.Slerp(fromTurn[i], bones[i].localRotation, k));
         }
         if (monster.enabled) Beast(now, dt, t, eye);
-        // what still hangs on it goes down with it
-        for (int i = 0; now > Sinks && sink == 0 && i < bones.Length; i++) if (high[i] > 0.12f) { Vector3 p = bones[i].localPosition; p.y = high[i] + down; bones[i].localPosition = p; }
+        // what still hangs on it goes where it goes
+        for (int i = 0; now > Stands && sink == 0 && i < bones.Length; i++) if (rides[i] || high[i] > 0.12f) { Vector3 p = lies[i]; if (rides[i]) p += gone; p.y += down; if (Left) { float fell = Mathf.Max(0, now - fellAt), least = 0.03f + 0.02f * (i % 3); p.y = Mathf.Max(Mathf.Min(p.y, least), p.y - 4.9f * fell * fell); } bones[i].localPosition = p; }
 
         for (int i = 0; i < 3; i++) press[i] = new Vector4(Track(2 + i * 4), Track(3 + i * 4), -Track(4 + i * 4), Track(5 + i * 4));
         Vector3 u = G.U(lamp); var over = new Vector4(u.x, u.y, u.z, Mood.LampPower(t));
@@ -144,8 +156,32 @@ public class Burst : MonoBehaviour
         stain.GetComponent<Renderer>().SetPropertyBlock(block);
         // a red light from inside it
         mood.guest = new Mood.Glow { at = G.U(transform.TransformPoint(0, 0.62f, -0.45f)), color = new Color(1, 0.06f, 0.04f), reach = 3.8f };
-        mood.guestPower = G.Smooth(2.4f, 3.3f, now) * (1 - 0.55f * G.Smooth(7, 11, now)) * (1 - G.Smooth(Sinks, Gone, now)) * (0.50f + 0.08f * Mathf.Sin(now * 9));
+        mood.guestPower = (leaves ? 1 - G.Smooth(Stands, Stands + 2, now) : 1) * G.Smooth(2.4f, 3.3f, now) * (1 - 0.55f * G.Smooth(7, 11, now)) * (1 - G.Smooth(Sinks, Gone, now)) * (0.50f + 0.08f * Mathf.Sin(now * 9));
     }
+
+    // Once it stands it tries its legs: a round over the blood and back to where it came out. Everybody sees the same one, because the ground is the same for all. wide is 0 where there is no room.
+    float wide = -1, hand = 1;
+    Vector3 Stroll(float now)
+    {
+        if (now <= Stands || leaves) { wide = -1; return Vector3.zero; }
+        if (wide < 0)
+        {
+            foreach (float r in new[] { 0.95f, 0.75f, 0.5f }) foreach (float side in new[] { 1f, -1f })
+            {
+                bool free = true;
+                for (int i = 1; i < 12 && free; i++)
+                {
+                    Vector3 p = G.U(transform.TransformPoint(Round(i / 12f, r, side) + new Vector3(0, 0, -0.1f))); p.y = level + 1;
+                    free = World.Clear(p + new Vector3(0, 0.3f, 0), 0.45f) && Mathf.Abs(World.FloorUnder(p) - level) < 0.35f;
+                }
+                if (free) { wide = r; hand = side; goto found; }
+            }
+            wide = 0;
+            found:;
+        }
+        return Round(G.Smooth(Stands + 0.3f, Sinks - 0.2f, now), wide, hand);
+    }
+    static Vector3 Round(float part, float r, float side) { float a = part * 2 * Mathf.PI; return new Vector3((1 - Mathf.Cos(a)) * side, 0, -Mathf.Sin(a)) * r; }
 
     void Place(Transform[] to, Pack.Table p, Pack.Table q, Pack.Table s, float sink)
     {
@@ -181,7 +217,10 @@ public class Burst : MonoBehaviour
             beast[Head].localRotation = nod * all * beast[Head].localRotation;
             beast[Jaw].localPosition = at + nod * all * (beast[Jaw].localPosition - at) + Vector3.up * breath * 2; beast[Jaw].localRotation = nod * all * beast[Jaw].localRotation;
         }
-        Vector3 u = G.U(lamp); block.Clear(); block.SetVector(OverId, new Vector4(u.x, u.y, u.z, Mood.LampPower(t))); block.SetFloat(BloodId, Track(14)); monster.SetPropertyBlock(block);
+        // its long body and its legs push out of it while it still lies on its hands; in the end the blood pulls it in, from the front to the back
+        legs.grown = G.Smooth(8.1f, 10.5f, now); legs.hold = now > Sinks; legs.sink = Mathf.Clamp01((now - Sinks) / (Gone - 0.1f - Sinks));
+        legs.Step(dt, transform.rotation, transform.position.y, now > Stands && now < Sinks ? G.U(eye) : null);
+        Vector3 u = G.U(lamp); block.Clear(); block.SetVector(OverId, new Vector4(u.x, u.y, u.z, Mood.LampPower(t))); block.SetFloat(BloodId, Track(14)); monster.SetPropertyBlock(block); legs.skin.SetPropertyBlock(block);
         block.Clear(); block.SetFloat(GlowId, 1.4f * Track(15)); rings.SetPropertyBlock(block);
     }
 

@@ -11,14 +11,14 @@ public class Mimic
     // Seconds. The first one comes a little later, so everybody has shown how they move and talk.
     public float firstWait = 200, shortest = 180, longest = 390, shortestStay = 70, longestStay = 120;
     public double monster = 0.12;                  // how likely it is that the monster comes out
-    const float Back = Burst.Gone + 1;             // when the player gets a new body after that
+    public const float Black = 5;                  // whoever dies sees and hears nothing for so long, and then starts again
 
+    [System.NonSerialized] public bool nested;     // the hunter is inside this body, see Nest.cs: there is no room for anything else
     public bool immune;                            // the owner can switch it off for himself
     public float untilNextForCheck { set => untilNext = value; }
 
     public enum State { You, Taken, Dead }
     public bool Mine { get; private set; }         // the owner wanted to be the mimic: the body and the voice stay yours, but who finds you out is in trouble
-    public bool Screams { get; private set; }      // somebody has found it out, see Attack
     public State Now { get; private set; }
     public float Control { get; private set; }     // how much of the body is yours right now, 0 to 1
     public float Will { get; private set; }        // how far you have shaken it off
@@ -35,14 +35,14 @@ public class Mimic
     readonly Net net; readonly Talk talk; readonly Locomotion loco; readonly Ape ape; readonly Others others; readonly Burst burst; readonly Grasp grasp;
     readonly System.Random dice;
     float untilNext = -1, here, left, struggle, untilStruggle, beat, sayIn, restless, retarget, avoid, stuck, detour, detourWay, way, fade; int last = -1;
-    bool turnsMonster, anywhere, answered, wasTalking; Vector3 stuckAt, ghost, beside; Peer friend; readonly Vector3[] lastReal = new Vector3[2];
+    bool turnsMonster, anywhere, answered, wasTalking; Vector3 stuckAt, beside; Peer friend; readonly Vector3[] lastReal = new Vector3[2];
 
     public Mimic(Net net, Talk talk, Locomotion loco, Ape ape, Others others, Burst burst, Grasp grasp, int seed)
     {
         this.net = net; this.talk = talk; this.loco = loco; this.ape = ape; this.others = others; this.burst = burst; this.grasp = grasp;
         dice = new System.Random(seed); habits = new Habits(seed); parrot = new Parrot(talk); ears = new Ears(talk) { Said = Understood, Accused = Accused }; parrot.Own = ears.Own;
         net.MimicIs += who => liars[who] = 3; net.Stared += Stared;
-        net.TakenOver += Take; net.Turned += Turned; net.Screamed += Screamed; net.Caught += Caught;
+        net.TakenOver += Take; net.Turned += Turned; net.Screamed += Screamed;
     }
 
     float Between(float a, float b) => a + (b - a) * (float)dice.NextDouble();
@@ -52,8 +52,7 @@ public class Mimic
 
     // ---------------------------------------------------------------- found out
 
-    // It rises with its arms stretched out, screams, and flies at the one who found it out.
-    float flight; byte prey; Vector3 speedNow;
+    // It leaves the body, and the player has that back where it stands. The one who found it out sees something else, and nobody but them: that same body rises with its arms stretched out, screams, and flies at them, see Haunt.
     public const float Longest = 12.4f, Rise = 0.45f, Touching = 0.75f, Fastest = 20;
     // How it flies at somebody who is this way from it: up for a moment, and then much faster than anybody can run. It never shoots past.
     public static Vector3 Rush(Vector3 now, Vector3 to, float flight, float dt)
@@ -64,10 +63,8 @@ public class Mimic
     }
     public void Attack(byte who)
     {
-        foundIn = 0; if (Now != State.Taken || Screams || !net.peers.TryGetValue(who, out _)) return;
-        Mine = false; Screams = true; prey = who; flight = 0; speedNow = Vector3.zero; carries = false; struggle = 0; Control = 0; parrot.Stop(); talk.Possessed = true; Goal = "scream";
-        net.SendScream(who); Shriek(ape);
-        grasp.Tell("", "", Longest + 1); Buzz.Both(1, 0.8f);
+        foundIn = 0; if (Now != State.Taken || !net.peers.ContainsKey(who)) return;
+        net.SendScream(who); Free();
     }
 
     // ---------------------------------------------------------------- the stare before it
@@ -104,17 +101,17 @@ public class Mimic
     // The other headset has heard it first.
     void Stared(byte who, float seconds)
     {
-        if (Now == State.Taken) { if (!Screams && foundIn <= 0) { foundBy = who; foundIn = Mathf.Max(0.1f, seconds); Stops(); } }
+        if (Now == State.Taken) { if (foundIn <= 0) { foundBy = who; foundIn = Mathf.Max(0.1f, seconds); Stops(); } }
         else if (Now == State.You && liars.TryGetValue(who, out float left) && left > 0) Gaze();
     }
     // This headset has the mimic, and has understood that somebody means it.
-    void Discovered(byte who) { if (Now != State.Taken || Screams || foundIn > 0) return; foundBy = who; foundIn = Wait(); net.SendStare(who, foundIn); Stops(); }
+    void Discovered(byte who) { if (Now != State.Taken || foundIn > 0) return; foundBy = who; foundIn = Wait(); net.SendStare(who, foundIn); Stops(); }
     void Stops() { parrot.Stop(); struggle = 0; if (!Mine) Control = 0; Goal = "found"; Buzz.Both(0.8f, 0.3f); }
 
     void Gazing(float dt)
     {
         foreach (var k in new List<byte>(liars.Keys)) if ((liars[k] -= dt) <= 0) liars.Remove(k);
-        if (Now == State.Taken && !Screams && (hereIn -= dt) <= 0) { hereIn = 1; net.SendHere(); }
+        if (Now == State.Taken && (hereIn -= dt) <= 0) { hereIn = 1; net.SendHere(); }
         if (Now != State.You) stare.End();
         stare.Step(dt, loco.Head);
         Sounds.Hold("stare", "stare", null, stare.On ? 0.95f : 0, 1, 1.5f, true);
@@ -140,7 +137,7 @@ public class Mimic
     public void Accused(string playerId)
     {
         if (playerId is Ears.Me or Ears.Muddy) { Called(); return; }
-        if (Now != State.Taken || Screams) return;
+        if (Now != State.Taken) return;
         foreach (var p in net.peers) if (p.Value.playerId == playerId) { Discovered(p.Key); return; }
     }
 
@@ -149,7 +146,7 @@ public class Mimic
     public void Understood(string playerId, string text)
     {
         if (playerId is Ears.Me or Ears.Muddy) { bool caught = Words.Of(text) == Words.Kind.Accuse; if (caught) Called(); else if (playerId == Ears.Me) Spoken?.Invoke(text); return; }
-        if (Now != State.Taken || Screams) return;
+        if (Now != State.Taken) return;
         foreach (var p in net.peers) if (p.Value.playerId == playerId)
         {
             var kind = Words.Of(text); listens = 0;
@@ -183,17 +180,19 @@ public class Mimic
     }
     float shake;
 
-    void Fly(float dt)
+    // What only you see. It is moved here on your own headset, so nothing that happens on the way to the others can make it jerk.
+    readonly Locomotion air = new Locomotion { headLocal = new Vector3(0, 0.8f, 0) }; readonly Vector3?[] wide = new Vector3?[2]; readonly Quaternion[] wideTurns = { Quaternion.identity, Quaternion.identity };
+    float flight; Vector3 speedNow;
+    public bool Haunted => others.wraith != null; public bool HearsScream => screamFor > 0;
+    void Haunt(float dt)
     {
-        flight += dt; Will = 0;
-        bool there = net.peers.TryGetValue(prey, out var p); Stance s = default; if (there) there = p.Read(net.Clock, out s);
-        if (!there || s.neck.p.y < -20 || flight > Longest) { net.SendCaught(255); EndScream(); Free(); return; }
-        Vector3 to = s.neck.p + new Vector3(0, 0.1f, 0) - loco.Head;
-        way = Mathf.Atan2(-to.x, -to.z);
-        speedNow = Rush(speedNow, to, flight, Mathf.Min(dt, 0.05f));
-        Flight = loco.velocity = speedNow;
-        head = Wings(loco, way, flight, hands, turns);
-        if (flight > Rise && to.magnitude < Touching) { net.SendCaught(prey); EndScream(); Free(); }
+        if (others.wraith == null) return;
+        if (!hunted || screamFor <= 0 || screamer != others.wraith || Now == State.Dead) { others.wraith = null; return; }
+        flight += dt; Vector3 to = loco.Head - new Vector3(0, 0.1f, 0) - air.Head;
+        if (flight > Longest) { others.wraith = null; screamFor = Mathf.Min(screamFor, 0.001f); return; }
+        float towards = Mathf.Atan2(-to.x, -to.z); speedNow = air.velocity = Rush(speedNow, to, flight, Mathf.Min(dt, 0.05f)); air.Glide(Mathf.Min(dt, 0.05f), speedNow, true);
+        var look = Wings(air, towards, flight, wide, wideTurns); Game.PoseAvatar(others.wraith, air, look, wide, wideTurns, dt); others.wraithAt = others.wraith.Read(air.turn * look);
+        if (flight > Rise && to.magnitude < Touching) { others.wraith = null; Caught(); }
     }
     // Arms straight out to the sides. Returns how the head is held. way: where it flies; flight: for how many seconds already.
     public static Quaternion Wings(Locomotion loco, float way, float flight, Vector3?[] hands, Quaternion[] turns)
@@ -207,26 +206,22 @@ public class Mimic
         }
         return undo * G.Turn(G.Forward, 0.25f * Mathf.Sin(flight * 23)); // it shakes its head
     }
-    public Vector3 Flight { get; private set; }
-    void EndScream() { Screams = false; screamFor = 0.001f; loco.velocity = Vector3.zero; }
 
-    // Somebody else's mimic screams, or stops. who: whose body; prey: whom it flies at, or 255 when it is over.
+    // A mimic screams. who: whose body it had; prey: you, or 255 when it is somebody else, and then there is nothing to see or to hear.
     void Screamed(byte who, byte whom)
     {
-        if (whom != net.MyNumber && liars.ContainsKey(who)) stare.End(); // it has chosen somebody else, or has given up
-        if (whom == 255) { if (screamer != ape) screamFor = Mathf.Min(screamFor, 0.001f); return; }
-        if (!net.peers.TryGetValue(who, out var p) || others.Find(p) == null || Screams) return;
-        Shriek(others.Find(p));
-        if (whom != net.MyNumber) return;
-        Run();
+        if (liars.Remove(who)) stare.End();
+        if (whom != net.MyNumber || !net.peers.TryGetValue(who, out var p) || others.Hidden(p) || others.Find(p) == null || !p.Read(net.Clock, out var s) || screamFor > 0.01f || Now == State.Dead) return;
+        Shriek(others.Find(p)); Run();
+        flight = 0; speedNow = Vector3.zero; air.turn = Quaternion.identity; air.Teleport(s.neck.p - Game.NeckFromHead - air.headLocal); others.wraithAt = s; others.wraith = screamer;
     }
     void Run() { stare.End(); hunted = true; marked?.Mark(0); marked = screamer; heartIn = 0.5f; Buzz.Both(1, 0.5f); Sounds.Play("bang", null, 0.7f, 0.5f); grasp.Tell("RUN", "", 1.8f); }
 
-    // The same for a test dummy. me: it flies at you. False when something else screams already.
-    public bool Howl(Ape dummy, bool me)
+    // The same for a test dummy. False when something else screams already.
+    public bool Howl(Ape dummy)
     {
-        if (screamFor > 0.01f || Screams || me && Now == State.Dead) return false;
-        Shriek(dummy); if (me) Run();
+        if (screamFor > 0.01f || Now == State.Dead) return false;
+        Shriek(dummy); Run();
         return true;
     }
     // It has stopped. touched: because it has got you.
@@ -255,7 +250,21 @@ public class Mimic
 
     // It has touched you, and that is the end of this body.
     public event System.Action Died;
-    void Caught() { Died?.Invoke(); screamFor = Mathf.Min(screamFor, 0.001f); grasp.Scare(); Sounds.Play("caught", null, 1); Buzz.Both(1, 1.2f); }
+    void Caught() { Died?.Invoke(); screamFor = Mathf.Min(screamFor, 0.001f); Die(true); }
+
+    // However you die, it is the same: everything is black and silent for a while, and then you start again with the others.
+    // scare: the face jumps at you first, and the black begins when it is gone.
+    float dead, blackAt;
+    public bool Blind => Now == State.Dead && dead >= blackAt;
+    public bool Lies => Now == State.Dead && dead > 0.5f; // the others do not see you any more
+    public float Deaf { get; private set; }        // 0 to 1
+    public void Die(bool scare)
+    {
+        if (Now == State.Dead) return;
+        if (Now == State.Taken) Free();
+        stare.End(); parrot.Stop(); talk.Possessed = true; Now = State.Dead; Goal = ""; dead = 0; blackAt = scare ? Grasp.Jumps : 0;
+        if (scare) { grasp.Scare(); Sounds.Play("caught", null, 1); Buzz.Both(1, 1.2f); }
+    }
 
     // The host chooses. Everybody has the same chance, but nobody is taken twice in a row while there are others.
     void Fate(float dt)
@@ -283,7 +292,7 @@ public class Mimic
     void Become()
     {
         if (Now == State.You) Take(true);
-        if (Now != State.Taken || Screams) return;
+        if (Now != State.Taken) return;
         Mine = true; turnsMonster = false; Control = 1; Will = struggle = 0; carries = false; parrot.Stop(); talk.Possessed = false; Goal = "yours";
         grasp.Tell("YOU ARE THE MIMIC", "", 3);
     }
@@ -294,7 +303,7 @@ public class Mimic
     // soon: the owner wants the monster, so it comes after a few seconds and wherever the others are
     public void Take(bool soon)
     {
-        if (Now != State.You || !able || immune || stare.On || hunted || here < (soon ? 3 : 25) || net.peers.Count == 0) return;
+        if (Now != State.You || !able || immune || nested || stare.On || hunted || here < (soon ? 3 : 25) || net.peers.Count == 0) return;
         Now = State.Taken; left = soon ? 6 : Between(shortestStay, longestStay); turnsMonster = soon || dice.NextDouble() < monster; anywhere = soon;
         Control = Will = 0; struggle = 0; untilStruggle = Between(10, 16); screamIn = -1; carries = false; held[0] = held[1] = null; beat = 0; sayIn = Between(2.5f, 5); retarget = detour = avoid = stuck = 0; answered = true; friend = null; stuckAt = loco.Head;
         way = loco.bodyYaw;
@@ -310,7 +319,6 @@ public class Mimic
     public void Free()
     {
         if (Now == State.You) return;
-        if (Screams) { net.SendCaught(255); EndScream(); }
         foundIn = 0; carries = false; Mine = false;
         if (Now == State.Dead) ape.gameObject.SetActive(true);
         Now = State.You; Control = Will = 0; parrot.Stop(); talk.Possessed = false; Goal = "";
@@ -326,31 +334,30 @@ public class Mimic
         parrot.Step(dt, Now == State.You || Now == State.Taken && Control > 0.6f, dummySpeaks);
         ears.echo = dummySpeaks; Gazing(dt);
         bool liar = Now == State.You && Liar() != 255, calm = !stare.On && !hunted; // nothing of yours is listened to unless there is one
-        ears.Step(dt, Now == State.Taken && !Screams && foundIn <= 0 ? Near() : nobody, liar && !dummiesListen ? null : parrot, Now == State.You && calm && (dummiesListen || liar));
-        if (Now != State.You && net.peers.Count == 0) Free();
+        ears.Step(dt, Now == State.Taken && foundIn <= 0 ? Near() : nobody, liar && !dummiesListen ? null : parrot, Now == State.You && calm && (dummiesListen || liar));
+        if (Now == State.Taken && net.peers.Count == 0) Free();
         for (int i = 0; i < 2; i++) { hands[i] = real[i]; turns[i] = realTurns[i]; }
         head = headTurn;
         learns = Now == State.You && can && !menu && !busy; if (Now == State.You && !learns) habits.Tear();
-        Hear(dt); Dread(dt, menu);
+        Hear(dt); Haunt(dt); Dread(dt, menu);
         if (Now == State.You) { }
 
         else if (Now == State.Taken) Taken(dt, t, menu);
-        else Dead();
-        fade = Mathf.MoveTowards(fade, Now == State.Dead && burst.Now < 0.7f ? 1 : 0, dt * 2.5f);
-        grasp.Step(dt, Mine ? 0.2f : Now == State.Taken ? 1 - 0.55f * Control : Now == State.Dead ? 0.55f : 0, Now == State.Taken && !Mine ? Will : -1, struggle > 0, fade);
+        else Dead(dt);
+        fade = Mathf.MoveTowards(fade, Now == State.Dead ? 1 : 0, dt * 2.5f); Deaf = Mathf.MoveTowards(Deaf, Blind ? 1 : 0, dt * (Blind ? 4 : 1.5f));
+        grasp.Step(dt, Mine ? 0.2f : Now == State.Taken ? 1 - 0.55f * Control : 0, Now == State.Taken && !Mine ? Will : -1, struggle > 0, fade);
     }
 
     void Taken(float dt, float t, bool menu)
     {
-        if (Screams) { Fly(dt); return; }
         if (foundIn > 0)
         {
-            if ((foundIn -= dt) <= 0) { foundIn = 0; Attack(foundBy); if (Screams) return; }
+            if ((foundIn -= dt) <= 0) { foundIn = 0; Attack(foundBy); if (Now != State.Taken) return; }
             // it stands as it stood
             if (!Mine) { carries = false; for (int i = 0; i < 2; i++) { hands[i] = still[i]; turns[i] = stillTurns[i]; } head = stillHead; talk.Possessed = true; }
             return;
         }
-        if (screamIn > 0 && (screamIn -= dt) <= 0) { Attack(); if (Screams) return; }
+        if (screamIn > 0 && (screamIn -= dt) <= 0) { Attack(); if (Now != State.Taken) return; }
         if (Mine) { habits.Tear(); return; } // you do everything yourself
         // your own strength: fast hands count
         float effort = 0;
@@ -507,27 +514,30 @@ public class Mimic
         foreach (var p in net.peers.Values) if (p.Read(net.Clock, out var s) && s.neck.p.y > -20 && Vector3.Distance(s.neck.p, me) < best) { best = Vector3.Distance(s.neck.p, me); near = p; to = s.neck.p - me; }
         Vector3 at = new Vector3(me.x, World.FloorUnder(me), me.z);
         if (near == null || burst.Busy || me.y - at.y > 1.6f || !World.Clear(at + new Vector3(0, 1.5f, 0), 0.9f)) return false;
-        parrot.Stop(); talk.Possessed = true; Now = State.Dead; Goal = "";
         float yaw = Mathf.Atan2(to.x, to.z);
-        burst.Begin(ape, at, yaw); net.SendTurned(at, yaw);
-        ape.gameObject.SetActive(false); Died?.Invoke();
-        // from now on you watch from behind it
-        ghost = at + new Vector3(0, 1.3f, 0) - to.normalized * 0.5f;
-        for (int i = 0; i < 12; i++)
-        {
-            Vector3 d = G.Turn(G.Up, (i + 1) / 2 * 0.5f * (i % 2 == 1 ? 1 : -1)) * new Vector3(-to.x, 0, -to.z).normalized, spot = at + new Vector3(0, 1.3f, 0) + d * 3.4f;
-            if (Mathf.Max(Mathf.Abs(spot.x), Mathf.Abs(spot.z)) > Locomotion.Edge || World.Sweep(at + new Vector3(0, 1.3f, 0), spot, 0.2f, out _) || !World.Clear(spot, 0.25f)) continue;
-            ghost = spot; break;
-        }
-        fade = 1; loco.Teleport(ghost - loco.turn * loco.headLocal);
-        grasp.Tell("", "", 0); Buzz.Both(1, 0.6f);
-        return true;
+        Break(at, yaw); return true;
     }
 
-    void Dead()
+    // The hunter was in you and comes out now. force: also where there is hardly room.
+    public bool BreakOpen(float yaw, bool force, out Vector3 at, out float way)
+    {
+        Vector3 me = loco.Head; at = new Vector3(me.x, World.FloorUnder(me), me.z); way = yaw;
+        if (Now != State.You || burst.Busy && burst.Now < Burst.Gone || !force && (me.y - at.y > 1.6f || !World.Clear(at + new Vector3(0, 1.5f, 0), 0.6f))) return false;
+        if (burst.Busy) burst.Stop(); Break(at, yaw); return true;
+    }
+
+    // It tears its way out of you, and that is the last you know of it.
+    void Break(Vector3 at, float yaw)
+    {
+        burst.Begin(ape, at, yaw); net.SendTurned(at, yaw);
+        Sounds.Play("rip", null, 1, 0.9f); Buzz.Both(1, 0.9f);
+        ape.gameObject.SetActive(false); Died?.Invoke(); Die(false); fade = 1; grasp.Tell("", "", 0);
+    }
+
+    void Dead(float dt)
     {
         loco.velocity = Vector3.zero; hands[0] = hands[1] = null;
-        if (burst.Busy && burst.Now < Back) return;
+        if ((dead += dt) < blackAt + Black) return;
         ape.gameObject.SetActive(true); Now = State.You; talk.Possessed = false; fade = 1;
         loco.Teleport(Game.StartSpot(net.MyNumber));
         Sounds.Play("breath", null, 0.7f, 1.2f); Buzz.Both(0.5f, 0.2f);
@@ -540,7 +550,7 @@ public class Mimic
         var body = others.Find(p);
         if (body == null || Now == State.Dead) return;
         at.y = World.FloorUnder(at + new Vector3(0, 0.6f, 0));
-        burst.Begin(body, at, yaw); others.Hide(p, Back);
+        burst.Begin(body, at, yaw); others.Hide(p, Black);
         if (Vector3.Distance(at, loco.Head) < 12) Buzz.Both(0.8f, 0.3f);
     }
 }

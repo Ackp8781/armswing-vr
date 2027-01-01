@@ -41,7 +41,14 @@ public static class OnlineCheck
             Must("the real owner is obeyed", await Until(() => b.net.Obeyed, 15));
             await Task.Delay(6000); Must("the one who only says so is not", !c.net.Obeyed);
             Must("three in the server", a.players.Count == 3);
-            b.net.GiveOrder(Net.Kick, c.net.MyNumber, Vector3.zero); Must("kicked: gone from the server", await Until(() => a.players.Count == 2 && a.net.peers.Count == 1 && !c.InServer, 15));
+            // ranks: given in the game, proved to the host, and nobody can give one to themselves
+            c.isOwner = false; await c.SaveOwnList("x:3 " + c.net.myPlayerId + ":3"); await b.GiveRank(c.net.myPlayerId, Ranks.Moderator);
+            Must("a rank given in the game is there at once", await Until(() => c.given == Ranks.Moderator && c.net.Given == Ranks.Moderator && a.net.RankOf(c.net.MyNumber) == Ranks.Moderator && b.net.RankOf(c.net.MyNumber) == Ranks.Moderator, 20));
+            await b.GiveRank(c.net.myPlayerId, Ranks.Admin); Must("changed to admin", await Until(() => c.net.Given == Ranks.Admin && a.net.RankOf(c.net.MyNumber) == Ranks.Admin, 20));
+            await b.GiveRank(a.net.myPlayerId, Ranks.Creator); Must("the host gets one too", await Until(() => a.given == Ranks.Creator && b.net.RankOf(0) == Ranks.Creator, 20));
+            Must("an admin cannot give ranks", !await c.GiveRank(a.net.myPlayerId, Ranks.Admin)); c.net.GiveOrder(Net.Ban, b.net.MyNumber, Vector3.zero); await Task.Delay(2500); Must("an admin cannot ban the owner", b.InServer && a.net.peers.Count == 2);
+            await b.GiveRank(c.net.myPlayerId, 0); Must("taken away", await Until(() => c.given == 0 && c.net.Given == 0 && a.net.RankOf(c.net.MyNumber) == 0, 20));
+            b.net.GiveOrder(Net.Ban, c.net.MyNumber, Vector3.zero); Must("kicked: gone from the server", await Until(() => a.players.Count == 2 && a.net.peers.Count == 1 && !c.InServer, 15));
         }
         catch (Exception e) { Say("error: " + e); code = 2; }
         finally
@@ -56,7 +63,7 @@ public static class OnlineCheck
     {
         // this project enters play mode without reloading the code, so the event survives
         EditorApplication.playModeStateChanged += s => { if (s == PlayModeStateChange.EnteredPlayMode) play(); };
-        double end = EditorApplication.timeSinceStartup + 150;
+        double end = EditorApplication.timeSinceStartup + 240;
         EditorApplication.update += () => { if (EditorApplication.timeSinceStartup > end) { Say("error: took too long"); EditorApplication.Exit(2); } };
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene);
         EditorApplication.EnterPlaymode();

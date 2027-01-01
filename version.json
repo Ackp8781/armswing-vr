@@ -1,9 +1,13 @@
 {
-  "code": 53,
-  "name": "1.32.0",
+  "code": 54,
+  "name": "1.33.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "There is a way out now. A watch on your wrist counts down from five minutes. Five cubes of the playground are turned the wrong way: hold the grip on one and turn it back until it fits. When all five fit, the world falls apart and you have ten seconds to get into the mouth of the clown at the entrance. Too late, and you die. A torn off arm now stays off until you die, and it bleeds a huge pool: whatever touches the blood gets bloody. Everybody in the server needs this version",
+  "notes": "The hunter is a centipede now, with twelve walking legs. It chases whoever it sees or hears, very fast, climbs over everything, and searches for you when it loses you: creep, keep quiet and stay out of its sight. After a while it crawls into the mouth of a player, moves under the skin, and bursts out again a minute or more later, which kills that player. Whoever dies sees only black and hears nothing for five seconds, then starts again. The flying scream of a mimic is only seen and heard by the one who called it out. The way out is new: smaller cubes, eight of them turned wrong, easier to turn, no five minutes any more; in the last ten seconds the world breaks much more, the music gets louder and the exit lights up. Ranks with titles above the name: owner, admin, moderator, content creator. Everybody in the server needs this version",
   "history": [
+    {
+      "name": "1.33.0",
+      "notes": "The hunter is a centipede now, with twelve walking legs. It chases whoever it sees or hears, very fast, climbs over everything, and searches for you when it loses you: creep, keep quiet and stay out of its sight. After a while it crawls into the mouth of a player, moves under the skin, and bursts out again a minute or more later, which kills that player. Whoever dies sees only black and hears nothing for five seconds, then starts again. The flying scream of a mimic is only seen and heard by the one who called it out. The way out is new: smaller cubes, eight of them turned wrong, easier to turn, no five minutes any more; in the last ten seconds the world breaks much more, the music gets louder and the exit lights up. Ranks with titles above the name: owner, admin, moderator, content creator. Everybody in the server needs this version"
+    },
     {
       "name": "1.32.0",
       "notes": "There is a way out now. A watch on your wrist counts down from five minutes. Five cubes of the playground are turned the wrong way: hold the grip on one and turn it back until it fits. When all five fit, the world falls apart and you have ten seconds to get into the mouth of the clown at the entrance. Too late, and you die. A torn off arm now stays off until you die, and it bleeds a huge pool: whatever touches the blood gets bloody. Everybody in the server needs this version"
@@ -79,10 +83,6 @@
     {
       "name": "1.16.0",
       "notes": "Sound and vibration everywhere: hands on grass, wood, metal and stone, jumps, falls and slides, the menu, the loading screen, the night, the lamps, the monster, the other monkeys and the shapeshifter. All sounds are free recordings"
-    },
-    {
-      "name": "1.15.0",
-      "notes": "All sound effects are gone: the glass on the loading screen and the shapeshifter are silent now"
     }
   ]
 }

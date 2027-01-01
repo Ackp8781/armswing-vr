@@ -7,6 +7,7 @@ public class Monster : MonoBehaviour
     public Transform hips, spine, chest, neck, head, jaw;
     public Transform[] upper, fore, hand, fingers; // left, right
     public Renderer skin;
+    public Legs legs;                              // only the hunter has them; the loading screen shows nothing that far down
     public Transform[] halos;                      // the shine of its eyes, only seen from far away
     public Vector3 lamp;                           // the lamp above it, in map coordinates
     public float yaw;                              // which way the body faces; 0 is +z on the map
@@ -23,15 +24,20 @@ public class Monster : MonoBehaviour
         public float claw;                         // how far the fingers are bent, in radians
         public bool still;                         // the head is not tilted
         public bool stands;                        // it stays where it was put, and eyes does not count
+        public bool free;                          // its root was already turned the way it should be; frame then says how it stands, which a climbing body does not do upright
+        public Quaternion frame = Quaternion.identity;
+        public static readonly Vector3 Hang = new Vector3(1, -0.45f, -0.25f); public Vector3 elbows = Hang; // where the elbows go: to the side, up, forward
     }
+    [System.NonSerialized] public Vector4 gulp, throat; // it is drawn into a hole, see Nest.cs: where that is in Unity's coordinates and how much of it happens; which way in, and how narrow it gets
     [System.NonSerialized] public Strings strings; // has to be there before the first step
 
     static readonly int Over = Shader.PropertyToID("_Over"), Sink = Shader.PropertyToID("_Sink"), Sky = Shader.PropertyToID("_Sky");
+    static readonly int GulpId = Shader.PropertyToID("_Gulp"), ThroatId = Shader.PropertyToID("_Throat");
     MaterialPropertyBlock block;
     Vector3 jawRest, chestRest;
     Vector2 aim, look;                             // left-right and down, in radians
     float near, nextLook, tilt, swing, swingSpeed;
-    bool begun;
+    bool begun; Transform rings;
 
     // A slow random value from -1 to 1. Every line has its own rhythm.
     static float Drift(float t, float line) => Mathf.Clamp(Mathf.PerlinNoise(t, line * 7.31f) * 2 - 1, -1, 1);
@@ -40,14 +46,15 @@ public class Monster : MonoBehaviour
     public void Step(float dt, float t, Vector3 player, float light)
     {
         if (!begun) { begun = true; block = new MaterialPropertyBlock(); jawRest = jaw.localPosition; chestRest = chest.localPosition; }
-        Vector3 to = player - G.U(head.position);
+        Vector3 to = player - G.U(head.position); if (strings.free) { to = Quaternion.Inverse(strings.frame) * to; yaw = 0; }
         float flat = new Vector2(to.x, to.z).magnitude, way = Mathf.Atan2(to.x, to.z);
         var s = strings;
-        G.Place(transform, G.U(transform.position), G.Turn(G.Up, yaw));
+        if (!s.free) G.Place(transform, G.U(transform.position), G.Turn(G.Up, yaw));
         Vector3 feet = player - G.U(transform.position);
         float away = new Vector2(feet.x, feet.z).magnitude;
         near = s.bend;
-        foreach (var h in halos) h.localScale = new Vector3(1, 1, 0) * (0.03f + 0.17f * G.Smooth(5, 16, away)) + Vector3.forward;
+        bool eaten = gulp.w > 0 && Vector3.Dot(head.position - (Vector3)gulp, throat) > -0.3f; if (s.free) { if (rings == null) rings = head.Find("Rings"); if (rings != null) rings.localScale = eaten ? Vector3.zero : Vector3.one; }
+        foreach (var h in halos) h.localScale = new Vector3(1, 1, 0) * (eaten ? 0 : 0.03f + 0.17f * G.Smooth(5, 16, away)) + Vector3.forward;
 
         // the head stays still, then jumps to where you are now
         var want = new Vector2(Mathf.Clamp(G.Wrap(way - yaw), -1.25f, 1.25f), Mathf.Clamp(Mathf.Atan2(-to.y, Mathf.Max(flat, 0.3f)), -0.6f, 0.95f));
@@ -63,7 +70,7 @@ public class Monster : MonoBehaviour
 
         // breathing, and bending down to somebody who is close
         float breath = Mathf.Sin(t * 1.25f), lean = near * 1.05f, shake = near * Mathf.Sin(t * 23) * 0.010f;
-        var body = G.Turn(G.Up, yaw);
+        var body = s.free ? s.frame : G.Turn(G.Up, yaw);
         hips.localRotation = G.U(G.Turn(G.Back, Drift(t * 0.2f, 3) * 0.03f));
         spine.localRotation = G.U(G.Turn(G.Right, lean * 0.45f - breath * 0.012f));
         chest.localRotation = G.U(G.Turn(G.Right, lean * 0.55f + breath * 0.028f) * G.Turn(G.Up, look.x * 0.22f));
@@ -92,7 +99,8 @@ public class Monster : MonoBehaviour
         light *= s.power;
         Vector3 u = G.U(lamp);
         block.SetVector(Over, new Vector4(u.x, u.y, u.z, light));
-        skin.SetPropertyBlock(block);
+        block.SetVector(GulpId, gulp); block.SetVector(ThroatId, throat);
+        skin.SetPropertyBlock(block); if (legs != null) legs.skin.SetPropertyBlock(block);
     }
 
     // Bends an arm so that the palm lies where it should. The elbow goes out to the side.
@@ -104,7 +112,7 @@ public class Monster : MonoBehaviour
         Vector3 wrist = s.palms[i] - turn * new Vector3(-0.035f * side, -0.15f, 0.065f), from = G.U(upper[i].position), way = wrist - from;
         float a = fore[i].localPosition.magnitude, b = hand[i].localPosition.magnitude, far = Mathf.Clamp(way.magnitude, 0.2f, a + b - 0.01f), along = (a * a + far * far - b * b) / (2 * far);
         way.Normalize();
-        Vector3 aside = Vector3.ProjectOnPlane(body * new Vector3(side, -0.45f, -0.25f), way).normalized;
+        Vector3 aside = Vector3.ProjectOnPlane(body * new Vector3(side * s.elbows.x, s.elbows.y, s.elbows.z), way).normalized;
         Aim(upper[i], fore[i], from + way * along + aside * Mathf.Sqrt(Mathf.Max(0, a * a - along * along)), s.reach);
         Aim(fore[i], hand[i], wrist, s.reach);
         hand[i].rotation = Quaternion.Slerp(hand[i].rotation, G.U(turn), s.reach);

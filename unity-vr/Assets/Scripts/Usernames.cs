@@ -87,5 +87,9 @@ public class Usernames
     public Task Prove(string me, string word) => Ask("POST", Uri.EscapeDataString(me) + "/public/item-batch", new Batch { data = { new Pair { key = "proof", value = word } } });
     public async Task<string> Proof(string id) => JsonUtility.FromJson<Items>(await Ask("GET", Uri.EscapeDataString(id) + "/public/items?keys=proof")).results.FirstOrDefault(i => i.key == "proof")?.value ?? "";
 
+    // The ranks the owner has given, see Ranks.cs. They count only in the data of the owner.
+    public Task SaveRanks(string me, string list) => Ask("POST", Uri.EscapeDataString(me) + "/public/item-batch", new Batch { data = { new Pair { key = "ranks", value = list } } });
+    public async Task<string> ReadRanks(string owner) => JsonUtility.FromJson<Items>(await Ask("GET", Uri.EscapeDataString(owner) + "/public/items?keys=ranks")).results.FirstOrDefault(i => i.key == "ranks")?.value ?? "";
+
     public Task Free(string me) => Ask("DELETE", Uri.EscapeDataString(me) + "/public/items/username");
 }

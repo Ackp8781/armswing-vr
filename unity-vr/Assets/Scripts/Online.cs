@@ -63,6 +63,7 @@ public class Online
         this.services = services; this.profile = profile; names = new Usernames(() => Auth.AccessToken);
         talk = new Talk(() => services == null ? VivoxService.Instance : services.GetVivoxService()); talk.Changed += () => Changed?.Invoke();
         net.Claimed += Doubt; net.Challenged += word => _ = Prove(word); net.Proven += n => _ = Judge(n); net.Kicked += id => _ = ThrowOut(id);
+        net.Ordered += (what, v) => { if (what == Net.Rerank) _ = ReadRanks(); };
         net.Lost += () => { if (session != null && !leaving) _ = Leave("Connection lost."); };
     }
 
@@ -113,7 +114,7 @@ public class Online
             net.myName = myName; net.myPlayerId = me.PlayerId;
             signedIn = true;
         });
-        await CheckOwner();
+        await CheckOwner(); await ReadRanks();
         if (signedIn && !friendsReady) await StartFriends();
         if (signedIn) await Refresh();
     }
@@ -145,21 +146,76 @@ public class Online
         try { var first = await names.Find(ownerUser); isOwner = first?.id == net.myPlayerId; notFirst = first != null && !isOwner; Changed?.Invoke(); } catch (Exception e) { Debug.LogWarning("[online] owner: " + e.Message); }
     }
 
+    // ---------------------------------------------------------------- the ranks, see Ranks.cs
+
+    public byte given;                  // the rank the owner gave you, or 0
+    public byte Rank => isOwner ? Ranks.Owner : given;
+    public Dictionary<string, byte> ranked = new Dictionary<string, byte>(); // who has which, by player id
+    public event Action<byte> RankIs;   // yours has changed while you play
+    string keeper = ""; float rankIn = 60; bool reading, again, saving;
+    public string UserOf(string id) => id == net.myPlayerId ? myUser : Who(id)?.user ?? "";
+
+    // Reads the owner's list: for your own rank, and as the host for everybody whose orders count here.
+    async Task ReadRanks()
+    {
+        if (!signedIn) return;
+        if (reading) { again = true; return; }
+        reading = true; rankIn = 60;
+        try
+        {
+            do
+            {
+                again = false;
+                if (keeper == "") keeper = (await names.Find(ownerUser))?.id ?? "";
+                if (keeper != "") ranked = Ranks.Read(await names.ReadRanks(keeper));
+            } while (again);
+            ranked.TryGetValue(net.myPlayerId, out byte mine);
+            if (net.Hosting) foreach (var p in net.peers.ToList())
+            {
+                ranked.TryGetValue(p.Value.playerId, out byte now); byte old = net.RankOf(p.Key);
+                if (old is > 0 and < Ranks.Owner && old != now) net.Trust(p.Key, now);
+            }
+            if (mine != given) { given = mine; claimIn = 0.5f; claims = 0; net.myRank = Rank; if (!isOwner) RankIs?.Invoke(mine); }
+            Changed?.Invoke();
+        }
+        catch (Exception e) { Debug.LogWarning("[online] ranks: " + e.Message); rankIn = 15; }
+        finally { reading = false; }
+    }
+
+    // For the owner: gives a player a rank, or takes it away with 0. A player in this server has it at once, others within a minute.
+    public async Task<bool> GiveRank(string id, byte rank)
+    {
+        if (!isOwner || saving || string.IsNullOrEmpty(id) || id == net.myPlayerId || rank != 0 && !Ranks.Given.Contains(rank)) return false;
+        saving = true;
+        try
+        {
+            var list = Ranks.Read(await names.ReadRanks(net.myPlayerId)); // never from memory: another headset may have changed it
+            if (rank == 0) list.Remove(id); else list[id] = rank;
+            await names.SaveRanks(net.myPlayerId, Ranks.Write(list)); ranked = list;
+            foreach (var p in net.peers.ToList()) if (p.Value.playerId == id) net.GiveOrder(Net.Rerank, p.Key, Vector3.zero);
+            return true;
+        }
+        catch (Exception e) { Debug.LogWarning("[online] giving a rank: " + e.Message); return false; }
+        finally { saving = false; Changed?.Invoke(); }
+    }
+
     public bool ShouldBeOwner => signedIn && myUser == ownerUser;
     float claimIn, lookIn = 5; int claims;
-    // Call every frame. In somebody else's server the owner asks the host to obey.
+    // Call every frame. In somebody else's server the owner asks the host to obey, and so does everybody with another rank.
     public void Step(float dt)
     {
+        net.myRank = Rank;
+        if (signedIn && (rankIn -= dt) <= 0) _ = ReadRanks();
         // the question at the start can get lost, so it is asked again until there is an answer
         if (!ShouldBeOwner || isOwner || notFirst) lookIn = 5;
         else if ((lookIn -= dt) <= 0) { lookIn = 10; _ = CheckOwner(); }
-        if (!isOwner || !InServer || net.Hosting || net.Obeyed || !net.Ready) { claimIn = 1; claims = 0; ownerWaits = false; return; }
+        if (Rank == 0 || !InServer || net.Hosting || net.Given == Rank || !net.Ready) { claimIn = 1; claims = 0; ownerWaits = false; return; }
         if ((claimIn -= dt) > 0) return;
         ownerWaits = claims++ < 3; claimIn = 12;
         if (ownerWaits) net.SendClaim();
     }
 
-    // Host: anybody can say that they are the owner. The proof is a word made up here, which the owner writes into the owner's own
+    // Host: anybody can say that they are the owner or have a rank. The proof is a word made up here, which they write into their own
     // public data, where nobody else can write. The server's id is part of it, so a proof is worth nothing in another server.
     readonly Dictionary<byte, (Peer who, string word)> doubts = new Dictionary<byte, (Peer, string)>();
     void Doubt(byte number)
@@ -172,7 +228,7 @@ public class Online
 
     async Task Prove(string word)
     {
-        if (!isOwner || session == null || word.Length != 32) return;
+        if (Rank == 0 || session == null || word.Length != 32) return;
         try { await names.Prove(net.myPlayerId, word + " " + session.Id); net.SendProof(); } catch (Exception e) { Debug.LogWarning("[online] proof: " + e.Message); }
     }
 
@@ -181,9 +237,12 @@ public class Online
         if (!doubts.Remove(number, out var d) || session == null) return;
         try
         {
-            string want = d.word + " " + session.Id; var owner = await names.Find(ownerUser);
-            if (owner == null || await names.Proof(owner.id) != want) { Debug.LogWarning("[online] somebody else said to be the owner"); return; }
-            if (net.peers.TryGetValue(number, out var p) && p == d.who) net.Trust(number);
+            // the word shows that they are who they say; the owner's list shows what that player may do
+            string want = d.word + " " + session.Id, id = d.who.playerId;
+            if (id == "" || await names.Proof(id) != want) { Debug.LogWarning("[online] somebody else said to be a player with a rank"); return; }
+            var owner = await names.Find(ownerUser); if (owner == null) return;
+            byte rank = Ranks.Owner; if (owner.id != id) Ranks.Read(await names.ReadRanks(owner.id)).TryGetValue(id, out rank);
+            if (rank > 0 && net.peers.TryGetValue(number, out var p) && p == d.who) net.Trust(number, rank);
         }
         catch (Exception e) { Debug.LogWarning("[online] owner: " + e.Message); }
     }
@@ -194,6 +253,8 @@ public class Online
         try { if (session != null && session.IsHost && session.Players.Any(p => p.Id == id)) await session.AsHost().RemovePlayerAsync(id); }
         catch (Exception e) { Debug.LogWarning("[online] kick: " + e.Message); }
     }
+
+    public Task SaveOwnList(string list) => names.SaveRanks(net.myPlayerId, list); // for the online check: somebody who writes a list of their own
 
     // Gives the username back. For test players, before they are deleted.
     public Task FreeName() => names.Free(net.myPlayerId);

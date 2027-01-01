@@ -27,10 +27,53 @@ public static class BellCheck
         }
         public void Step(float t)
         {
-            grasp.Step(Dt, 0, -1, false, 0); net.Step(Dt, new Stance { neck = new Pose3(loco.Head - new Vector3(0, 0.22f, 0), Quaternion.identity), left = new Pose3(loco.Head, Quaternion.identity), right = new Pose3(loco.Head, Quaternion.identity), head = view });
+            mimic.Step(Dt, t, view, hands, new[] { Quaternion.identity, Quaternion.identity }, false, there); net.Step(Dt, new Stance { neck = new Pose3(loco.Head - new Vector3(0, 0.22f, 0), Quaternion.identity), left = new Pose3(loco.Head, Quaternion.identity), right = new Pose3(loco.Head, Quaternion.identity), head = view });
             bells.Step(Dt, t, view, hands, there, false);
         }
         public void Face(Vector3 at) { Vector3 w = at - loco.Head; view = Quaternion.LookRotation(-w.normalized, Vector3.up); }
+    }
+
+    // What it sees and hears: it must go for that one and for nobody else.
+    public static void RunSense()
+    {
+        EditorSceneManager.OpenScene(SceneMaker.ScenePath); Physics.SyncTransforms(); var game = UnityEngine.Object.FindAnyObjectByType<Game>(); game.GetComponent<Sounds>().Learn(); game.updateLabel.text = "";
+        var me = new Player(game, true, 3); var bells = me.bells; var guest = new Player(game, false, 8); guest.net.myPlayerId = "g"; float t = 0; var heard = new List<string>(); Sounds.Heard += (n, a, l) => heard.Add(n);
+        me.net.Open(new NetworkSettings(), true, NetworkEndpoint.LoopbackIpv4, default); guest.net.Open(new NetworkSettings(), false, NetworkEndpoint.LoopbackIpv4, NetworkEndpoint.LoopbackIpv4.WithPort(me.net.Port)); float[] voice = new float[2]; bells.Voice = n => n < 2 ? voice[n] : 0;
+        void Play(float s, Action each = null) { int k = 0; for (float end = t + s; t < end; t += Dt) { me.Step(t); guest.Step(t); each?.Invoke(); if (++k % 3 == 0) System.Threading.Thread.Sleep(1); } }
+        Vector3 Floor(Vector3 p) { p.y = World.FloorUnder(p + V(0, 2, 0)); return p; } var r = new System.Random(7);
+        bool Free(Vector3 p) => World.FloorUnder(p + V(0, 2, 0)) < 0.3f && World.Clear(Floor(p) + V(0, 1, 0), 0.6f);
+        // a place for it, looking along +z, and a place for somebody at this angle and distance, with or without something in between
+        bool Find(float angle, float far, bool open, out Vector3 at, out Vector3 who)
+        {
+            for (int i = 0; i < 20000; i++) { at = Floor(V(r.NextDouble() * 70 - 35, 0, r.NextDouble() * 70 - 35)); who = Floor(at + V(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * far); if (!Free(at) || !Free(who)) continue; bool clear = true, shut = true; for (float h = 0.4f; h < 1.6f; h += 0.3f) for (int k = -2; k < 3; k++) { bool hit = World.Sweep(at + V(k * 0.5, h, 0), who + V(0, 1.6, 0), 0.04f, out _); clear &= !hit; shut &= hit; } if (open ? clear : shut) return true; }
+            at = who = default; Say("NO PLACE"); return false;
+        }
+        Vector3 away = Floor(V(52, 0, -52));
+        // it stands there, and after this long: whom does it know of?
+        string Go(Vector3 at, Vector3 mine, Vector3 theirs, float s, Action each = null)
+        {
+            bells.Hush(); voice[0] = voice[1] = 0; me.mimic.Free(); guest.mimic.Free(); Stand2(me, mine); Stand2(guest, theirs); Play(0.1f); for (int i = 0; i < 17 * 8; i++) { t += 0.125f; bells.Step(0.125f, t, me.view, me.hands, true, false); } Play(1.2f); bells.Hush(); heard.Clear();
+            bells.Emerge(at, 0, 0.05f, 99); int who = -1; float took = 0, from = t; Play(s, () => { each?.Invoke(); if (who < 0 && bells.Aware) { who = bells.Prey; took = t - from; } }); return who < 0 ? "nobody" : $"{(who == 0 ? "host" : "guest")} after {took:F1} s";
+        }
+        void Stand2(Player p, Vector3 at) { p.loco.Teleport(at); p.hands[0] = p.hands[1] = null; }
+        Vector3 a, b; const float Pi = Mathf.PI;
+        Find(0, 14, true, out a, out b); Say($"14 m in front of it, still: {Go(a, b, away, 1)} (want host)"); Say($"runs: after 1 s {Vector3.Distance(bells.Where, a):F1} m from where it stood"); Play(0.7f); Say($"growls when it notices {heard.Count(x => x == "growl") > 0}, for the guest too {guest.bells.Out}");
+        Find(0, 26, true, out a, out b); Say($"26 m in front of it, still: {Go(a, b, away, 0.6f)} (want nobody)");
+        Find(Pi, 9, true, out a, out b); Say($"9 m behind it, still: {Go(a, b, away, 1)} (want nobody)");
+        int n = 0; Say($"9 m behind it, somebody who runs: {Go(a, b, away, 1.4f, () => me.loco.Teleport(b + V(Mathf.Sin(n++ * 0.05f) * 2f, 0, 0)))} (want host)");
+        n = 0; Say($"9 m behind it, somebody who creeps: {Go(a, b, away, 1, () => me.loco.Teleport(b + V(Mathf.Sin(n++ * 0.016f) * 0.8f, 0, 0)))} (want nobody)");
+        Find(0, 12, false, out a, out b); Say($"12 m away behind something, still: {Go(a, b, away, 0.8f)} (want nobody)");
+        Say($"the same, and speaks: {Go(a, b, away, 1.4f, () => voice[0] = 0.5f)} (want host)"); Say($"the same place, the guest: {Go(a, away, b, 1.4f, () => voice[1] = 0.5f)} (want guest)");
+        // the nearest one is silent behind its back, the other one further away in front of it
+        Vector3 c; do Find(0, 15, true, out a, out b); while (!Free(c = Floor(a + V(0, 0, -6)))); Say($"host silent 6 m behind it, guest 15 m in front: {Go(a, c, b, 1)} (want guest)");
+        Say($"host in front at 15 m, guest speaks loudly 6 m behind: {Go(a, b, c, 1, () => voice[1] = 1)} (either, and only one)");
+        // it loses somebody: it goes to where that one was, and then looks elsewhere
+        Find(0, 14, true, out a, out b); Go(a, b, away, 1.1f); me.there = false; float near = 99, forgot = -1, since = t; Play(25, () => { near = Mathf.Min(near, Vector3.Distance(bells.Mid, b)); if (forgot < 0 && !bells.Knows) forgot = t - since; }); Say($"lost: goes to where you were, {near:F1} m from there, looks round after {forgot:F1} s, knows of nobody {!bells.Aware}");
+        bells.Noise(b, 200); Say($"a noise: goes there {bells.Knows}"); near = 99; Play(25, () => near = Mathf.Min(near, Vector3.Distance(bells.Mid, b))); Say($"came {near:F1} m near to it");
+        float way = 0, top = 0, still = 0; Vector3 was = bells.Mid; var seen = new HashSet<Vector2Int>(); double worst = 0; var watch = new System.Diagnostics.Stopwatch(); int out_ = 0;
+        for (int i = 0; i < 72 * 150; i++) { t += Dt; watch.Restart(); bells.Step(Dt, t, me.view, me.hands, true, false); worst = Math.Max(worst, watch.Elapsed.TotalMilliseconds); if (!bells.Out) out_++; float d = Vector3.Distance(was, bells.Mid); way += d; if (bells.Aware == false) top = Mathf.Max(top, d < 0.5f ? d / Dt : 0); if (d < 0.001f) still += Dt; was = bells.Mid; seen.Add(new Vector2Int(Mathf.RoundToInt(was.x / 10), Mathf.RoundToInt(was.z / 10))); }
+        Say($"150 s with nobody near: went {way:F0} m, at most {top:F1} m/s, stood {still:F0} s, was in {seen.Count} parts of 10 m, away {out_ / 72} s, leaps {bells.Leaps}, slowest frame {worst:F1} ms");
+        guest.net.Close(); me.net.Close(); Say("sense check done");
     }
 
     public static void Run()
@@ -54,28 +97,28 @@ public static class BellCheck
         // wait for it with the back turned, then look at it
         if (!bells.Out) { bells.Wake(loco.Head); Play(2); }
         float start = Vector3.Distance(bells.Where, loco.Head); Play(1.5f, () => { if (bells.Out) me.Face(loco.Head * 2 - bells.Where - V(0, 1.5, 0)); }); Say($"with the back turned: from {start:F1} to {Vector3.Distance(bells.Where, loco.Head):F1} m");
-        // stared at it stays, but for a jump now and then
-        if (!bells.Out) { bells.Wake(loco.Head); Play(2); }
+        // it comes just as fast when it is looked at, and never jumps
+        if (!bells.Out || Vector3.Distance(bells.Where, loco.Head) < 8) { bells.Hush(); Play(1); bells.Wake(loco.Head); Play(0.3f); }
         Vector3 was = bells.Where; float moved = 0; int jumps = 0; Play(4, () => { if (!bells.Out) return; me.Face(bells.Where + V(0, 1.6, 0)); float d = Vector3.Distance(was, bells.Where); if (d > 0.9f) jumps++; else moved += d; was = bells.Where; });
-        Say($"looked at for 4 s: crept {moved:F2} m (want about 0), jumps {jumps}"); if (bells.Out) { Play(0.5f, () => me.Face(bells.Where + V(0, 1.6, 0))); Shot("hunter"); game.mood.Step(5, loco.Head, me.view * G.Forward); }
+        Say($"looked at for 4 s: walked {moved:F2} m (up to {4 * Bells.Fast:F0}, less because it gets you), jumps {jumps} (want 0), {bells.beast.legs.Steps} steps, feet slipped {bells.beast.legs.Slid * 1000:F1} mm"); if (bells.Out) { Play(0.5f, () => me.Face(bells.Where + V(0, 1.6, 0))); Shot("hunter"); game.mood.Step(5, loco.Head, me.view * G.Forward); }
         // turned away again it gets you
         float caught = -1; from_ = t; if (!bells.Out) bells.Wake(loco.Head);
-        Play(45, () => { if (bells.Out) me.Face(loco.Head * 2 - bells.Where - V(0, 1.6, 0)); if (caught < 0 && me.grasp.Scares) caught = t - from_; }); Say($"caught after {caught:F1} s, and back at the start {new Vector2(loco.Head.x, loco.Head.z).magnitude < 3}");
+        Play(45, () => { if (caught < 0 && !bells.Knows) bells.Noise(loco.Head, 500); if (bells.Out) me.Face(loco.Head * 2 - bells.Where - V(0, 1.6, 0)); if (caught < 0 && me.grasp.Scares) caught = t - from_; }); while (me.mimic.Now == Mimic.State.Dead) Play(Dt); Say($"caught after {caught:F1} s, and back at the start {new Vector2(loco.Head.x, loco.Head.z).magnitude < 3}");
         // all over the map, from many places
         int came = 0, got = 0; var r = new System.Random(4); var far = new List<string>();
         for (int i = 0; i < 10; i++)
         {
-            Vector3 p = bells.spots[i % bells.spots.Length] + V(2, 0, 2); p.y = World.FloorUnder(p + V(0, 2, 0)); me.there = true; Stand(me, p, p + V(1, 1.6, 0)); Play(7); bells.Wake(loco.Head); bool c = false, g = false; Vector3 last = Vector3.zero;
-            for (float e = t + 40; t < e && !g;) Play(0.1f, () => { c |= bells.Out; g |= me.grasp.Scares; if (bells.Out) { last = bells.Where; me.Face(loco.Head * 2 - bells.Where - V(0, 1.6, 0)); } }); if (c) came++; if (g) got++; else far.Add($"{p} {Vector3.Distance(last, loco.Head):F1}");
+            Vector3 p = bells.spots[i % bells.spots.Length] + V(2, 0, 2); p.y = World.FloorUnder(p + V(0, 2, 0)); me.there = true; Stand(me, p, p + V(1, 1.6, 0)); me.mimic.Free(); Play(7); me.mimic.Free(); bells.Wake(loco.Head); bool c = false, g = false; Vector3 last = Vector3.zero;
+            me.mimic.Free(); for (float e = t + 40; t < e && !g;) Play(0.1f, () => { c |= bells.Out; if (!bells.Knows) bells.Noise(loco.Head, 500); g |= me.grasp.Scares; if (bells.Out) { last = bells.Where; me.Face(loco.Head * 2 - bells.Where - V(0, 1.6, 0)); } }); if (c) came++; if (g) got++; else far.Add($"{p} {Vector3.Distance(last, loco.Head):F1}");
         }
         Say($"from 10 places: came {came}, got you {got} {string.Join("; ", far)}");
         // on top of something high
         Vector3 top = default; for (int i = 0; i < 4000 && top == default; i++) { Vector3 p = V(r.NextDouble() * 60 - 30, 6, r.NextDouble() * 60 - 30); p.y = World.FloorUnder(p); if (p.y > 1.5f && p.y < 4 && World.Clear(p + V(0, 1.1, 0), 0.5f)) top = p; }
-        Stand(me, top, top + V(1, 1.6, 0)); Play(7); bells.Wake(loco.Head); bool high = false; Play(45, () => { high |= me.grasp.Scares; if (bells.Out) me.Face(loco.Head * 2 - bells.Where - V(0, 1.6, 0)); }); Say($"on a platform {top.y:F1} m up it got you: {high}");
+        Stand(me, top, top + V(1, 1.6, 0)); me.mimic.Free(); Play(7); me.mimic.Free(); bells.Wake(loco.Head); bool high = false; Play(45, () => { high |= me.grasp.Scares; if (bells.Out) me.Face(loco.Head * 2 - bells.Where - V(0, 1.6, 0)); }); Say($"on a platform {top.y:F1} m up it got you: {high}");
 
         // with somebody else
         guest = new Player(game, false, 8); guest.net.myPlayerId = "g"; me.net.Open(new NetworkSettings(), true, NetworkEndpoint.LoopbackIpv4, default); guest.net.Open(new NetworkSettings(), false, NetworkEndpoint.LoopbackIpv4, NetworkEndpoint.LoopbackIpv4.WithPort(me.net.Port));
-        Stand(me, V(0, 0, 2), V(0, 1.6, -5)); Stand(guest, V(0, 0, 4), V(0, 1.6, -5)); Play(3.5f);
+        Stand(me, V(0, 0, 2), V(0, 1.6, -5)); Stand(guest, V(0, 0, 4), V(0, 1.6, -5)); Play(9);
         Say($"same bells for both: {bells.Seed == guest.bells.Seed && Enumerable.Range(0, 4).All(i => Vector3.Distance(bells.Bell(i), guest.bells.Bell(i)) < 0.1f)}");
         Ring(guest, 1); Play(0.5f); Say($"the guest strikes one: host {bells.Done}, guest {guest.bells.Done} (want 1 1)");
         bool both = false; bool hit = false; bells.Wake(guest.loco.Head); float apart = 0; Play(40, () => { if (bells.Out && guest.bells.Out) { both = true; apart = Mathf.Max(apart, Vector3.Distance(bells.Where, guest.bells.Where)); guest.Face(guest.loco.Head * 2 - bells.Where); } hit |= guest.grasp.Scares; }); Say($"both see it {both}, at most {apart:F1} m apart; it got the lonely guest {hit}");

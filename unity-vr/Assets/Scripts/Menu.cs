@@ -250,10 +250,10 @@ public class Menu : MonoBehaviour
             return;
         }
         Say("Pokol " + Application.version, W - 3, H + 3, 2.8f, Dim, 1);
-        // only the owner sees this. On a full list of players there is no room for it
-        if (online.ShouldBeOwner && tab is "servers" or "friends" && !(tab == "servers" && online.InServer && online.players.Count > 6))
+        // only the owner and those with another rank see this. On a full list of players there is no room for it
+        if ((online.ShouldBeOwner || online.Rank > 0) && tab is "servers" or "friends" && !(tab == "servers" && online.InServer && online.players.Count > 6))
         {
-            if (online.isOwner) Press("OWNER MENU", 3, 78, 36, 8.4f, () => { Open = false; Sounds.Play("close", G.U(transform.position), 0.6f, 0.7f, 3); gameObject.SetActive(false); openOwner?.Invoke(); }, true);
+            if (online.Rank > 0) Press(online.isOwner ? "OWNER MENU" : "STAFF MENU", 3, 78, 36, 8.4f, () => { Open = false; Sounds.Play("close", G.U(transform.position), 0.6f, 0.7f, 3); gameObject.SetActive(false); openOwner?.Invoke(); }, true);
             else Say(online.notFirst ? "Not the owner: username taken first" : "", 3, 82, 2.8f, Dim, -1, 38);
         }
         if (tab == "servers") { if (online.InServer) Inside(); else Servers(); }

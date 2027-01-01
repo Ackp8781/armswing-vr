@@ -25,10 +25,11 @@ Shader "Game/Map"
             {
                 float2 way = _Mouth.xz - _TorchPos.xz, off = w.xz - _TorchPos.xz; off -= way * saturate(dot(off, way) / max(dot(way, way), 0.01));
                 half far_ = smoothstep(2.0, 5, length(off)) * smoothstep(5, 10, distance(w.xz, _Mouth.xz)), much = _Break * far_;
-                float3 cell = floor(w / 3.2), d = Dice(cell + 71), now = Dice(cell + _BreakTick * 7 + 13); float grid = 0.02 + 0.85 * much;
-                half loose = saturate((much * 1.15 - d.x) * 3);
+                float3 cell = floor(w / 3.2), d = Dice(cell + 71), now = Dice(cell + _BreakTick * 7 + 13); float grid = 0.02 + 1.15 * much;
+                half loose = saturate((much * 1.45 - d.x) * 3);
                 w = lerp(w, round(w / grid) * grid, saturate(much * 3));
-                w.y += loose * loose * (0.6 + 6 * d.y * much); w += (now - 0.5) * loose * 1.3; w.xz += (d.yz - 0.5) * loose * much * 4;
+                float3 mid = (cell + 0.5) * 3.2, r = w - mid; float s, c; sincos((d.z - 0.5) * loose * much * 5, s, c); r.xy = float2(r.x * c - r.y * s, r.x * s + r.y * c); w = mid + r; // loose blocks roll over
+                w.y += loose * loose * (0.6 + 12 * d.y * much); w += (now - 0.5) * loose * 1.8; w.xz += (d.yz - 0.5) * loose * much * 9;
                 return half2(saturate(much * 2.2 - d.z * 0.9), loose > 0.02 ? 0.1 + d.x : 0);
             }
             struct Input { float4 at : POSITION; float2 uv : TEXCOORD0; half4 color : COLOR; float4 light : TEXCOORD1; UNITY_VERTEX_INPUT_INSTANCE_ID };
@@ -44,6 +45,13 @@ Shader "Game/Map"
                 o.away = w - _WorldSpaceCameraPos;
                 return o;
             }
+            // While the world ends: arrows of light on the ground that run from your feet to the way out.
+            half3 Arrows(float3 at, half up)
+            {
+                float2 way = _Mouth.xz - _TorchPos.xz, off = at.xz - _TorchPos.xz; float far_ = max(length(way), 0.1); way /= far_;
+                float along = dot(off, way), side = abs(off.x * way.y - off.y * way.x), k = frac((along + side * 1.1 - _Time.y * 4) / 2.6);
+                return half3(1, 0.16, 0.08) * (0.75 * smoothstep(0.85, 0.7, side) * smoothstep(0.9, 1.6, along) * step(along, far_) * smoothstep(0, 0.06, k) * smoothstep(0.42, 0.36, k) * saturate(up * 4 - 2) * saturate(2 - at.y * 3));
+            }
             half4 frag(Mid i) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
@@ -57,7 +65,7 @@ Shader "Game/Map"
                 half on = saturate(n.y * 5 - 3) * max(saturate(_Ground), saturate(2 - at.y * 12)) * (max(abs(at.x), abs(at.z)) < 62), sky = lerp(i.light.x, g.y * g.y, on), lamp = lerp(i.light.z, g.x, on);
                 half own = i.block > 0.05 ? saturate(i.block - 0.1) * 0.16 * _Break : 0; // loose blocks have a pale light of their own, some more than others, and the fog hides them less
                 half3 light = own * (0.45 + 0.55 * saturate(n.y * 0.5 + 0.5 + n.x * 0.35)) + _SkyLight.rgb * sky * (1 + 3 * _Flash) + _Direct.rgb * saturate(dot(n, _LightDir.xyz)) * Moonlight(at + n * 0.07) + LAMP * lamp * _LampPower + Extra(at, n);
-                return half4(Grain(Fog(lerp(tex2D(_MainTex, i.uv).rgb, 0.42, i.light.w) * i.color * light * rise, i.away * (own > 0 ? 0.55 : 1)), i.pos.xy), 1);
+                return half4(Grain(Fog(lerp(tex2D(_MainTex, i.uv).rgb, 0.42, i.light.w) * i.color * light * rise, i.away * (own > 0 ? 0.55 : 1)), i.pos.xy) + (_Mouth.w > 0.5 ? Arrows(at, n.y) : 0), 1);
             }
             ENDHLSL
         }

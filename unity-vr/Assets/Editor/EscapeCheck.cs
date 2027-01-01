@@ -29,7 +29,7 @@ public static class EscapeCheck
         {
             escape.Grab(hands, turns, grips, there); if (falls && !escape.Out) loco.Step(Dt, hands);
             Game.PoseAvatar(ape, loco, view, hands, turns, Dt);
-            grasp.Step(Dt, 0, -1, false, 0); net.Step(Dt, new Stance { neck = new Pose3(loco.Head - new Vector3(0, 0.22f, 0), Quaternion.identity), left = new Pose3(loco.Head, Quaternion.identity), right = new Pose3(loco.Head, Quaternion.identity), head = view });
+            mimic.Step(Dt, t, view, hands, turns, false, there); net.Step(Dt, new Stance { neck = new Pose3(loco.Head - new Vector3(0, 0.22f, 0), Quaternion.identity), left = new Pose3(loco.Head, Quaternion.identity), right = new Pose3(loco.Head, Quaternion.identity), head = view });
             bells.Step(Dt, t, view, hands, there && !escape.Ending, false); escape.Step(Dt, t, view, there, false);
         }
         public void Face(Vector3 at) { view = Quaternion.LookRotation(-(Quaternion.Inverse(loco.turn) * (at - loco.Head)).normalized, Vector3.up); }
@@ -59,11 +59,12 @@ public static class EscapeCheck
             while (q.Count > 0) { byte p = q.Dequeue(); if (p == 0) break; for (int a = 0; a < 3; a++) foreach (int s in new[] { 1, -1 }) { Vector3 v = Vector3.zero; v[a] = 1; byte n = Escape.Nearest(Quaternion.AngleAxis(90 * s, v) * Escape.Poses[p]); if (!from.ContainsKey(n)) { from[n] = (p, a, s); q.Enqueue(n); } } }
             var way = new List<(int, int)>(); for (byte p = 0; p != pose;) { var (b, a, s) = from[p]; way.Insert(0, (a, s)); p = b; } return way;
         }
-        void Mend(Player p, int k) { foreach (var (a, s) in Way(p.escape.cubes[p.escape.chosen[k]].pose)) Pull(p, k, a, 58 * s); }
+        void Mend(Player p, int k) { foreach (var (a, s) in Way(p.escape.cubes[p.escape.chosen[k]].pose)) Pull(p, k, a, 28 * s); }
+        string Stale() { int n = 0; for (int i = 0; i < it.cubes.Length; i++) { var c = it.cubes[i]; bool now = it.Now == Escape.Phase.Mend && it.chosen.Contains(i) && c.pose != 0; if (!now && (c.frame.enabled || c.raw.Any(g => g.activeSelf))) n++; } return n + " left over from before (want 0)"; }
 
         Say($"{Escape.Poses.Length} ways to lie (want 24), {it.cubes.Length} cubes, {Escape.Count} of them wrong: {string.Join(", ", it.chosen.Select(i => it.cubes[i].name + i))}");
         float low = 1e9f, apart = 1e9f; foreach (int a in it.chosen) foreach (int b in it.chosen) if (a < b) apart = Mathf.Min(apart, Vector3.Distance(it.cubes[a].at, it.cubes[b].at)); foreach (var c in it.cubes) low = Mathf.Min(low, World.Clear(Before(c, c.half + 0.7f) + V(0, 1.2, 0), 0.25f) ? 1 : 0); Say($"nearest two are {apart:F0} m apart; every cube can be reached: {low > 0}");
-        Play(1); Say($"time {it.Left:F0} s of {Escape.Long}");
+        Say($"near the mouth: {it.chosen.Count(i => Vector3.Distance(it.cubes[i].at, it.mouth) < Escape.Near)} (want 2 or more)"); Play(1);
         // every cube, as it should be and turned
         bool shots = Environment.GetEnvironmentVariable("NO_SHOTS") == null;
         if (shots)
@@ -83,27 +84,28 @@ public static class EscapeCheck
         Stand(me, V(0, 0, 3), V(0, 1.2, -4)); me.hands[0] = V(-0.02, 1.16, -0.33); me.turns[0] = Quaternion.LookRotation(Vector3.forward) * G.Turn(G.Up, -Mathf.PI / 2) * G.Turn(G.Forward, Mathf.PI / 2 + 0.9f); me.Face(loco.ToWorld(me.hands[0].Value)); Play(0.3f); Shot("watch", 45); Shot("watch_near", 20); Say($"the watch is {Vector3.Distance(G.U(it.watch.position), loco.ToWorld(me.hands[0].Value)):F2} m from the palm"); me.hands[0] = null;
 
         // turning
-        var first = it.cubes[it.chosen[0]]; byte lay = first.pose; Stand(me, Before(first, first.half + 0.7f), first.at); me.hands[1] = V(0, 1.2, 0.4); me.grips[1] = true; Play(0.2f); Say($"a grip in the empty air holds nothing: {it.Held == -1}"); me.grips[1] = false;
-        Pull(me, 0, 1, 20); Say($"a small pull changes nothing: {first.pose == lay}"); int steps = 0; for (int k = 0; k < 4; k++) { steps += Way(it.cubes[it.chosen[k]].pose).Count; Mend(me, k); } Say($"four mended in {steps} pulls: {it.Done} (want 4), heard {heard.Contains("point")}; all at rest {it.cubes.All(c => c.rests && c.solid.enabled)}");
+        var first = it.cubes[it.chosen[0]]; byte lay = first.pose; Stand(me, Before(first, first.half + 0.7f), first.at); me.hands[1] = Quaternion.Inverse(loco.turn) * (loco.Head + (loco.Head - first.at).normalized * 0.4f - loco.origin); me.grips[1] = true; Play(0.2f); Say($"a grip in the empty air holds nothing: {it.Held == -1}"); me.grips[1] = false;
+        Pull(me, 0, first.hinge, 6); Say($"a small pull changes nothing: {first.pose == lay}"); Pull(me, 0, 1, 40); Say($"pulled in another direction it turns the right way: {first.pose == 0}");
+        var second = it.cubes[it.chosen[1]]; var right = Way(second.pose)[0]; Pull(me, 1, right.axis, -35 * right.sign); Say($"the wrong way: not right yet {second.pose != 0}"); int steps = 0; for (int k = 1; k < Escape.Count - 1; k++) { steps += Way(it.cubes[it.chosen[k]].pose).Count; Mend(me, k); } Say($"the others mended in {steps} pulls: {it.Done} (want {Escape.Count - 1}), heard {heard.Contains("point")}; all at rest {it.cubes.All(c => c.rests && c.solid.enabled)}");
         Pull(me, 0, 1, 60); Say($"one that fits cannot be turned again: {first.pose == 0}");
         // the body sits while a hand turns it
-        var last = it.cubes[it.chosen[4]]; Stand(me, Before(last, last.half + 0.7f), last.at); me.falls = true; loco.sits = true; me.hands[1] = Quaternion.Inverse(loco.turn) * (last.at + (loco.Head - last.at).normalized * last.half * 0.9f - loco.origin); me.grips[1] = true; Vector3 head = loco.Head; Play(0.5f); Say($"held: {it.Held == it.chosen[4]}, the head went {Vector3.Distance(head, loco.Head):F2} m"); me.falls = false; loco.sits = false; me.grips[1] = false; Play(0.2f);
+        var last = it.cubes[it.chosen[Escape.Count - 1]]; Stand(me, Before(last, last.half + 0.7f), last.at); me.falls = true; loco.sits = true; me.hands[1] = Quaternion.Inverse(loco.turn) * (last.at + (loco.Head - last.at).normalized * last.half * 0.9f - loco.origin); me.grips[1] = true; Vector3 head = loco.Head; Play(0.5f); Say($"held: {it.Held == it.chosen[Escape.Count - 1]}, the head went {Vector3.Distance(head, loco.Head):F2} m"); me.falls = false; loco.sits = false; me.grips[1] = false; Play(0.2f);
 
-        // the end: from the far end of the park
-        Mend(me, 4); Say($"all fit {it.Done}, the world ends {it.Ending}, {it.Left:F1} s, {Vector3.Distance(loco.Head, it.mouth):F0} m from the mouth, looking at it {Vector3.Angle(loco.turn * me.view * G.Forward, Vector3.ProjectOnPlane(it.mouth - loco.Head, Vector3.up)):F0} degrees off; music {heard.Contains("escape")}");
-        me.view = Quaternion.identity; me.Face(it.mouth); foreach (float at in new[] { 9f, 6f, 3f, 0.6f }) { while (it.Left > at) Play(Dt); Shot("end" + at); if (at == 3) { var v = me.view; me.view = Quaternion.LookRotation(-V(0.5, 0.05, -1), Vector3.up); Shot("end_park"); me.view = v; } }
-        int died = me.died; Play(1); Say($"too late: died {me.died - died} (want 1), scare {me.grasp.Scares}, back at the start {new Vector2(loco.Head.x, loco.Head.z).magnitude < 3}"); byte seed0 = it.Seed; Play(4); Say($"a new round: {it.Now}, {it.Left:F0} s, {it.Done} fit, broken {it.Broken:F2}"); Shot("again");
+        // the end: everybody stays where they are
+        Shot("watch_far"); var (ax, sg) = Way(last.pose)[0]; Vector3 stood = Vector3.zero; Pull(me, Escape.Count - 1, ax, 28 * sg); stood = Before(last, last.half + 0.7f); Say($"stays in place: {Vector3.Distance(new Vector3(loco.Head.x, 0, loco.Head.z), new Vector3(stood.x, 0, stood.z)):F1} m away (want less than 1)"); Say($"all fit {it.Done}, the world ends {it.Ending}, {it.Left:F1} s, {Vector3.Distance(loco.Head, it.mouth):F0} m from the mouth; music {heard.Contains("escape")}");
+        Stand(me, V(2, 0, 24), it.mouth); foreach (float at in new[] { 9f, 6f, 3f, 0.6f }) { while (it.Left > at) Play(Dt); Shot("end" + at); if (at == 3) { var v = me.view; me.view = Quaternion.LookRotation(-V(0.5, 0.05, -1), Vector3.up); Shot("end_park"); me.view = v; } }
+        int died = me.died; Play(1); bool face = me.grasp.Scares; Play(2); bool black = me.mimic.Blind; Play(5.2f); Say($"too late: died {me.died - died} (want 1), scare {face}, black {black}, alive again {me.mimic.Now}, back at the start {new Vector2(loco.Head.x, loco.Head.z).magnitude < 3}"); byte seed0 = it.Seed; Play(4); Say($"a new round: {it.Now}, {it.Left:F0} s, {it.Done} fit, broken {it.Broken:F2}, {Stale()}"); Shot("again");
         // through the mouth, on foot, as a body that has to fit through
-        for (int k = 0; k < 5; k++) Mend(me, k); Say($"again all fit: {it.Ending}"); Vector3 go = it.mouth - V(0, 0, 6); go.y = World.FloorUnder(go); Stand(me, go, it.mouth); me.falls = true; float walked = 0;
+        for (int k = 0; k < Escape.Count; k++) Mend(me, k); Say($"again all fit: {it.Ending}"); Vector3 go = it.mouth - V(0, 0, 6); go.y = World.FloorUnder(go); Stand(me, go, it.mouth); me.falls = true; float walked = 0;
         while (it.Ending && !it.Out && walked < 9) { loco.velocity = V(0, 0, 4); Play(Dt); walked += Dt; } Say($"walked in after {walked:F1} s: out {it.Out}, at {loco.Head}"); died = me.died; Play(0.5f); Shot("out"); Play(2); Say($"alone it does not wait: {it.Now}; died {me.died - died} (want 0), dark {me.grasp.Shut:F1}"); Play(4); Say($"next round {it.Now}, out {it.Out}, back at the start {new Vector2(loco.Head.x, loco.Head.z).magnitude < 3}"); me.falls = false;
-        // time runs out
-        died = me.died; Stand(me, V(20, 0, 0), V(0, 1, 0)); int beats = 0; heard.Clear(); while (it.Now == Escape.Phase.Mend) Play(0.5f); beats = heard.Count(n => n == "heart"); Play(0.3f); Say($"time is up: died {me.died - died} (want 1), {me.grasp.Text}, last seconds heard {beats}"); Play(5);
+        // no clock while the cubes are wrong
+        died = me.died; Stand(me, V(20, 0, 0), V(0, 1, 0)); byte round = it.Seed; Play(60); Say($"a minute later: {it.Now}, the same round {it.Seed == round}, died {me.died - died} (want 0), {Stale()}");
 
         // with somebody else
         guest = new Player(game, false, 8); guest.net.myPlayerId = "g"; me.net.Open(new NetworkSettings(), true, NetworkEndpoint.LoopbackIpv4, default); guest.net.Open(new NetworkSettings(), false, NetworkEndpoint.LoopbackIpv4, NetworkEndpoint.LoopbackIpv4.WithPort(me.net.Port));
-        Stand(me, V(0, 0, 2), V(0, 1.6, -5)); Stand(guest, V(0, 0, 4), V(0, 1.6, -5)); Play(3.5f); var g2 = guest.escape; bool Same() => it.Seed == g2.Seed && it.Now == g2.Now && Enumerable.Range(0, 5).All(k => it.chosen[k] == g2.chosen[k] && it.cubes[it.chosen[k]].pose == g2.cubes[g2.chosen[k]].pose);
+        Stand(me, V(0, 0, 2), V(0, 1.6, -5)); Stand(guest, V(0, 0, 4), V(0, 1.6, -5)); Play(3.5f); Say($"another room: {Stale()}"); var g2 = guest.escape; bool Same() => it.Seed == g2.Seed && it.Now == g2.Now && Enumerable.Range(0, Escape.Count).All(k => it.chosen[k] == g2.chosen[k] && it.cubes[it.chosen[k]].pose == g2.cubes[g2.chosen[k]].pose);
         Say($"both have the same round: {Same()}, time {it.Left:F1} {g2.Left:F1}"); Mend(guest, 0); Play(0.5f); Say($"the guest mends one: {it.Done} {g2.Done} (want 1 1), same {Same()}"); Mend(me, 1); Play(1.2f); Say($"and the host: {it.Done} {g2.Done} (want 2 2)");
-        for (int k = 2; k < 5; k++) Mend(k % 2 == 0 ? guest : me, k); Play(0.6f); Say($"the end for both: {it.Now} {g2.Now}, {it.Left:F1} {g2.Left:F1} s, {Vector3.Distance(loco.Head, it.mouth):F0} {Vector3.Distance(guest.loco.Head, it.mouth):F0} m away");
+        for (int k = 2; k < Escape.Count; k++) Mend(k % 2 == 0 ? guest : me, k); Play(0.6f); Say($"the end for both: {it.Now} {g2.Now}, {it.Left:F1} {g2.Left:F1} s, {Vector3.Distance(loco.Head, it.mouth):F0} {Vector3.Distance(guest.loco.Head, it.mouth):F0} m away");
         int a0 = me.died, b0 = guest.died; Stand(guest, it.mouth - V(0, 1, 0.2), it.mouth); Play(0.5f); Say($"the guest is out {g2.Out}, the host is not {!it.Out}, it goes on {it.Ending}"); while (it.Ending) Play(0.2f); Play(0.8f); Say($"died: host {me.died - a0}, guest {guest.died - b0} (want 1 0)"); Play(6); Say($"the next one: {it.Now} {g2.Now}, same {Same()}, out {g2.Out}");
         guest.net.Close(); me.net.Close(); Say("escape check done");
     }

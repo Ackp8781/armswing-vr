@@ -17,6 +17,7 @@ public class Grasp : MonoBehaviour
 
     // The face jumps at you, stays, and goes away into the dark. It comes once and does not flash.
     const float Stays = 1.7f, Fades = 0.9f; float scare = -1;
+    public const float Jumps = Stays + Fades * 0.6f; // seconds until it is gone
     public bool Scares => scare >= 0;
     public void Scare() => scare = 0;
     public float Shut;                             // 0 to 1: you are through the mouth of the clown, where it is dark, see Escape.cs

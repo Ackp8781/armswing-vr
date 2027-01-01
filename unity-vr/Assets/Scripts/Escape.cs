@@ -2,24 +2,25 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// The way out. Five cubes of the playground stand turned the wrong way, others every round. Take hold of one with the grip and turn it until it fits; the watch on your wrist shows how long you still have.
-// When all of them fit, the world falls apart, and the mouth of the clown at the entrance is open for ten seconds. Whoever is not out by then is lost, and so is everybody when the time runs out before.
+// The way out. Some cubes of the playground stand turned the wrong way, others every round. Take hold of one with the grip and turn it until it fits; the watch on your wrist shows how many do. There is no hurry.
+// When all of them fit, the world falls apart, and the mouth of the clown at the entrance is open for ten seconds. Everybody stays where they are when it begins, and whoever is not out by then is lost.
 // The host decides; without a server this headset does.
 public class Escape : MonoBehaviour
 {
-    public const int Count = 5;
-    public const float Long = 300, Runs = 10, Gap = 4; // seconds: to mend the playground, to get out, and until it begins again
-    const float Reach = 0.28f, Gain = 1.5f, Twist = 0.8f, Apart = 15, Far = 34;
+    public const int Count = 8;
+    public const float Runs = 10, Gap = 4; // seconds: to get out, and until it begins again
+    const float Reach = 0.42f, Gain = 2.4f, Twist = 1.4f, Apart = 14;
+    public const float Near = 40; const int Close = 2; // so many cubes of each round are no farther from the mouth than this, so somebody can end near it
     public enum Phase : byte { Mend, Run, Over }
 
     [Serializable] public class Cube
     {
         public string name, sound; public Vector3 at; public float half;
         public Transform turn, look; public MeshCollider solid; public Renderer frame; public GameObject[] raw; // raw: what is to be seen of the inside, of the cube and of the hole
-        [NonSerialized] public byte pose; [NonSerialized] public bool wrong, rests = true; [NonSerialized] public float jerk = 9, mine; [NonSerialized] public Vector3 way;
+        [NonSerialized] public byte pose; [NonSerialized] public bool wrong, rests = true; [NonSerialized] public float jerk = 9, mine; [NonSerialized] public int hinge; [NonSerialized] public Vector3 way;
     }
     public Cube[] cubes;
-    public Transform watch; public MeshFilter digits; public Renderer gate; public Vector3 mouth; // mouth: the middle of the dark behind the teeth, in map coordinates
+    public Transform watch; public MeshFilter digits; public Renderer gate, mark; public Vector3 mouth; // mouth: the middle of the dark behind the teeth, in map coordinates
     public float thick;                            // how far the face of the watch is from the middle of the arm
     public Mood mood; public Camcorder film;
 
@@ -35,7 +36,7 @@ public class Escape : MonoBehaviour
 
     public Phase Now { get; private set; }
     public byte Seed { get; private set; }
-    public float Left { get; private set; } = Long;
+    public float Left { get; private set; }        // seconds, while the world ends and until the next round
     public bool Out { get; private set; }          // you are through the mouth
     public float Broken { get; private set; }      // 0 to 1: how far the world has fallen apart
     public bool Ending => Now == Phase.Run;
@@ -46,7 +47,7 @@ public class Escape : MonoBehaviour
 
     Net net; Locomotion loco; Mimic mimic; Arms arms; Bells bells; Grasp grasp; Ape ape; System.Random dice; MaterialPropertyBlock block;
     readonly HashSet<byte> gone = new HashSet<byte>(); readonly bool[] was = new bool[2]; readonly byte[] poses = new byte[Count];
-    bool running, known, can; float tellIn, crashIn, beatIn; int hand, axis, clicked, shownSecond = -1, shownDone = -1; float angle; Vector3 from; Quaternion fromTurn, start; Mesh face;
+    bool running, known, can; float tellIn, crashIn, beatIn; int hand, clicked, good, shownSecond = -1, shownDone = -1; float angle; Vector3 from, grabbed, arm; Quaternion fromTurn, start; Mesh face;
     static readonly int GlowId = Shader.PropertyToID("_Glow"), ColorId = Shader.PropertyToID("_Color"), BreakId = Shader.PropertyToID("_Break"), TickId = Shader.PropertyToID("_BreakTick"), MouthId = Shader.PropertyToID("_Mouth");
 
     bool Rules => !net.Running || net.Hosting;
@@ -67,21 +68,22 @@ public class Escape : MonoBehaviour
 
     // ---------------------------------------------------------------- the round
 
-    void NewRound() { Put((byte)dice.Next(256)); Now = Phase.Mend; Left = Long; tellIn = 0; gone.Clear(); }
+    void NewRound() { Put((byte)dice.Next(256)); Now = Phase.Mend; Left = 0; tellIn = 0; gone.Clear(); }
 
     // Turns the cubes of this round. Every headset works out the same ones from the same number.
     void Put(byte seed)
     {
         Seed = seed; Held = -1; var r = new System.Random(seed * 6151 + 29); var order = new List<int>(); for (int i = 0; i < cubes.Length; i++) order.Insert(r.Next(order.Count + 1), i);
         int n = 0;
-        for (float apart = Apart; n < Count; apart -= 5)
+        foreach (int i in order) if (n < Close && Vector3.Distance(cubes[i].at, mouth) < Near) chosen[n++] = i;
+        for (float apart = Apart; n < Count && apart > -5; apart -= 5)
             foreach (int i in order) { if (n == Count) break; bool near = false; for (int k = 0; k < n; k++) near |= chosen[k] == i || Vector3.Distance(cubes[chosen[k]].at, cubes[i].at) < apart; if (!near) chosen[n++] = i; }
-        foreach (var c in cubes) { c.pose = 0; c.wrong = false; c.turn.localRotation = Quaternion.identity; c.rests = true; c.solid.enabled = true; }
+        // all of them, also those of the round before: whatever still shows that it was wrong has to go
+        foreach (var c in cubes) { c.pose = 0; c.wrong = false; c.turn.localRotation = c.look.localRotation = Quaternion.identity; c.rests = true; c.solid.enabled = true; c.frame.enabled = false; foreach (var g in c.raw) g.SetActive(false); }
         for (int k = 0; k < Count; k++)
         {
-            // it always lies on its side, so nobody takes it for a right one; some of them are turned twice
-            var q = Quaternion.AngleAxis(r.Next(2) * 180 - 90, r.Next(2) == 0 ? Vector3.right : Vector3.forward); if (r.Next(5) < 2) q = Quaternion.AngleAxis(r.Next(2) * 180 - 90, Vector3.up) * q;
-            var c = cubes[chosen[k]]; c.pose = Nearest(q); c.wrong = true; c.jerk = 9; c.mine = 0; c.turn.localRotation = Poses[c.pose];
+            // it always lies on its side, one quarter turn away from the right way, and only turns about the one axis that leads back
+            var c = cubes[chosen[k]]; c.hinge = r.Next(2) * 2; c.pose = Nearest(Way(c, r.Next(2) * 180 - 90)); c.wrong = true; c.jerk = 9; c.mine = 0; c.turn.localRotation = Poses[c.pose];
         }
         Physics.SyncTransforms();
     }
@@ -96,40 +98,24 @@ public class Escape : MonoBehaviour
 
     void Enter(Phase next)
     {
-        var old = Now; Now = next; tellIn = 0; Held = -1;
+        Now = next; tellIn = 0; Held = -1;
         if (next == Phase.Run)
         {
             Left = Runs; Out = false; crashIn = 0.6f; gone.Clear(); if (Rules) bells.Hush();
-            film.Tear(1); Sounds.Play("smash", null, 1, 0.6f); Sounds.Play("roar", mouth, 1, 0.7f, 25); Buzz.Both(1, 0.8f);
-            // nobody could come from the other end of the park in ten seconds
-            if (can && Vector3.Distance(loco.Head, mouth) > Far) { loco.Teleport(Before(net.MyNumber)); Face(mouth); }
+            shownSecond = -1; film.Tear(1); Sounds.Play("smash", null, 1, 0.6f); Sounds.Play("roar", mouth, 1, 0.7f, 25); Buzz.Both(1, 0.8f);
         }
-        else if (next == Phase.Over) { Left = Gap; if (!Out) Lose(old == Phase.Mend); }
+        else if (next == Phase.Over) { Left = Gap; if (!Out) Lose(); }
         else
         {
             if (Out) { loco.Teleport(Game.StartSpot(net.MyNumber)); Sounds.Play("lampon", null, 0.8f, 0.7f); Buzz.Both(0.4f, 0.2f); }
-            Out = false; if (Rules) NewRound(); else Left = Long;
+            Out = false; if (Rules) NewRound(); else Left = 0;
         }
     }
 
-    // A free place on the way to the entrance, where you can see the mouth.
-    Vector3 Before(int number)
-    {
-        for (int i = 0; i < 24; i++)
-        {
-            Vector3 at = new Vector3(((number * 3 + i) % 8 - 3.5f) * 1.5f, 1.5f, mouth.z - 27 + i / 8 * 1.5f); at.y = World.FloorUnder(at);
-            if (at.y < 0.5f && World.Clear(at + new Vector3(0, 1.1f, 0), 0.5f)) return at;
-        }
-        return new Vector3(0, 0, mouth.z - 20);
-    }
-    void Face(Vector3 at) { Vector3 to = at - loco.Head; loco.SnapTurn(G.Wrap(Mathf.Atan2(-to.x, -to.z) - G.Heading(loco.turn * view))); }
-    Quaternion view = Quaternion.identity;
-
-    void Lose(bool late)
+    void Lose()
     {
         if (!can || mimic.Now != Mimic.State.You) return;
-        Died?.Invoke(); grasp.Scare(); Sounds.Play("caught", null, 1); Buzz.Both(1, 1.2f); if (late) grasp.Tell("TIME IS UP", "", 4);
-        loco.Teleport(Game.StartSpot(net.MyNumber)); loco.velocity = Vector3.zero;
+        Died?.Invoke(); mimic.Die(true);
     }
 
     void Leave_()
@@ -144,12 +130,12 @@ public class Escape : MonoBehaviour
     void Lay(int k, byte pose)
     {
         var c = cubes[chosen[k]]; if (c.pose == pose) return; c.pose = pose; tellIn = 0; if (Held == chosen[k]) Held = -1;
-        Sounds.Play(c.sound, c.at, 1, 0.55f, 4);
+        Sounds.Play(c.sound, c.at, 1, 0.55f, 4); bells.Noise(c.at, 20);
         if (pose != 0) return;
         Sounds.Play("point", c.at, 1, 0.7f, 8); Sounds.Play("bang", c.at, 0.7f, 1.2f, 6); float far = Vector3.Distance(c.at, loco.Head); Buzz.Both(far < 6 ? 0.9f : 0.25f, 0.25f);
     }
 
-    // Your grips, before the body moves: a hand that holds a cube does not push you. hands: in your own space. free: these grips hold nothing else.
+    // Your grips, before the body moves: a hand that holds a cube does not push you. Only what your arm does turns it, not how your body sinks or slides meanwhile. hands: in your own space. free: these grips hold nothing else.
     public void Grab(Vector3?[] hands, Quaternion[] turns, bool[] free, bool may)
     {
         may &= Now == Phase.Mend && (!net.Running || Rules || known);
@@ -166,7 +152,8 @@ public class Escape : MonoBehaviour
                 }
                 if (best >= 0)
                 {
-                    Held = best; hand = i; axis = -1; angle = 0; clicked = 0; var holder = cubes[best].turn.parent; from = holder.InverseTransformPoint(at); fromTurn = Quaternion.Inverse(holder.rotation) * G.U(loco.turn * turns[i]); start = Poses[cubes[best].pose];
+                    good = 1; foreach (int a in new[] { 90, 180, -90 }) if (Nearest(Way(cubes[best], a)) == cubes[best].pose) good = a > 0 ? -1 : 1;
+                    Held = best; hand = i; angle = 0; grabbed = loco.ToWorld(hands[i].Value); arm = hands[i].Value; clicked = 0; var holder = cubes[best].turn.parent; from = holder.InverseTransformPoint(at); fromTurn = Quaternion.Inverse(holder.rotation) * G.U(loco.turn * turns[i]); start = Poses[cubes[best].pose];
                     Sounds.Play("soft", loco.ToWorld(hands[i].Value), 0.9f); Buzz.Hand(i, 0.6f, 0.05f);
                 }
             }
@@ -175,7 +162,7 @@ public class Escape : MonoBehaviour
         if (Held >= 0)
         {
             if (!may || !was[hand]) { if (may) Release(); else Held = -1; }
-            else Turn(G.U(loco.ToWorld(hands[hand].Value)), G.U(loco.turn * turns[hand]));
+            else Turn(G.U(grabbed + loco.turn * (hands[hand].Value - arm)), G.U(loco.turn * turns[hand]));
         }
         if (arms != null) arms.clasp = Held >= 0 ? hand : -1;
         loco.busy[0] = Held >= 0 && hand == 0; loco.busy[1] = Held >= 0 && hand == 1;
@@ -183,22 +170,23 @@ public class Escape : MonoBehaviour
 
     static Vector3 Spin(Quaternion q) { q.ToAngleAxis(out float a, out var v); if (a > 180) a -= 360; return float.IsInfinity(v.x) ? Vector3.zero : v * a; }
 
-    // The way of your hand round the middle of the cube counts, and how you twist it. It turns about one of its own axes at a time, like something heavy on a hinge.
+    // The way of your hand round the middle of the cube counts, and how you twist it. It hangs on a hinge: along that it goes with your hand, and whatever you pull in another direction turns it the right way.
     void Turn(Vector3 at, Quaternion turned)
     {
         var c = cubes[Held]; var holder = c.turn.parent; Vector3 now = holder.InverseTransformPoint(at);
         Vector3 v = Spin(Quaternion.FromToRotation(from, now)) * Gain + Spin(Quaternion.Inverse(holder.rotation) * turned * Quaternion.Inverse(fromTurn)) * Twist;
-        if (axis < 0) { if (v.magnitude < 9) return; axis = Mathf.Abs(v.x) > Mathf.Abs(v.y) ? Mathf.Abs(v.x) > Mathf.Abs(v.z) ? 0 : 2 : Mathf.Abs(v.y) > Mathf.Abs(v.z) ? 1 : 2; }
-        angle = Mathf.Clamp(v[axis], -185, 185);
+        float along = v[c.hinge], across = Mathf.Sqrt(Mathf.Max(0, v.sqrMagnitude - along * along)); angle = Mathf.Clamp(along + good * Mathf.Max(0, across - 6) * 0.8f, -185, 185);
         int click = Mathf.RoundToInt(angle / 15); if (click != clicked) { clicked = click; Buzz.Hand(hand, 0.45f, 0.025f); Sounds.Play(c.sound, c.at, 0.45f, 0.75f, 2); }
         // it falls into place by itself
-        float quarter = Mathf.Round(angle / 90) * 90; if (quarter != 0 && Mathf.Abs(angle - quarter) < 14 && Nearest(Way(quarter) * start) == 0) Release();
+        float quarter = Quarter(angle); if (quarter != 0 && Mathf.Abs(angle - quarter) < 32 && Nearest(Way(c, quarter) * start) == 0) Release();
     }
-    Quaternion Way(float a) { var v = Vector3.zero; if (axis >= 0) v[axis] = 1; return axis < 0 ? Quaternion.identity : Quaternion.AngleAxis(a, v); }
+    static Quaternion Way(Cube c, float a) { var v = Vector3.zero; v[c.hinge] = 1; return Quaternion.AngleAxis(a, v); }
+    // A third of the way is enough: then it goes on by itself.
+    static float Quarter(float a) => Mathf.Sign(a) * Mathf.Floor((Mathf.Abs(a) + 60) / 90) * 90;
 
     void Release()
     {
-        var c = cubes[Held]; int k = Array.IndexOf(chosen, Held); c.turn.localRotation = Way(angle) * start; byte pose = Nearest(Way(Mathf.Round(angle / 90) * 90) * start); Held = -1; Buzz.Hand(hand, 0.8f, 0.08f);
+        var c = cubes[Held]; int k = Array.IndexOf(chosen, Held); c.turn.localRotation = Way(c, angle) * start; byte pose = Nearest(Way(c, Quarter(angle)) * start); Held = -1; Buzz.Hand(hand, 0.8f, 0.08f);
         if (pose == c.pose) return;
         if (!Rules) { net.SendCube((byte)k, pose); c.mine = 1; } // the host may need a moment to hear of it
         Lay(k, pose);
@@ -206,16 +194,16 @@ public class Escape : MonoBehaviour
 
     // ---------------------------------------------------------------- every frame
 
-    // ready: you are in the playground. menu: you look at a menu; while you are alone the time waits for you.
+    // ready: you are in the playground. menu: you look at a menu; while you are alone the last seconds wait for you.
     public void Step(float dt, float t, Quaternion headTurn, bool ready, bool menu)
     {
-        can = ready && mimic.Now != Mimic.State.Dead; view = headTurn;
+        can = ready && mimic.Now != Mimic.State.Dead;
         if (net.Running != running) { running = net.Running; known = false; Out = false; Held = -1; Now = Phase.Mend; if (Rules) NewRound(); }
         bool on = Rules || net.Ready && known;
         if (on && (net.Running || ready && !menu))
         {
             float before = Left; Left = Mathf.Max(0, Left - dt);
-            if (ready && Now == Phase.Mend && Mathf.Ceil(Left) != Mathf.Ceil(before)) Tick(Mathf.CeilToInt(Left));
+            if (ready && Ending && !Out && Mathf.Ceil(Left) != Mathf.Ceil(before)) { Sounds.Play("heart", null, 1, 1); Buzz.Both(0.5f, 0.1f); }
             if (Ending && ready && !Out)
             {
                 Vector3 h = loco.Head - mouth; if (Mathf.Abs(h.x) < 1.9f && h.z > -0.55f && h.y < 2) Leave_();
@@ -223,7 +211,6 @@ public class Escape : MonoBehaviour
             if (Rules)
             {
                 if (Now == Phase.Mend && Done == Count) Enter(Phase.Run);
-                else if (Now == Phase.Mend && Left <= 0) Enter(Phase.Over);
                 else if (Ending)
                 {
                     bool all = gone.Contains(net.MyNumber); foreach (byte p in net.peers.Keys) all &= gone.Contains(p);
@@ -236,18 +223,11 @@ public class Escape : MonoBehaviour
         Look(dt, t, on);
     }
 
-    void Tick(int left)
-    {
-        // every minute, and the last ten seconds
-        if (left > 0 && left % 60 == 0 || left == 30) { Sounds.Play("press", null, 0.7f, 0.6f); Buzz.Hand(Arm, 0.7f, 0.25f); }
-        else if (left is > 0 and <= 10) { Sounds.Play("heart", null, 1, 1); Buzz.Both(0.5f, 0.1f); }
-    }
-
     void Look(float dt, float t, bool on)
     {
         for (int k = 0; k < Count; k++)
         {
-            int i = chosen[k]; var c = cubes[i]; c.mine -= dt; bool held = Held == i; var want = held ? Way(angle) * start : Poses[c.pose];
+            int i = chosen[k]; var c = cubes[i]; c.mine -= dt; bool held = Held == i; var want = held ? Way(c, angle) * start : Poses[c.pose];
             c.turn.localRotation = held ? want : Quaternion.RotateTowards(c.turn.localRotation, want, dt * 420);
             bool rests = !held && Quaternion.Angle(c.turn.localRotation, want) < 0.1f;
             if (rests != c.rests) { c.rests = rests; c.solid.enabled = rests; if (rests) { c.turn.localRotation = want; Physics.SyncTransforms(); } }
@@ -261,22 +241,22 @@ public class Escape : MonoBehaviour
             mood.cubes[k] = new Mood.Glow { at = c.at + new Vector3(0, c.half + 0.3f, 0), reach = 5, color = new Color(1, 0.06f, 0.04f) * (wrong ? 0.55f : 0) };
         }
         // the end of the world
-        float much = Ending ? Mathf.Pow(1 - Left / Runs, 0.6f) : 0; Broken = Mathf.MoveTowards(Broken, much, dt * (much > Broken ? 2 : 0.8f));
-        Shader.SetGlobalFloat(BreakId, Broken); Shader.SetGlobalFloat(TickId, Mathf.Floor(t * 2.5f)); Shader.SetGlobalVector(MouthId, G.U(mouth));
-        Sounds.Hold("escape", "escape", null, Ending ? Out ? 0.25f : 0.95f : 0, 1, 1, true);
+        float much = Ending ? Mathf.Pow(1 - Left / Runs, 0.45f) : 0; Broken = Mathf.MoveTowards(Broken, much, dt * (much > Broken ? 2 : 0.8f));
+        Shader.SetGlobalFloat(BreakId, Broken); Shader.SetGlobalFloat(TickId, Mathf.Floor(t * 2.5f)); bool open = Ending && !Out; Vector4 way = G.U(mouth); way.w = open ? 1 : 0; Shader.SetGlobalVector(MouthId, way); // w: show the way to it on the ground
+        Sounds.Hold("escape", "escape", null, Ending ? Out ? 0.25f : Mathf.Lerp(0.35f, 1, (1 - Left / Runs) * 1.15f) : 0, 1, 1, true); // louder and louder
         if (Ending && !Out)
         {
             if ((crashIn -= dt) <= 0)
             {
-                crashIn = Mathf.Lerp(1.0f, 0.4f, much); Vector3 at = loco.Head + G.Turn(G.Up, (float)dice.NextDouble() * 6.283f) * G.Forward * (4 + 9 * (float)dice.NextDouble());
+                crashIn = Mathf.Lerp(0.8f, 0.34f, much); Vector3 at = loco.Head + G.Turn(G.Up, (float)dice.NextDouble() * 6.283f) * G.Forward * (4 + 9 * (float)dice.NextDouble());
                 Sounds.Play(dice.Next(3) switch { 0 => "smash", 1 => "bang", _ => "thunder" }, at, 0.5f + 0.4f * much, 0.5f + 0.2f * (float)dice.NextDouble(), 5); Buzz.Both(0.3f + 0.5f * much, 0.15f);
             }
             if ((beatIn -= dt) <= 0) { beatIn = 0.5f; film.Tear(0.6f); }
         }
         grasp.Shut = Mathf.MoveTowards(grasp.Shut, Out ? 1 : 0, dt * (Out ? 5 : 1.5f));
-        bool open = Ending; if (gate.enabled != open) gate.enabled = open;
-        if (open) { block.Clear(); block.SetColor(ColorId, new Color(1, 0.97f, 0.9f, G.Smooth(0, 0.8f, Runs - Left) * (0.85f + 0.15f * Mathf.Sin(t * 5)))); gate.SetPropertyBlock(block); }
-        mood.cubes[Count] = new Mood.Glow { at = mouth + new Vector3(0, 0.2f, -1.2f), reach = 14, color = open ? new Color(1, 0.95f, 0.85f) * 1.6f : Color.clear };
+        if (gate.enabled != open) gate.enabled = mark.enabled = open;
+        if (open) { block.Clear(); block.SetColor(ColorId, new Color(1, 0.97f, 0.9f, G.Smooth(0, 0.8f, Runs - Left) * (0.85f + 0.15f * Mathf.Sin(t * 5)))); gate.SetPropertyBlock(block); block.Clear(); block.SetColor(ColorId, new Color(1, 0.16f, 0.08f, G.Smooth(0, 0.5f, Runs - Left) * (0.8f + 0.2f * Mathf.Sin(t * 8)))); mark.SetPropertyBlock(block); }
+        mood.cubes[Count] = new Mood.Glow { at = mouth + new Vector3(0, 0.2f, -1.2f), reach = 20, color = open ? new Color(1, 0.95f, 0.85f) * 2.4f : Color.clear };
         Watch(on);
     }
 
@@ -290,7 +270,7 @@ public class Escape : MonoBehaviour
         int i = Arm; var palm = ape.Palm(i); Vector3 wrist = G.U(Ape.WristOf(palm)), along = (wrist - ape.fore[i].position).normalized, back = Vector3.ProjectOnPlane(G.U(palm.q * G.Up), along).normalized;
         // as on any watch, three o'clock points to the hand when it is on the left arm
         Vector3 right = i == 0 ? along : -along; watch.SetPositionAndRotation(wrist - along * 0.045f, Quaternion.LookRotation(-back, Vector3.Cross(-back, right)));
-        int second = Now == Phase.Over ? 0 : Mathf.CeilToInt(Left), done = Done; if (second == shownSecond && done == shownDone) return;
+        int second = Now == Phase.Run ? Mathf.CeilToInt(Left) : -2, done = Done; if (second == shownSecond && done == shownDone) return;
         shownSecond = second; shownDone = done; Draw(second, done);
     }
 
@@ -311,10 +291,10 @@ public class Escape : MonoBehaviour
     }
     void Draw(int second, int done)
     {
-        spots.Clear(); sides.Clear(); tris.Clear(); const float Y = 0.006f;
-        Digit(second / 60 % 10, -0.021f, Y); Box(-0.0105f, Y + 0.0045f, 0.0028f, 0.0028f); Box(-0.0105f, Y - 0.0045f, 0.0028f, 0.0028f); Digit(second % 60 / 10, 0.002f, Y); Digit(second % 10, 0.0185f, Y);
-        // one square for each cube, filled when it fits
-        for (int k = 0; k < Count; k++) { float x = (k - (Count - 1) / 2f) * 0.0105f; const float A = 0.0062f, B = 0.0011f; if (k < done) Box(x, -0.0145f, A, A); else { Box(x, -0.0145f + A / 2, A, B); Box(x, -0.0145f - A / 2, A, B); Box(x - A / 2, -0.0145f, B, A); Box(x + A / 2, -0.0145f, B, A); } }
+        spots.Clear(); sides.Clear(); tris.Clear(); const int Row = Count / 2;
+        if (second >= 0) { Digit(second / 10 % 10, -0.0085f, 0); Digit(second % 10, 0.0085f, 0); } // the seconds that are left
+        // one square for each cube in two rows, filled when it fits
+        else for (int k = 0; k < Count; k++) { float x = (k % Row - (Row - 1) / 2f) * 0.0135f, y = k < Row ? 0.0068f : -0.0068f; const float A = 0.0092f, B = 0.0013f; if (k < done) Box(x, y, A, A); else { Box(x, y + A / 2, A, B); Box(x, y - A / 2, A, B); Box(x - A / 2, y, B, A); Box(x + A / 2, y, B, A); } }
         if (face == null) { face = new Mesh { name = "watch digits" }; face.MarkDynamic(); digits.sharedMesh = face; }
         face.Clear(); face.SetVertices(spots); face.SetNormals(sides); face.SetUVs(0, new Vector2[spots.Count]); face.SetTriangles(tris, 0); face.bounds = new Bounds(Vector3.zero, Vector3.one * 0.3f);
     }

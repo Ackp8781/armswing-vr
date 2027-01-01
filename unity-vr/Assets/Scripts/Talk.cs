@@ -52,7 +52,7 @@ public class Talk
             string goal = want;
             try
             {
-                if (now != "") { string old = now; now = ""; here.Clear(); await service.LeaveChannelAsync(old); continue; }
+                if (now != "") { string old = now; now = ""; here.Clear(); me = null; await service.LeaveChannelAsync(old); continue; }
                 await Enter(goal);
                 tries = 0;
             }
@@ -85,14 +85,15 @@ public class Talk
         // decided before anybody can hear you
         Muted = open || Refused;
         service.MuteInputDevice();
-        if (silentTest) service.MuteOutputDevice(); else service.EnableAcousticEchoCancellation(); // the speakers of the headset are close to its microphone
+        if (silentTest || deaf) service.MuteOutputDevice(); else service.UnmuteOutputDevice();
+        if (!silentTest) service.EnableAcousticEchoCancellation(); // the speakers of the headset are close to its microphone
         await service.JoinPositionalChannelAsync(goal, ChatCapability.AudioOnly, new Channel3DProperties(Far, Near, 1, AudioFadeModel.InverseByDistance));
         now = goal; sent = 0; sending = null;
         if (goal == want) Apply();
         Changed?.Invoke();
     }
 
-    void Dropped() { now = ""; here.Clear(); Changed?.Invoke(); _ = Settle(); }
+    void Dropped() { now = ""; here.Clear(); me = null; Changed?.Invoke(); _ = Settle(); }
 
     // Asks once for the microphone. Without it you can still listen.
     static async Task<bool> Allowed()
@@ -124,6 +125,10 @@ public class Talk
     // A mimic speaks for you: your own microphone is closed, but what it says is sent.
     public bool Possessed { get => possessed; set { if (possessed == value) return; possessed = value; Apply(); } }
 
+    // You are dead, and hear nobody.
+    bool deaf;
+    public bool Deaf { set { if (deaf == value) return; deaf = value; if (service == null || !service.IsLoggedIn || silentTest) return; if (deaf) service.MuteOutputDevice(); else service.UnmuteOutputDevice(); } }
+
     // Muted counts twice: the microphone is closed, and nothing is sent to the server either.
     async Task Send()
     {
@@ -153,6 +158,7 @@ public class Talk
 
     void Came(VivoxParticipant p)
     {
+        if (p.IsSelf && p.ChannelName == want) me = p;
         if (p.IsSelf || p.ChannelName != want) return;
         here[p.PlayerId] = p;
         if (silenced.Contains(p.PlayerId)) p.MutePlayerLocally();
@@ -164,6 +170,11 @@ public class Talk
     public bool Hears(string player) => here.ContainsKey(player);
     public bool Silenced(string player) => silenced.Contains(player);
     public bool Speaks(string player) => here.TryGetValue(player, out var p) && p.SpeechDetected && !Silenced(player);
+    // 0 to 1: how loud somebody is right now, whether you have muted them or not, and how loud you are yourself. The hunter hears it, see Bells.cs; nothing of it is kept.
+    VivoxParticipant me;
+    static float Loud(VivoxParticipant p) => p != null && p.SpeechDetected ? Mathf.Clamp01(0.3f + (float)p.AudioEnergy) : 0;
+    public float Voice(string player) => here.TryGetValue(player, out var p) ? Loud(p) : 0;
+    public float MyVoice => Ready && !Closed && !possessed ? Loud(me) : 0;
     public double Loudness(string player) => here.TryGetValue(player, out var p) ? p.AudioEnergy : 0;
 
     public void Silence(string player, bool on)

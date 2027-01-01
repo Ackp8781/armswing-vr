@@ -57,8 +57,8 @@ public class Net : INetworkHandler
 {
     public const int MaxPlayers = 8;
     const float SendEvery = 0.05f, Fine = 500; // positions travel in steps of 2 mm
-    const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5, Taken = 6, Changed = 7, Claim = 8, Challenge = 9, Proof = 10, Obeys = 11, Order = 12, Ordering = 13, Scream = 14, Touched = 15, Puppets = 16, PuppetDid = 17, Bell = 18, AllBells = 19, Lurk = 20, Grabbed = 21, Here = 22, Found = 23, Limb = 24, Lake = 25, Cube = 26, Round = 27;
-    public const byte Bring = 1, Freeze = 2, Mimic = 3, Monster = 4, Kick = 5, Hour = 6, Yell = 7, Be = 8, All = 255; // what the owner can order, see Owner.cs
+    const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5, Taken = 6, Changed = 7, Claim = 8, Challenge = 9, Proof = 10, Obeys = 11, Order = 12, Ordering = 13, Scream = 14, Puppets = 16, PuppetDid = 17, Bell = 18, AllBells = 19, Lurk = 20, Grabbed = 21, Here = 22, Found = 23, Limb = 24, Lake = 25, Cube = 26, Round = 27, Crown = 28, Inside = 29;
+    public const byte Bring = 1, Freeze = 2, Mimic = 3, Monster = 4, Kick = 5, Hour = 6, Yell = 7, Be = 8, Ban = 9, Rerank = 10, All = 255; // what the owner can order, see Owner.cs; who else may do what is in Ranks.cs
 
     public readonly Dictionary<byte, Peer> peers = new Dictionary<byte, Peer>();
     public bool Running { get; private set; }
@@ -66,11 +66,15 @@ public class Net : INetworkHandler
     public byte MyNumber { get; private set; }
     public string myName = "", myPlayerId = "";
     public event Action<byte> TakenOver;        // the host says: a mimic has your body now. 2: and the monster comes out of it soon, 3: and it screams soon, 4: the owner wants to be it, and keeps the body
-    public event Action<byte, byte> Screamed;   // whose mimic flies at whom; 255: it is over
-    public event Action Caught;                 // it has touched you
+    public event Action<byte, byte> Screamed;   // whose mimic flies at whom. Only the one it flies at is told; for everybody else it is 255: nothing to see
     public event Action<byte> MimicIs;          // this player is a mimic right now: only for the ears of your headset, you are never told
     public event Action<byte, float> Stared;    // somebody has found a mimic out. To the mimic: who did, to the one who did: which mimic; and in how many seconds it comes
-    public bool Obeyed { get; private set; }    // the host knows that you are the owner
+    // Who has which rank, see Ranks.cs: only those the host has the proof of, and the host itself. Everybody in the server knows it, for the titles above the names.
+    readonly Dictionary<byte, byte> ranks = new Dictionary<byte, byte>();
+    public byte RankOf(byte number) => Hosting && number == 0 ? myRank : ranks.TryGetValue(number, out byte r) ? r : Ranks.None;
+    public byte myRank;                         // of the player of this headset, see Online.cs
+    public byte Given { get; private set; }     // the rank that the host has the proof of
+    public bool Obeyed => Given > 0;            // the host knows that you are the owner, or have another rank
     public event Action<byte> Claimed, Proven;  // host: this player says to be the owner; says that the proof is there
     public event Action<string> Challenged;     // the word to prove it with
     public event Action<byte, Vector3> Ordered; // the host passes on what the owner wants from you
@@ -83,7 +87,7 @@ public class Net : INetworkHandler
     public event Action<float, List<Puppet>> PuppetsMoved; public event Action<byte, byte, Vector3, float> PuppetActed; // number, what, where, which way
     readonly List<Puppet> got = new List<Puppet>();
     // The bells and the hunter, see Bells.cs. The host decides; the others only say which bell they have struck.
-    public event Action<byte, byte> BellTouched; public event Action<byte, byte, float> BellsAre; public event Action<Vector3, float> Lurks; public event Action Got;
+    public event Action<byte, byte> BellTouched; public event Action<byte, byte, float> BellsAre; public event Action<Vector3, Quaternion> Lurks; public event Action Got;
     // The way out, see Escape.cs. Somebody has laid a cube down in another way, or has got out (255); and the host says how the round stands.
     public event Action<byte, byte, byte> CubeTurned; public event Action<byte, byte, float, byte[]> RoundIs; readonly byte[] lies = new byte[Escape.Count];
     // An arm that is being torn off, see Arms.cs. way: what happens to it, one of Arms.Way. fresh: it happened just now; the same is sent again and again for those who come later.
@@ -92,6 +96,8 @@ public class Net : INetworkHandler
     public event Action<byte, Torn> TornIs;
     // For somebody who has just come: a pool of blood that was there before, how big it is in square metres, and for how many seconds no blood has come to it.
     public event Action<Vector3, float, float> PoolIs;
+    // Who has the hunter inside, see Nest.cs: what it does there, in whom, for how long, and the number that its ways come from.
+    public event Action<byte, byte, float, byte> NestIs;
     public event Action Lost;                   // the connection to the host broke
 
     NetworkDriver driver;
@@ -104,6 +110,7 @@ public class Net : INetworkHandler
 
     // host only
     int owner = -1; float hour = -1;            // who has proved to be the owner; the time that was set, or -1
+    readonly Dictionary<byte, byte> iced = new Dictionary<byte, byte>(); // who is frozen, and by whom
     readonly Dictionary<byte, int> asked = new Dictionary<byte, int>(); // how often each player said to be the owner
     readonly HashSet<string> banned = new HashSet<string>(); // ids of players who were thrown out
     readonly List<(NetworkConnection link, float at)> going = new List<(NetworkConnection, float)>(); // when to close their connections
@@ -154,8 +161,8 @@ public class Net : INetworkHandler
             driver.Dispose();
         }
         Running = Ready = host = false; MyNumber = 0; toHost = default;
-        links.Clear(); peers.Clear(); marked.Clear(); yelling.Clear();
-        owner = -1; hour = -1; Obeyed = false; asked.Clear(); banned.Clear(); going.Clear();
+        links.Clear(); peers.Clear(); marked.Clear();
+        owner = -1; titleIn = 0; hour = -1; Given = 0; ranks.Clear(); iced.Clear(); asked.Clear(); banned.Clear(); going.Clear();
     }
 
     // Call once per frame. mine: my own stance now.
@@ -178,6 +185,7 @@ public class Net : INetworkHandler
         }
         if (!Running) return;
         for (int i = going.Count - 1; i >= 0; i--) if (clock >= going[i].at) { var link = going[i].link; going.RemoveAt(i); if (links.Exists(l => l.link == link)) { driver.Disconnect(link); Drop(link); } }
+        if (Hosting) Title(dt);
         sendIn -= dt;
         if (sendIn <= 0 && Ready)
         {
@@ -190,6 +198,22 @@ public class Net : INetworkHandler
 
     public float Clock => clock;
 
+    // Host only: says who has which rank, at once when that changes, and again and again for those who come later.
+    float titleIn; byte toldMine;
+    void Title(float dt)
+    {
+        if (myRank != toldMine) { toldMine = myRank; titleIn = 0; }
+        if ((titleIn -= dt) > 0) return;
+        titleIn = 5;
+        foreach (var l in links)
+        {
+            if (l.number == 0 || driver.BeginSend(sure, l.link, out var w) != 0) continue;
+            w.WriteByte(Crown); w.WriteByte(0); w.WriteByte((byte)(ranks.Count + 1)); w.WriteByte(0); w.WriteByte(myRank);
+            foreach (var r in ranks) { w.WriteByte(r.Key); w.WriteByte(r.Value); }
+            driver.EndSend(w);
+        }
+    }
+
     // Host only: gives a mimic the body of this player. Nobody else hears about it.
     public void Take(byte number, byte how = 0)
     {
@@ -199,11 +223,8 @@ public class Net : INetworkHandler
         marked.Add(number);
     }
 
-    readonly HashSet<byte> yelling = new HashSet<byte>(); // host only: whose mimic screams now
     // Your mimic flies at this player.
     public void SendScream(byte prey) { if (Hosting) PassScream(0, prey); else if (Ready) Send(toHost, Scream, prey); }
-    // It has touched this player, or 255: it gave up.
-    public void SendCaught(byte prey) { if (Hosting) PassCaught(0, prey); else if (Ready) Send(toHost, Touched, prey); }
 
     // A mimic has your body. The other headsets have to know, or they could not listen for what their players say about it.
     public void SendHere() { if (Hosting) PassHere(0); else if (Ready) Send(toHost, Here, MyNumber); }
@@ -226,15 +247,8 @@ public class Net : INetworkHandler
 
     void PassScream(byte who, byte prey)
     {
-        yelling.Add(who);
-        foreach (var l in links) if (l.number != 0 && l.number != who) Send(l.link, Scream, who, prey);
-        if (who != 0) Screamed?.Invoke(who, prey);
-    }
-    void PassCaught(byte who, byte prey)
-    {
-        if (!yelling.Remove(who)) return;
-        foreach (var l in links) if (l.number != 0 && l.number != who) { Send(l.link, Scream, who, All); if (l.number == prey) Send(l.link, Touched, prey); }
-        if (who != 0) { Screamed?.Invoke(who, All); if (prey == 0) Caught?.Invoke(); }
+        foreach (var l in links) if (l.number != 0 && l.number != who) Send(l.link, Scream, who, l.number == prey ? prey : All);
+        if (who != 0) Screamed?.Invoke(who, prey == 0 ? prey : All);
     }
     void Send(NetworkConnection to, byte kind, byte number, byte more)
     {
@@ -295,10 +309,19 @@ public class Net : INetworkHandler
         if (!Hosting) return;
         foreach (var l in links) if (l.number != 0 && driver.BeginSend(sure, l.link, out var w) == 0) { w.WriteByte(AllBells); w.WriteByte(0); w.WriteByte(seed); w.WriteByte(rung); w.WriteFloat(rest); driver.EndSend(w); }
     }
-    public void SendLurk(Vector3 at, float yaw)
+    public void SendNest(byte stage, byte who, float age, byte seed)
     {
         if (!Hosting) return;
-        foreach (var l in links) if (l.number != 0 && driver.BeginSend(fast, l.link, out var w) == 0) { w.WriteByte(Lurk); w.WriteByte(0); Place(ref w, new Pose3(at, G.Turn(G.Up, yaw))); driver.EndSend(w); }
+        foreach (var l in links) if (l.number != 0 && driver.BeginSend(sure, l.link, out var w) == 0) { w.WriteByte(Inside); w.WriteByte(0); w.WriteByte(stage); w.WriteByte(who); w.WriteFloat(age); w.WriteByte(seed); driver.EndSend(w); }
+    }
+    // Host: this player is taken, or has the hunter inside, so the monster may come out of them.
+    public bool Marked(byte number) => marked.Contains(number);
+    public void Mark(byte number) { if (Hosting && number != 0) marked.Add(number); }
+    public void Unmark(byte number) => marked.Remove(number);
+    public void SendLurk(Vector3 at, Quaternion way)
+    {
+        if (!Hosting) return;
+        foreach (var l in links) if (l.number != 0 && driver.BeginSend(fast, l.link, out var w) == 0) { w.WriteByte(Lurk); w.WriteByte(0); Place(ref w, new Pose3(at, way)); driver.EndSend(w); }
     }
 
     // ---- the way out
@@ -320,12 +343,26 @@ public class Net : INetworkHandler
     public void SendProof() { if (Ready && !host) Send(toHost, Proof, MyNumber); }
     public void SendChallenge(byte number, string word) { int i = links.FindIndex(l => l.number == number); if (Hosting && number != 0 && i >= 0) Send(links[i].link, Challenge, number, word); }
 
-    // Host only: from now on this player's orders count.
-    public void Trust(byte number)
+    // Host only: from now on this player's orders count, as far as the rank goes. 0 takes the rank away.
+    public void Trust(byte number, byte rank = Ranks.Owner)
     {
         int i = links.FindIndex(l => l.number == number);
         if (!Hosting || number == 0 || i < 0) return;
-        owner = number; Send(links[i].link, Obeys, number);
+        if (rank < RankOf(number)) Thaw(number);
+        if (rank == Ranks.Owner) owner = number; else if (owner == number) owner = -1;
+        if (rank == 0) ranks.Remove(number); else ranks[number] = rank;
+        titleIn = 0; Send(links[i].link, Obeys, number, rank);
+    }
+
+    // Nobody stays frozen when the one who did it is gone, or may not do it any more.
+    void Thaw(byte by)
+    {
+        foreach (byte who in new List<byte>(iced.Keys))
+        {
+            if (iced[who] != by) continue;
+            iced.Remove(who); int i = links.FindIndex(l => l.number == who);
+            if (who == 0) Ordered?.Invoke(Freeze, Vector3.zero); else if (i >= 0) SendOrder(links[i].link, Ordering, Freeze, who, Vector3.zero);
+        }
     }
 
     // For the owner. The caller has made sure that the player of this headset is the owner; an order to another host is checked there.
@@ -378,9 +415,11 @@ public class Net : INetworkHandler
         return !r.HasFailedReads && Mathf.Abs(v.x) < 1000 && Mathf.Abs(v.y) < 1000 && Mathf.Abs(v.z) < 1000; // also false for what is not a number
     }
 
-    // Host only: does what the owner (by) wants.
+    // Host only: does what the owner (by) wants, or somebody with another rank, as far as that rank goes.
     void Obey(byte by, byte what, byte who, Vector3 v)
     {
+        byte rank = RankOf(by); if (!Ranks.May(rank, what)) return;
+        if (what != Hour && who != by && RankOf(who) >= rank) return; // nobody can do anything to their equals or to those above them
         if (what == Hour)
         {
             hour = v.x; Ordered?.Invoke(Hour, v);
@@ -390,11 +429,18 @@ public class Net : INetworkHandler
         if (who == by && what is not (Mimic or Monster or Yell or Be) || what == Be && who != by) return; // only a mimic can be wished for yourself
         int i = links.FindIndex(l => l.number == who);
         if (who != 0 && i < 0) return;
-        if (what is Bring or Freeze) { if (who == 0) Ordered?.Invoke(what, v); else SendOrder(links[i].link, Ordering, what, who, v); }
-        else if (what is Mimic or Monster or Yell or Be) { byte how = (byte)(what == Monster ? 2 : what == Yell ? 3 : what == Be ? 4 : 0); if (who == 0) TakenOver?.Invoke(how); else Take(who, how); }
-        else if (what == Kick && who != 0 && peers.TryGetValue(who, out var p))
+        if (what == Freeze) { if (v.x > 0) iced[who] = by; else iced.Remove(who); }
+        if (what == Rerank)
         {
-            banned.Add(p.playerId); SendOrder(links[i].link, Ordering, Kick, who, v);
+            // the owner has changed the list: the old rank is gone, and the player has to prove the new one
+            if (who == 0) Ordered?.Invoke(Rerank, v); else { Trust(who, 0); asked.Remove(who); SendOrder(links[i].link, Ordering, Rerank, who, v); }
+        }
+        else if (what is Bring or Freeze) { if (who == 0) Ordered?.Invoke(what, v); else SendOrder(links[i].link, Ordering, what, who, v); }
+        else if (what is Mimic or Monster or Yell or Be) { byte how = (byte)(what == Monster ? 2 : what == Yell ? 3 : what == Be ? 4 : 0); if (who == 0) TakenOver?.Invoke(how); else Take(who, how); }
+        else if (what is Kick or Ban && who != 0 && peers.TryGetValue(who, out var p))
+        {
+            if (what == Ban) banned.Add(p.playerId); // somebody who was only kicked can come back
+            SendOrder(links[i].link, Ordering, what, who, v);
             going.Add((links[i].link, clock + 1)); Kicked?.Invoke(p.playerId); // a second to read why
         }
     }
@@ -425,7 +471,7 @@ public class Net : INetworkHandler
                 SendNamed(from, 0, myName, myPlayerId);
                 foreach (var other in peers) SendNamed(from, other.Key, other.Value.name, other.Value.playerId);
                 foreach (var l in links) if (l.number != 0 && l.number != number) SendNamed(l.link, number, p.name, p.playerId);
-                peers[number] = p;
+                peers[number] = p; titleIn = 0;
                 if (hour >= 0) SendOrder(from, Ordering, Hour, number, new Vector3(hour, 0, 0));
             }
             else if (kind == Moved && number != 0)
@@ -442,12 +488,11 @@ public class Net : INetworkHandler
                 foreach (var l in links) if (l.number != 0 && l.number != number) SendTurned(l.link, number, at, yaw);
                 Turned?.Invoke(number, at, yaw);
             }
-            else if (kind == Scream && number != 0 && marked.Contains(number) && !yelling.Contains(number))
+            else if (kind == Scream && number != 0 && marked.Contains(number))
             {
                 byte prey = r.ReadByte(); // only somebody whose body the host gave away, and only once each time
                 if (!r.HasFailedReads && prey != number && (prey == 0 || peers.ContainsKey(prey))) { marked.Remove(number); PassScream(number, prey); }
             }
-            else if (kind == Touched && number != 0) { byte prey = r.ReadByte(); if (!r.HasFailedReads && prey != number) PassCaught(number, prey); }
             else if (kind == Here && number != 0 && marked.Contains(number)) PassHere(number);
             else if (kind == Found && number != 0)
             {
@@ -461,10 +506,10 @@ public class Net : INetworkHandler
             else if (kind == Claim && number != 0)
             {
                 asked.TryGetValue(number, out int times); asked[number] = times + 1;
-                if (times < 4 && number != owner) Claimed?.Invoke(number); // every question costs the host a look at the account service
+                if (times < 4 && RankOf(number) == 0) Claimed?.Invoke(number); // every question costs the host a look at the account service
             }
-            else if (kind == Proof && number != 0 && number != owner) Proven?.Invoke(number);
-            else if (kind == Order && number != 0 && number == owner)
+            else if (kind == Proof && number != 0 && RankOf(number) == 0) Proven?.Invoke(number);
+            else if (kind == Order && number != 0 && RankOf(number) > 0)
             {
                 byte whom = r.ReadByte();
                 if (ReadOrder(ref r, out byte what, out var v)) Obey(number, what, whom, v);
@@ -487,7 +532,6 @@ public class Net : INetworkHandler
         if (r.HasFailedReads || who >= MaxPlayers) return;
         if (kind == Challenge && who == MyNumber) { string word = Text(ref r); if (!r.HasFailedReads) Challenged?.Invoke(word); }
         else if (kind == Scream && who != MyNumber) { byte prey = r.ReadByte(); if (!r.HasFailedReads) Screamed?.Invoke(who, prey); }
-        else if (kind == Touched && who == MyNumber) Caught?.Invoke();
         else if (kind == Here && who != MyNumber) MimicIs?.Invoke(who);
         else if (kind == Found && who != MyNumber) { if (ReadStare(ref r, out byte to, out float seconds) && to == MyNumber) Stared?.Invoke(who, seconds); }
         else if (kind == Grabbed && who == MyNumber) Got?.Invoke();
@@ -495,13 +539,19 @@ public class Net : INetworkHandler
         else if (kind == AllBells) { byte seed = r.ReadByte(), rung = r.ReadByte(); float rest = r.ReadFloat(); if (!r.HasFailedReads && rest >= 0 && rest <= Bells.Calm) BellsAre?.Invoke(seed, rung, rest); }
         else if (kind == Round)
         {
-            byte phase = r.ReadByte(), seed = r.ReadByte(); float left = r.ReadFloat(); bool good = phase <= (byte)Escape.Phase.Over && left >= 0 && left <= Escape.Long;
+            byte phase = r.ReadByte(), seed = r.ReadByte(); float left = r.ReadFloat(); bool good = phase <= (byte)Escape.Phase.Over && left >= 0 && left <= Escape.Runs;
             for (int i = 0; i < lies.Length; i++) good &= (lies[i] = r.ReadByte()) < Escape.Poses.Length;
             if (good && !r.HasFailedReads) RoundIs?.Invoke(phase, seed, left, lies);
         }
-        else if (kind == Lurk) { if (ReadTurned(ref r, out var at, out float yaw)) Lurks?.Invoke(at, yaw); }
+        else if (kind == Lurk) { var p = Place(ref r); if (!r.HasFailedReads) Lurks?.Invoke(p.p, p.q); }
+        else if (kind == Inside) { byte stage = r.ReadByte(), whom = r.ReadByte(); float age = r.ReadFloat(); byte seed = r.ReadByte(); if (!r.HasFailedReads && stage <= (byte)Nest.Stage.Stirs && whom < MaxPlayers && age >= 0 && age < 3600) NestIs?.Invoke(stage, whom, age, seed); }
         else if (kind == Limb && who != MyNumber) { if (ReadTorn(ref r, out var torn)) TornIs?.Invoke(who, torn); }
-        else if (kind == Obeys && who == MyNumber) Obeyed = true;
+        else if (kind == Obeys && who == MyNumber) { byte rank = r.ReadByte(); Given = r.HasFailedReads ? Ranks.Owner : rank <= Ranks.Owner ? rank : Ranks.None; } // an older host only knows the owner
+        else if (kind == Crown)
+        {
+            int n = r.ReadByte(); if (r.HasFailedReads || n > MaxPlayers) return;
+            ranks.Clear(); for (int i = 0; i < n; i++) { byte number = r.ReadByte(), rank = r.ReadByte(); if (!r.HasFailedReads && number < MaxPlayers && rank <= Ranks.Owner) ranks[number] = rank; }
+        }
         else if (kind == Ordering && who == MyNumber) { if (ReadOrder(ref r, out byte what, out var v)) Ordered?.Invoke(what, v); }
         else if (kind == Puppets && who != MyNumber) { if (ReadPuppets(ref r, out float sent)) PuppetsMoved?.Invoke(sent, got); }
         else if (kind == PuppetDid && who != MyNumber) { if (ReadPuppetDid(ref r, out byte index, out byte what, out var at, out float yaw)) PuppetActed?.Invoke(index, what, at, yaw); }
@@ -511,7 +561,7 @@ public class Net : INetworkHandler
             string name = Text(ref r), id = Text(ref r);
             if (!r.HasFailedReads) peers[who] = new Peer { name = name, playerId = id };
         }
-        else if (kind == Left) peers.Remove(who);
+        else if (kind == Left) { peers.Remove(who); ranks.Remove(who); }
         else if (kind == Taken && who == MyNumber) TakenOver?.Invoke(r.ReadByte()); // an older host does not say, and that reads as 0
         else if (kind == Changed && who != MyNumber) { if (ReadTurned(ref r, out var at, out float yaw)) Turned?.Invoke(who, at, yaw); }
         else if (kind == Moved && peers.TryGetValue(who, out var peer) && ReadMoved(ref r, out float sent, out var s)) peer.Add(clock, sent, s);
@@ -524,13 +574,9 @@ public class Net : INetworkHandler
         byte number = links[i].number;
         links.RemoveAt(i);
         if (number == 0) return;
-        PassCaught(number, All); peers.Remove(number); marked.Remove(number); asked.Remove(number);
-        if (number == owner)
-        {
-            // nobody stays frozen when the one who can end it is gone
-            owner = -1; Ordered?.Invoke(Freeze, Vector3.zero);
-            foreach (var l in links) if (l.number != 0) SendOrder(l.link, Ordering, Freeze, l.number, Vector3.zero);
-        }
+        peers.Remove(number); marked.Remove(number); asked.Remove(number);
+        if (number == owner) owner = -1;
+        ranks.Remove(number); iced.Remove(number); Thaw(number); titleIn = 0;
         foreach (var l in links)
             if (l.number != 0 && driver.BeginSend(sure, l.link, out var w) == 0) { w.WriteByte(Left); w.WriteByte(number); driver.EndSend(w); }
     }

@@ -140,6 +140,7 @@ public static class SceneMaker
         game.updateLabel = Label("Update notice", cam.transform, new Vector3(0, -0.35f, 0.8f), 36, new Color(1, 0.85f, 0.2f));
         game.camcorder = OldCamera(cam.transform);
         game.bells = Bells(game);
+        game.nest = Nest(face);
         game.escape = Escape(game, parts["Skin"]);
         game.grasp = Hold(cam.transform);
         game.menu = new GameObject("Menu").AddComponent<Menu>();
@@ -670,6 +671,94 @@ public static class SceneMaker
         return it;
     }
 
+    // Takes the two legs off a monster and gives it twelve, all made from those two, on a long body like that of a centipede. Not for the loading screen, which shows none of them.
+    static Legs Legs(Transform root, Transform hips, SkinnedMeshRenderer body, params Material[] looks)
+    {
+        var model = new Glb("Assets/Models/monster.glb.bytes"); string[] names = model.Bones(); Vector3[] joints = model.Joints(); int J(string n) => System.Array.IndexOf(names, n);
+        var old = body.sharedMesh; var at = old.vertices; var normal = old.normals; var tangent = old.tangents; var uv = old.uv; var w = old.boneWeights; var tri = old.triangles; const int Count = global::Legs.Count;
+        int[][] parts = { new[] { J("ThighL"), J("ShinL"), J("FootL") }, new[] { J("ThighR"), J("ShinR"), J("FootR") } };
+        int Side(int v) => System.Array.IndexOf(parts[0], w[v].boneIndex0) >= 0 ? 0 : System.Array.IndexOf(parts[1], w[v].boneIndex0) >= 0 ? 1 : -1;
+        var it = new GameObject("Legs").AddComponent<Legs>(); it.transform.SetParent(root, false); it.hips = hips;
+        // what is left of the body
+        var rest = new List<int>(); var legs = new[] { new List<int>(), new List<int>() };
+        for (int i = 0; i < tri.Length; i += 3)
+        {
+            int a = Side(tri[i]), b = Side(tri[i + 1]), c = Side(tri[i + 2]), on = Mathf.Max(a, b, c);
+            if (a < 0 || b < 0 || c < 0) for (int k = 0; k < 3; k++) rest.Add(tri[i + k]);
+            if (on >= 0) for (int k = 0; k < 3; k++) legs[on].Add(tri[i + k]);
+        }
+        var trunk = Object.Instantiate(old); trunk.name = "Trunk"; trunk.triangles = rest.ToArray(); trunk.Optimize(); body.sharedMesh = Save(trunk, "monster_trunk");
+
+        var P = new List<Vector3>(); var N = new List<Vector3>(); var T = new List<Vector4>(); var UV = new List<Vector2>(); var W = new List<BoneWeight>(); var I = new List<int>(); var bind = new List<Matrix4x4>(); var bones = new List<Transform>();
+        Transform Bone(string n, Vector3 joint) { var b = new GameObject(n).transform; b.SetParent(it.transform, false); bones.Add(b); bind.Add(Matrix4x4.Translate(-joint)); return b; }
+        it.thigh = new Transform[Count]; it.shin = new Transform[Count]; it.foot = new Transform[Count]; it.sides = new float[Count]; it.thighRest = new Vector3[Count]; it.shinRest = new Vector3[Count];
+        for (int i = 0; i < Count; i++)
+        {
+            int side = i / 6, first = bones.Count; var part = parts[side]; it.sides[i] = joints[part[0]].x > 0 ? 1 : -1;
+            it.thigh[i] = Bone("Thigh " + i, joints[part[0]]); it.shin[i] = Bone("Shin " + i, joints[part[1]]); it.foot[i] = Bone("Foot " + i, joints[part[2]]);
+            it.thighRest[i] = joints[part[1]] - joints[part[0]]; it.shinRest[i] = joints[part[2]] - joints[part[1]];
+            var seen = new Dictionary<int, int>();
+            int New(int b) { int k = System.Array.IndexOf(part, b); return first + Mathf.Max(0, k); }
+            foreach (int v in legs[side])
+            {
+                if (!seen.TryGetValue(v, out int mine))
+                {
+                    seen[v] = mine = P.Count; P.Add(at[v]); N.Add(normal[v]); T.Add(tangent[v]); UV.Add(uv[v]); var o = w[v];
+                    W.Add(new BoneWeight { boneIndex0 = New(o.boneIndex0), boneIndex1 = New(o.boneIndex1), boneIndex2 = New(o.boneIndex2), boneIndex3 = New(o.boneIndex3), weight0 = o.weight0, weight1 = o.weight1, weight2 = o.weight2, weight3 = o.weight3 });
+                }
+                I.Add(mine);
+            }
+        }
+        // the long body: plates of skin that lie over each other, each with a spur on its back, and two hooks at the tail. It lies along z, a node every Link
+        const int Nodes = global::Legs.Nodes, Around = 16, Each = 8; const float Link = global::Legs.Link; int start = P.Count, bone0 = bones.Count; it.nodes = Enumerable.Range(0, Nodes).Select(k => Bone("Node " + k, new Vector3(0, 0, k * Link))).ToArray();
+        float[] girth = { 1.02f, 1.0f, 1.0f, 1.0f, 0.96f, 0.88f, 0.76f, 0.50f };
+        BoneWeight At(float z) { float f = Mathf.Clamp(z / Link, 0, Nodes - 1); int k = Mathf.Min((int)f, Nodes - 2); f -= k; f = f * f * (3 - 2 * f); return new BoneWeight { boneIndex0 = bone0 + k, weight0 = 1 - f, boneIndex1 = bone0 + k + 1, weight1 = f }; }
+        // a tube along a line of places, each with its half width and half height; its skin is the chest, mirrored so that no seam shows
+        void Tube(Vector3[] line, Vector2[] half, int around, float top, System.Func<int, BoneWeight> weight)
+        {
+            int one = P.Count, rings = line.Length;
+            for (int j = 0; j < rings; j++) for (int i = 0; i <= around; i++)
+            {
+                Vector3 along = (line[Mathf.Min(j + 1, rings - 1)] - line[Mathf.Max(j - 1, 0)]).normalized, across = Vector3.Cross(Vector3.up, along).normalized, over = Vector3.Cross(along, across);
+                float a = i * 2 * Mathf.PI / around; Vector3 d = across * (Mathf.Sin(a) * half[j].x) + over * (Mathf.Cos(a) * half[j].y * (Mathf.Cos(a) < 0 ? top : 1)); P.Add(line[j] + d);
+                N.Add(Vector3.zero); T.Add(new Vector4(across.x * Mathf.Cos(a) - over.x * Mathf.Sin(a), across.y * Mathf.Cos(a) - over.y * Mathf.Sin(a), across.z * Mathf.Cos(a) - over.z * Mathf.Sin(a), 1));
+                UV.Add(new Vector2(Mathf.Lerp(0.122f, 0.195f, Mathf.PingPong(i * 2f / around, 1)), 1 - Mathf.Lerp(0.437f, 0.492f, Mathf.PingPong(j / 9f, 1)))); W.Add(weight(j));
+                if (i < around && j < rings - 1) { int k = one + j * (around + 1) + i, n = k + around + 1; I.AddRange(new[] { k, k + 1, n, k + 1, n + 1, n }); }
+            }
+            // smooth over the sides, and the same on both edges of the seam
+            var sum = new Vector3[P.Count - one]; int from = I.Count - (rings - 1) * around * 6;
+            for (int t = from; t < I.Count; t += 3) { Vector3 f = Vector3.Cross(P[I[t + 1]] - P[I[t]], P[I[t + 2]] - P[I[t]]); for (int k = 0; k < 3; k++) sum[I[t + k] - one] += f; }
+            for (int j = 0; j < rings; j++) { int l = j * (around + 1), r = l + around; sum[l] = sum[r] = sum[l] + sum[r]; }
+            for (int k = 0; k < sum.Length; k++) N[one + k] = sum[k].sqrMagnitude > 0 ? sum[k].normalized : Vector3.forward;
+        }
+        var spine_ = new List<Vector3>(); var thick = new List<Vector2>();
+        void Ring(float z, float size) { spine_.Add(new Vector3(0, 0, z)); thick.Add(new Vector2(0.165f, 0.115f) * size); }
+        Ring(-0.13f, 0.45f); Ring(-0.09f, 0.80f); Ring(-0.04f, 0.94f); // closes round the waist
+        for (int j = 0; j <= (Nodes - 1) * Each; j++)
+        {
+            // every plate swells towards its end and then steps in under the next
+            float f = (float)j / Each, big_ = Mathf.Lerp(girth[Mathf.Min((int)f, Nodes - 2)], girth[Mathf.Min((int)f, Nodes - 2) + 1], f - Mathf.Min((int)f, Nodes - 2)), in_ = Mathf.Repeat(f + 0.5f, 1);
+            Ring(f * Link, big_ * (0.74f + 0.30f * Mathf.Sqrt(in_)) * (j == (Nodes - 1) * Each ? 0.55f : 1));
+            if (Mathf.Approximately(in_, 1 - 1f / Each)) Ring(f * Link + 0.020f, big_ * 1.06f); // the sharp edge of the plate
+        }
+        Ring((Nodes - 1) * Link + 0.05f, 0.02f);
+        Tube(spine_.ToArray(), thick.ToArray(), Around, 0.85f, j => At(spine_[j].z));
+        for (int k = 1; k < Nodes - 1; k++)
+        {
+            float z = (k + 0.18f) * Link, g = girth[k]; var line = new[] { new Vector3(0, 0.07f * g, z - 0.06f), new Vector3(0, 0.135f * g, z), new Vector3(0, 0.175f * g, z + 0.08f), new Vector3(0, 0.185f * g, z + 0.15f) };
+            var w0 = At(z); Tube(line, new[] { new Vector2(0.030f, 0.055f) * g, new Vector2(0.022f, 0.035f) * g, new Vector2(0.011f, 0.015f) * g, new Vector2(0.001f, 0.001f) }, 6, 1, _ => w0);
+        }
+        foreach (float side in new[] { -1f, 1f })
+        {
+            float z = (Nodes - 1) * Link; var line = new[] { new Vector3(0.03f * side, 0, z - 0.03f), new Vector3(0.08f * side, 0.03f, z + 0.13f), new Vector3(0.13f * side, 0.10f, z + 0.27f), new Vector3(0.12f * side, 0.20f, z + 0.38f), new Vector3(0.08f * side, 0.27f, z + 0.43f) };
+            var w0 = At(z); Tube(line, new[] { Vector2.one * 0.034f, Vector2.one * 0.027f, Vector2.one * 0.019f, Vector2.one * 0.010f, Vector2.one * 0.001f }, 7, 1, _ => w0);
+        }
+        var mesh = new Mesh { name = "Legs", indexFormat = UnityEngine.Rendering.IndexFormat.UInt16 }; mesh.SetVertices(P); mesh.SetNormals(N); mesh.SetTangents(T); mesh.SetUVs(0, UV); mesh.boneWeights = W.ToArray(); mesh.bindposes = bind.ToArray(); mesh.SetTriangles(I, 0); mesh.RecalculateBounds(); mesh.Optimize();
+        var skin = new GameObject("Skin").AddComponent<SkinnedMeshRenderer>(); skin.transform.SetParent(it.transform, false); skin.sharedMesh = Save(mesh, "monster_legs"); skin.sharedMaterials = looks; skin.bones = bones.ToArray(); skin.rootBone = root; skin.quality = SkinQuality.Bone4;
+        skin.localBounds = new Bounds(new Vector3(0, 1.0f, 0), Vector3.one * 8); Plain(skin); it.skin = skin;
+        return it;
+    }
+
     // A monkey made to break open, with all that is inside it, and a second monster that climbs out. It waits switched off until it is needed.
     static Burst Burst(Game game, Material fur, Material face, Material shade)
     {
@@ -703,12 +792,18 @@ public static class SceneMaker
         it.torn = Build("skin"); it.shut = Build("skin", "shut"); it.skin = Skin("Skin", it.shut, it.bones, root.transform, Torn("torn_body", "body", false), shade); it.face = Skin("Face", Build("face"), it.bones, root.transform, Torn("torn_face", "face", true));
         var meat = Paint("Game/Gore", "gore", "meat"); meat.SetTexture("_Relief", Picture("meat_relief")); meat.SetTexture("_Veins", Picture("veins")); it.gore = Skin("Insides", Build("gore"), it.bones, root.transform, meat);
 
+        // bones that share a corner of the insides belong together
+        it.strand = Enumerable.Range(0, it.bones.Length).ToArray(); int Top(int b) { while (it.strand[b] != b) b = it.strand[b]; return b; }
+        foreach (var c in ((SkinnedMeshRenderer)it.gore).sharedMesh.boneWeights) foreach (var (b, much) in new[] { (c.boneIndex1, c.weight1), (c.boneIndex2, c.weight2), (c.boneIndex3, c.weight3) }) if (much > 0.02f) it.strand[Top(b)] = Top(c.boneIndex0);
+        it.strand = Enumerable.Range(0, it.bones.Length).Select(Top).ToArray();
+
         // the same shape as the monster on the loading screen, with blood on it
         var model = new Glb("Assets/Models/monster.glb.bytes"); it.beastRoot = new GameObject("Monster").transform; it.beastRoot.SetParent(root.transform, false); it.beast = Bones(model.Bones().Length, "Bone ", it.beastRoot);
         var whole = Monster(); var old = (SkinnedMeshRenderer)whole.skin; var bloody = Save(new Material(old.sharedMaterial), "monster_bloody"); bloody.SetTexture("_Veins", Picture("veins")); bloody.SetFloat("_Bloody", 1); bloody.EnableKeyword("BLOODY");
         it.monster = Skin("Skin", old.sharedMesh, it.beast, it.beastRoot, bloody, shade);
         var ring = whole.head.Find("Rings"); int head = System.Array.IndexOf(model.Bones(), "Head"); it.rings = Show("Rings", ring.GetComponent<MeshFilter>().sharedMesh, ring.GetComponent<Renderer>().sharedMaterial, it.beast[head], ring.localPosition).GetComponent<Renderer>();
 
+        it.legs = Legs(it.beastRoot, it.beast[System.Array.IndexOf(model.Bones(), "Hips")], (SkinnedMeshRenderer)it.monster, bloody, shade);
         Object.DestroyImmediate(whole.gameObject);
 
         var splash = Paint("Game/Drops", "blood_drops", null); splash.SetTexture("_Veins", Picture("veins"));
@@ -797,8 +892,11 @@ public static class SceneMaker
     // ---- the cubes of the playground that can lie wrong (Escape.cs). Where they are, how big, and how they are turned, in map coordinates and degrees.
     static readonly (string name, float x, float y, float z, float size, float turn)[] Places =
     {
-        ("letter", -24, 1.0f, -20, 2.13f, 0), ("teddy", -4.8f, 1.08f, 20.25f, 1.6f, 165), ("trunk", 14, 0.85f, 14.5f, 1.5f, 20), ("trunk", -9, 0.85f, -9, 1.5f, 0), ("trunk", -14, 0.85f, 30, 1.5f, 40), ("trunk", 26, 0.85f, 31, 1.5f, 10),
-        ("bench", -13, 0.80f, 3.5f, 1.5f, 80), ("pipe", 21.1f, 0.95f, -17.7f, 1.6f, 0), ("house", -35.73f, 0.95f, -48.56f, 1.7f, -10), ("worm", 45.5f, 0.95f, 4.92f, 1.6f, 0), ("elephant", 44.9f, 0.95f, -42.7f, 1.7f, -40), ("stump", 28, 0.7f, 45, 1.5f, 12), ("seesaw", 20, 0.72f, 16, 1.4f, 25), ("trunk", 12, 0.85f, -32, 1.5f, 15)
+        ("wood", 20.26f, 0.82f, 51.57f, 1.0f, 0), ("wood", 32.06f, 1.08f, 43.37f, 1.0f, 0), ("wood", -32.01f, 1.00f, 29.07f, 1.0f, 0), ("stone", 47.59f, 1.12f, 26.25f, 1.0f, 0), ("paint", -25.42f, 0.84f, 19.63f, 1.0f, 0),
+        ("fur", -5.67f, 0.98f, 18.63f, 1.0f, 0), ("paint", 20.02f, 0.83f, 16.01f, 1.0f, 0), ("wood", 6.48f, 0.82f, 3.18f, 1.0f, 0), ("wood", -13.06f, 0.80f, 2.76f, 1.0f, 0), ("paint", 48.76f, 1.03f, 2.52f, 1.0f, 0),
+        ("wood", 31.99f, 0.98f, -9.99f, 1.0f, 0), ("wood", -23.07f, 0.87f, -19.42f, 1.0f, 0), ("paint", 8.01f, 0.89f, -21.59f, 1.0f, 0), ("wood", -7.29f, 1.15f, -21.77f, 1.0f, 0), ("paint", 46.10f, 0.82f, -23.94f, 1.0f, 0),
+        ("wood", 12.02f, 0.85f, -31.96f, 1.0f, 0), ("wood", -48.41f, 1.09f, -37.96f, 1.0f, 0), ("paint", 42.41f, 0.82f, -38.83f, 1.0f, 0), ("wood", -44.20f, 1.08f, -46.62f, 1.0f, 0), ("wood", 47.88f, 1.00f, -46.68f, 1.0f, 0),
+        ("wood", -35.31f, 1.12f, -50.88f, 1.0f, 0), ("trunk", -14, 0.85f, 30, 1.1f, 40), ("trunk", 26, 0.85f, 31, 1.1f, 10), ("stump", 28, 0.75f, 45, 1.1f, 12)
     };
     static List<Chunk> chunks;
 
@@ -891,6 +989,11 @@ public static class SceneMaker
         // where the dark begins behind the teeth of the clown
         Physics.SyncTransforms(); Vector3 from = new Vector3(0, 1.2f, 50); float deep = World.Sweep(from, from + new Vector3(0, 0, 10), 0.05f, out var hit) ? hit.at.z : 58; it.mouth = new Vector3(0, 1.2f, deep); Debug.Log($"[game] the mouth of the clown ends at {deep:F2}");
         var light = Show("Way out", Resources.GetBuiltinResource<Mesh>("Quad.fbx"), Sprite("way_out", "glow", Color.white, true, false, true), it.transform, G.U(it.mouth + new Vector3(0, 0.1f, -0.03f))); light.transform.localScale = new Vector3(5.2f, 4.6f, 1); it.gate = light.GetComponent<Renderer>(); it.gate.enabled = false;
+        // a ring round it that is seen through everything, with a soft edge on both sides
+        var ring = new Mesh(); var at = new List<Vector3>(); var uv = new List<Vector2>(); var tri = new List<int>(); const int Parts = 40;
+        for (int i = 0; i <= Parts; i++) { float a = i * 2 * Mathf.PI / Parts; foreach (var (r, k) in new[] { (0.90f, 0f), (1f, 1f), (1.05f, 1f), (1.30f, 0f) }) { at.Add(new Vector3(Mathf.Cos(a) * 2.5f * r, Mathf.Sin(a) * 2.2f * r, 0)); uv.Add(new Vector2(k, 0)); } if (i < Parts) for (int k = 0; k < 3; k++) { int q = i * 4 + k; tri.AddRange(new[] { q, q + 1, q + 5, q, q + 5, q + 4 }); } }
+        ring.SetVertices(at); ring.SetUVs(0, uv); ring.SetTriangles(tri, 0); ring.RecalculateBounds();
+        it.mark = Show("Way out ring", Save(ring, "way_out_ring"), Paint("Game/Exit", "way_out_ring", null), it.transform, G.U(it.mouth + new Vector3(0, 0.5f, -0.8f))).GetComponent<Renderer>(); it.mark.enabled = false;
         // the watch, as wide as the arm is there
         Vector3 e = G.U(Ape.Elbow), h = G.U(Ape.HandJoint), along = (h - e).normalized; float end = Vector3.Distance(e, h), wide = 0;
         foreach (var v in skin.vertices) { float a = Vector3.Dot(v - e, along); if (a > end - 0.065f && a < end - 0.025f && Vector3.Distance(v, e + along * a) < 0.09f) wide = Mathf.Max(wide, Vector3.Distance(v, e + along * a)); }
@@ -963,8 +1066,35 @@ public static class SceneMaker
             G.Place(post, spots[i], G.Turn(G.Up, ways[i])); // out of the way until the round begins
         }
         it.posts = posts.ToArray(); it.hung = hung.ToArray(); it.metal = metal.ToArray(); it.spots = spots.ToArray(); it.ways = ways.ToArray();
-        it.beast = Monster(); it.beast.name = "Hunter"; it.beast.gameObject.SetActive(false); it.lamps = game.lamps; it.mood = game.mood; it.camera_ = game.camcorder;
+        it.beast = Monster(); it.beast.name = "Hunter"; it.beast.legs = Legs(it.beast.transform, it.beast.hips, (SkinnedMeshRenderer)it.beast.skin, it.beast.skin.sharedMaterial); it.beast.gameObject.SetActive(false); it.lamps = game.lamps; it.mood = game.mood; it.camera_ = game.camcorder;
         return it;
+    }
+
+    // The hole that the hunter tears into a face, and seven pieces of that face round it. Each one hangs on the rim and carries its part of the picture of the face.
+    static Nest Nest(Material face)
+    {
+        var it = new GameObject("Nest").AddComponent<Nest>(); var maw = it.maw = new GameObject("Maw").transform; maw.SetParent(it.transform, false); var meat = Paint("Game/Gore", "gore", "meat");
+        const int N = 7; const float Rx = 0.064f, Ry = 0.066f, Z = -0.1342f; Vector3 mid = new Vector3(0, 0.127f, Z); Vector3 Rim(float a, float r) => new Vector3(Mathf.Cos(a) * Rx, Mathf.Sin(a) * Ry, 0) * r;
+        Vector2 Uv(Vector3 p) => new Vector2(0.5f + p.x * 5.886f, 1 - (0.4f - (p.y - 0.158f) * 5.553f)); // as on the face itself
+        Mesh Made(string name, List<Vector3> at, List<Vector3> normals, List<Vector2> uv, List<Color> colors, List<int> tris) { var m = new Mesh { name = name }; m.SetVertices(at); m.SetNormals(normals); m.SetUVs(0, uv); if (colors != null) m.SetColors(colors); m.SetTriangles(tris, 0); m.SetTangents(at.Select(_ => new Vector4(1, 0, 0, 1)).ToList()); m.RecalculateBounds(); return Save(m, name); }
+        // the hole: black in the middle, raw and ragged at the rim
+        var at = new List<Vector3> { mid }; var colors = new List<Color> { Color.black }; var tris = new List<int>(); const int Sides = 28;
+        for (int ring = 0; ring < 3; ring++) for (int i = 0; i < Sides; i++) { at.Add(mid + Rim(i * 2 * Mathf.PI / Sides, new[] { 0.62f, 0.90f, 1.06f + 0.10f * Mathf.Sin(i * 2.3f) + 0.05f * (i % 2) }[ring]) + new Vector3(0, 0, ring == 1 ? -0.004f : 0)); colors.Add(ring == 0 ? new Color(0.02f, 0, 0, 0.2f) : ring == 1 ? new Color(0.75f, 0.16f, 0.14f, 1) : new Color(0.42f, 0.06f, 0.05f, 1)); }
+        for (int i = 0; i < Sides; i++) { int j = (i + 1) % Sides; tris.AddRange(new[] { 0, 1 + j, 1 + i }); for (int r = 0; r < 2; r++) { int a = 1 + r * Sides + i, b = 1 + r * Sides + j; tris.AddRange(new[] { a, b, b + Sides, a, b + Sides, a + Sides }); } }
+        Show("Hole", Made("maw_hole", at, at.Select(_ => Vector3.back).ToList(), at.Select(p => new Vector2(p.x, p.y) * 9).ToList(), colors, tris), meat, maw, Vector3.zero);
+        var flaps = new List<Transform>();
+        for (int i = 0; i < N; i++)
+        {
+            float a = (i + 0.35f) * 2 * Mathf.PI / N, half = Mathf.PI / N; Vector3 hinge = (Rim(a - half, 1) + Rim(a + half, 1)) / 2, to = -hinge.normalized; var flap = new GameObject("Flap " + i).transform; flap.SetParent(maw, false);
+            flap.localPosition = mid + hinge + new Vector3(0, 0, -0.0045f); flap.localRotation = Quaternion.LookRotation(Vector3.back, to); float wide = Vector3.Distance(Rim(a - half, 1), Rim(a + half, 1)) / 2, long_ = hinge.magnitude * (1.02f - 0.10f * (i % 3));
+            var p = new List<Vector3>(); foreach (var (x, y, z) in new[] { (-1f, 0f, 0f), (1f, 0f, 0f), (-0.74f, 0.33f, 0.0015f), (0.80f, 0.30f, 0.0015f), (-0.42f, 0.66f, 0.001f), (0.35f, 0.70f, 0.001f), (0.04f, 1f, 0f) }) p.Add(new Vector3(x * wide, y * long_, z));
+            var faces = new[] { 0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4, 4, 5, 6 }; var outside = new List<int>(); for (int k = 0; k < faces.Length; k += 3) { Vector3 n = Vector3.Cross(p[faces[k + 1]] - p[faces[k]], p[faces[k + 2]] - p[faces[k]]); outside.AddRange(n.z > 0 ? new[] { faces[k], faces[k + 1], faces[k + 2] } : new[] { faces[k], faces[k + 2], faces[k + 1] }); }
+            Show("Skin", Made("maw_skin" + i, p, p.Select(_ => Vector3.forward).ToList(), p.Select(v => Uv(flap.localPosition + flap.localRotation * v)).ToList(), null, outside), face, flap, Vector3.zero);
+            // thicker than the skin, so it is seen all round it
+            var q = p.Select((v, k) => new Vector3(v.x * 1.10f, v.y * 1.05f, -0.003f)).ToList(); Show("Flesh", Made("maw_flesh" + i, q, q.Select(_ => Vector3.back).ToList(), q.Select(v => new Vector2(v.x, v.y) * 9).ToList(), q.Select((_, k) => k == 6 ? new Color(0.9f, 0.3f, 0.25f, 1) : new Color(0.7f, 0.13f, 0.11f, 1)).ToList(), outside), meat, flap, Vector3.zero);
+            flaps.Add(flap);
+        }
+        it.flaps = flaps.ToArray(); maw.gameObject.SetActive(false); return it;
     }
 
     // Flat sides, hanging from its top at the origin: a loop, the bell, and the clapper.

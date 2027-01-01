@@ -23,6 +23,8 @@ public class Sounds : MonoBehaviour
     static Transform root;
 
     public static bool quiet;                              // the playground runs, but the loading screen still hides it
+    // 0 to 1: how little you hear of anything, because you are dead. The controllers keep still as well then.
+    static float deaf; public static float Deaf { get => deaf; set { if (deaf == value) return; deaf = value; AudioListener.volume = 1 - value; } }
     public static event Action<string, Vector3, float> Heard; // for the checks: name, place, how loud
 
     void Awake() => Learn();
@@ -131,7 +133,7 @@ public static class Buzz
     // hand: 0 is left, 1 is right. strength from 0 to 1.
     public static void Hand(int hand, float strength, float seconds)
     {
-        if (Sounds.quiet || strength < 0.02f) return;
+        if (Sounds.quiet || Sounds.Deaf > 0.5f || strength < 0.02f) return;
         strength = Mathf.Min(1, strength);
         Felt?.Invoke(hand, strength, seconds);
         float now = Time.unscaledTime;
