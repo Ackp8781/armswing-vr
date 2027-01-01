@@ -1,9 +1,13 @@
 {
-  "code": 47,
-  "name": "1.27.0",
+  "code": 48,
+  "name": "1.27.1",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "When the mimic flies at you, your whole world turns red: sky, fog and light, with veins and streaks that close in and a heart that beats faster the nearer it comes. Only the one it hunts sees this",
+  "notes": "The flying mimic stretches its arms out straight",
   "history": [
+    {
+      "name": "1.27.1",
+      "notes": "The flying mimic stretches its arms out straight"
+    },
     {
       "name": "1.27.0",
       "notes": "When the mimic flies at you, your whole world turns red: sky, fog and light, with veins and streaks that close in and a heart that beats faster the nearer it comes. Only the one it hunts sees this"
@@ -79,10 +83,6 @@
     {
       "name": "1.10.0",
       "notes": "New menu: a rotten, bloody board that the monster holds. Its fingers come round the edges, it looks over the top and its eyes follow what you point at. Scratched letters, and blood on the button you point at"
-    },
-    {
-      "name": "1.9.0",
-      "notes": "New loading screen: a face in the dark behind glass, under a dim lamp. Each time the lamp flickers it is closer. When everything is loaded it breaks the glass and you are in the playground. Pull a trigger to skip it once everything is loaded"
     }
   ]
 }

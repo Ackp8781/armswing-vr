@@ -86,6 +86,11 @@ public class Ape : MonoBehaviour
         Limb(twist[i], elbow, wrist, G.Turn(axis, turned[i] * 0.85f) * bend, foreLength);
     }
 
+    // Where the palm is, seen from the neck, when the arm points straight out to the side and the hand goes on in the same line. side: -1 is left, 1 is right, as the player sees it.
+    public static Vector3 Spread(float side) => new Vector3(side * (Shoulder.x + 0.998f * (Vector3.Distance(Shoulder, Elbow) + Vector3.Distance(Elbow, HandJoint)) + Wrist.z), Shoulder.y - Wrist.y, 0);
+    // How far an arm is from straight, in degrees: at the elbow and where the hand begins. For the checks.
+    public Vector2 Bent(int i) { Vector3 one = fore[i].position - upper[i].position, two = G.U(shown[i].Apply(Wrist)) - fore[i].position; return new Vector2(Vector3.Angle(one, two), Vector3.Angle(two, G.U(shown[i].q * G.Forward))); }
+
     // Outermost corners of each hand, in hand space. SceneMaker takes them from the model.
     public Vector3[] cornersL, cornersR;
 

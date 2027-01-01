@@ -124,7 +124,7 @@ public class Mimic
         for (int i = 0; i < 2; i++)
         {
             float side = i == 0 ? -1 : 1;
-            hands[i] = loco.headLocal + undo * Vector3.Lerp(new Vector3(side * 0.3f, -0.6f, -0.1f), new Vector3(side * 0.72f, -0.27f, 0.04f), up);
+            hands[i] = loco.headLocal + undo * Vector3.Lerp(new Vector3(side * 0.3f, -0.6f, -0.1f), Game.NeckFromHead + Ape.Spread(side), up);
             turns[i] = undo * G.Turn(G.Up, -side * Mathf.PI / 2) * Quaternion.Inverse(Game.Grip(i));
         }
         head = undo * G.Turn(G.Forward, 0.25f * Mathf.Sin(flight * 23)); // it shakes its head

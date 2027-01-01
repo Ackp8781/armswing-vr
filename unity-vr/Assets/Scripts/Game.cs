@@ -249,6 +249,7 @@ public class Game : MonoBehaviour
         return worst;
     }
 
+    public static readonly Vector3 NeckFromHead = new Vector3(0, -0.22f, 0.05f); // high above the ground, in the direction the body faces
     // Near the ground the body leans, so it trails behind the hands and never goes through the floor.
     static void FitBody(Vector3 head, Quaternion facing, out Vector3 neck, out float lean)
     {
