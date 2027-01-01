@@ -154,7 +154,7 @@ public static class OnlineCheck
         EditorApplication.CallbackFunction step = () =>
         {
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.1f); a?.net.Step(dt, Stand(0)); b?.net.Step(dt, Stand(2)); a?.talk.Step(dt, new Vector3(0, 1, 0), Quaternion.identity); b?.talk.Step(dt, new Vector3(2, 1, 0), Quaternion.identity);
-            var w = System.Diagnostics.Stopwatch.StartNew(); ears?.Step(dt, new[] { a.net.myPlayerId }, parrot); worst = Math.Max(worst, w.Elapsed.TotalMilliseconds);
+            var w = System.Diagnostics.Stopwatch.StartNew(); ears?.Step(dt, new[] { a.net.myPlayerId }, parrot, true); worst = Math.Max(worst, w.Elapsed.TotalMilliseconds);
         };
         float[] Sound(string f, out int rate) { var x = System.IO.File.ReadAllBytes(f); int at = 12; rate = BitConverter.ToInt32(x, 24); while (System.Text.Encoding.ASCII.GetString(x, at, 4) != "data") at += 8 + BitConverter.ToInt32(x, at + 4); at += 8; var r = new float[(x.Length - at) / 2]; for (int i = 0; i < r.Length; i++) r[i] = BitConverter.ToInt16(x, at + i * 2) / 32768f; return r; }
         try
@@ -175,6 +175,14 @@ public static class OnlineCheck
                 if (kind is Words.Kind.Question or Words.Kind.YesNo or Words.Kind.Greeting) { parrot.Speak(kind, heard); answer = $", answers \"{parrot.LastText?.Trim()}\""; await Task.Delay(300); parrot.Stop(); }
                 Say($"{(ok ? "right" : "WRONG")} {name}: {kind} after {Time.realtimeSinceStartup - from:F1} s, \"{heard?.Trim()}\"{answer}");
             }
+            // your own voice, as quiet as the microphone is before the voice service has worked on it: this is how the test dummies hear you
+            int mine = 0, calls = 0; foreach (var f in System.IO.Directory.GetFiles(dir, "*_*.wav").Where(f => !System.IO.Path.GetFileName(f).StartsWith("me_")).OrderBy(f => f))
+            {
+                string want = System.IO.Path.GetFileNameWithoutExtension(f).Split('_')[1]; heard = null; var x = Sound(f, out int rate); calls++; e.echo = calls % 2 == 0;
+                for (int i = 0; i < x.Length; i += rate / 10) { for (int k = i; k < Math.Min(x.Length, i + rate / 10); k++) e.Own(x[k] * 0.06f, rate); await Task.Delay(5); } for (int i = 0; i < rate; i++) e.Own(0.0001f, rate);
+                await Until(() => heard != null, 6); if (Words.Of(heard ?? "").ToString().ToLower() == want) mine++; else Say($"own voice WRONG {want}: \"{heard?.Trim()}\"");
+            }
+            Say($"own voice: {mine} of {calls} understood");
             Say($"{right} of {all} understood; languages {e.Languages}; the game never waited longer than {worst:F1} ms"); if (right < all * 0.7f) code = 2;
         }
         catch (Exception e) { Debug.LogException(e); code = 1; }

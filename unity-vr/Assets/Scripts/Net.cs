@@ -57,7 +57,7 @@ public class Net : INetworkHandler
 {
     public const int MaxPlayers = 8;
     const float SendEvery = 0.05f, Fine = 500; // positions travel in steps of 2 mm
-    const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5, Taken = 6, Changed = 7, Claim = 8, Challenge = 9, Proof = 10, Obeys = 11, Order = 12, Ordering = 13, Scream = 14, Touched = 15;
+    const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5, Taken = 6, Changed = 7, Claim = 8, Challenge = 9, Proof = 10, Obeys = 11, Order = 12, Ordering = 13, Scream = 14, Touched = 15, Puppets = 16, PuppetDid = 17;
     public const byte Bring = 1, Freeze = 2, Mimic = 3, Monster = 4, Kick = 5, Hour = 6, Yell = 7, Be = 8, All = 255; // what the owner can order, see Owner.cs
 
     public readonly Dictionary<byte, Peer> peers = new Dictionary<byte, Peer>();
@@ -75,6 +75,11 @@ public class Net : INetworkHandler
     public event Action<string> Kicked;         // host: the id of a player who has to go
     public event Action<byte, Vector3, float> Turned; // whose body became the monster, where on the ground, and which way it looks
     public bool Hosting => host && Ready;
+    // The owner's test dummies, see Dummies.cs: where all of them are, and what one of them does.
+    public struct Puppet { public byte index, voice; public Stance s; }
+    public const int MaxPuppets = 4;
+    public event Action<float, List<Puppet>> PuppetsMoved; public event Action<byte, byte, Vector3, float> PuppetActed; // number, what, where, which way
+    readonly List<Puppet> got = new List<Puppet>();
     public event Action Lost;                   // the connection to the host broke
 
     NetworkDriver driver;
@@ -252,6 +257,37 @@ public class Net : INetworkHandler
         else if (Ready) SendOrder(toHost, Order, what, who, v);
     }
 
+    // Only the owner has dummies. An older host or player does not know these messages and leaves them out.
+    public void SendPuppets(List<Puppet> all)
+    {
+        if (Hosting) { foreach (var l in links) if (l.number != 0) SendPuppets(l.link, 0, clock, all); }
+        else if (Ready && Obeyed) SendPuppets(toHost, MyNumber, clock, all);
+    }
+    void SendPuppets(NetworkConnection to, byte number, float sent, List<Puppet> all)
+    {
+        if (driver.BeginSend(fast, to, out var w) != 0) return;
+        w.WriteByte(Puppets); w.WriteByte(number); w.WriteFloat(sent); w.WriteByte((byte)all.Count);
+        foreach (var p in all) { w.WriteByte(p.index); w.WriteByte(p.voice); Place(ref w, p.s.neck); Place(ref w, p.s.left); Place(ref w, p.s.right); Turn(ref w, p.s.head); }
+        driver.EndSend(w);
+    }
+    bool ReadPuppets(ref DataStreamReader r, out float sent)
+    {
+        sent = r.ReadFloat(); int n = r.ReadByte(); got.Clear(); if (n > MaxPuppets) return false;
+        for (int i = 0; i < n; i++) got.Add(new Puppet { index = r.ReadByte(), voice = r.ReadByte(), s = new Stance { neck = Place(ref r), left = Place(ref r), right = Place(ref r), head = Turn(ref r) } });
+        return !r.HasFailedReads && !float.IsNaN(sent) && !float.IsInfinity(sent);
+    }
+    public void SendPuppetDid(byte index, byte what, Vector3 at, float yaw)
+    {
+        if (Hosting) { foreach (var l in links) if (l.number != 0) SendPuppetDid(l.link, 0, index, what, at, yaw); }
+        else if (Ready && Obeyed) SendPuppetDid(toHost, MyNumber, index, what, at, yaw);
+    }
+    void SendPuppetDid(NetworkConnection to, byte number, byte index, byte what, Vector3 at, float yaw)
+    {
+        if (driver.BeginSend(sure, to, out var w) != 0) return;
+        w.WriteByte(PuppetDid); w.WriteByte(number); w.WriteByte(index); w.WriteByte(what); Place(ref w, new Pose3(at, G.Turn(G.Up, yaw))); driver.EndSend(w);
+    }
+    static bool ReadPuppetDid(ref DataStreamReader r, out byte index, out byte what, out Vector3 at, out float yaw) { index = r.ReadByte(); what = r.ReadByte(); return ReadTurned(ref r, out at, out yaw); }
+
     void SendOrder(NetworkConnection to, byte kind, byte what, byte who, Vector3 v)
     {
         if (driver.BeginSend(sure, to, out var w) != 0) return;
@@ -345,6 +381,18 @@ public class Net : INetworkHandler
                 byte whom = r.ReadByte();
                 if (ReadOrder(ref r, out byte what, out var v)) Obey(number, what, whom, v);
             }
+            else if (kind == Puppets && number != 0 && number == owner)
+            {
+                r.ReadByte(); if (!ReadPuppets(ref r, out float sent)) return;
+                foreach (var l in links) if (l.number != 0 && l.number != number) SendPuppets(l.link, number, sent, got);
+                PuppetsMoved?.Invoke(sent, got);
+            }
+            else if (kind == PuppetDid && number != 0 && number == owner)
+            {
+                r.ReadByte(); if (!ReadPuppetDid(ref r, out byte index, out byte what, out var at, out float yaw)) return;
+                foreach (var l in links) if (l.number != 0 && l.number != number) SendPuppetDid(l.link, number, index, what, at, yaw);
+                PuppetActed?.Invoke(index, what, at, yaw);
+            }
             return;
         }
         byte who = r.ReadByte();
@@ -354,6 +402,8 @@ public class Net : INetworkHandler
         else if (kind == Touched && who == MyNumber) Caught?.Invoke();
         else if (kind == Obeys && who == MyNumber) Obeyed = true;
         else if (kind == Ordering && who == MyNumber) { if (ReadOrder(ref r, out byte what, out var v)) Ordered?.Invoke(what, v); }
+        else if (kind == Puppets && who != MyNumber) { if (ReadPuppets(ref r, out float sent)) PuppetsMoved?.Invoke(sent, got); }
+        else if (kind == PuppetDid && who != MyNumber) { if (ReadPuppetDid(ref r, out byte index, out byte what, out var at, out float yaw)) PuppetActed?.Invoke(index, what, at, yaw); }
         else if (kind == Welcome) { MyNumber = who; Ready = true; }
         else if (kind == Named && who != MyNumber)
         {

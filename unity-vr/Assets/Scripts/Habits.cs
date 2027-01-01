@@ -21,16 +21,18 @@ public class Habits
 
     public const int Rate = 36;
     const int Basic = Rate * 12, Room = Rate * 120, Look = Rate * 5 / 4; // how many moments are built in, how many are yours, how far the choice looks ahead
-    readonly Moment[] all = new Moment[Basic + Room];
+    readonly Moment[] all; readonly Habits of; // of: whose memory this is. The test dummies play yours, see Dummies.cs
     readonly System.Random dice;
     int next = Basic, kept, tick = 1000000; float wait, lastFloor; Quaternion lastTurn = Quaternion.identity; Vector3 lastAt; readonly float[] used = new float[Basic + Room]; float clock;
 
-    public int Kept => kept;                   // moments of yours
+    public int Kept => of.kept;                // moments of yours
     public bool Yours => now >= Basic;         // what it plays now comes from you
+
+    public Habits(Habits memory, int seed) { dice = new System.Random(seed); of = memory; all = memory.all; }
 
     public Habits(int seed = 0)
     {
-        dice = new System.Random(seed);
+        dice = new System.Random(seed); of = this; all = new Moment[Basic + Room];
         // Until it knows you: six seconds of standing on the hands and six of a plain run.
         for (int i = 0; i < Basic; i++)
         {
@@ -90,7 +92,7 @@ public class Habits
     {
         shown = before = at; High = wasHigh = high; blend = 1; stay = 0; now = 0;
         var fast = new System.Collections.Generic.List<float>();
-        for (int i = Basic; i < Basic + kept; i += 9) if (Whole(i, Look)) { float v = Fast(i); if (v > 0.8f) fast.Add(v); }
+        for (int i = Basic; i < Basic + of.kept; i += 9) if (Whole(i, Look)) { float v = Fast(i); if (v > 0.8f) fast.Add(v); }
         fast.Sort(); Usual = fast.Count < 8 ? 2.4f : Mathf.Clamp(fast[fast.Count * 2 / 3], 1.2f, 6);
     }
 
@@ -127,7 +129,7 @@ public class Habits
         float best = 1e9f; int found = 0; float foundTurn = 0;
         for (int i = 0; i < all.Length; i += 5)
         {
-            if (i >= Basic && kept == 0) break;
+            if (i >= Basic && of.kept == 0) break;
             if (!Whole(i, Look)) continue;
             Vector3 path = all[After(i, Look)].at - all[i].at; float v = path.magnitude * Rate / Look, off = Mathf.Abs(v - speed);
             // your own way of moving is taken whenever there is any that fits

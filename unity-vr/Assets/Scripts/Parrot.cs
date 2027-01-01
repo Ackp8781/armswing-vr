@@ -52,7 +52,9 @@ public class Parrot
     void Deaf() { if (ear == null) return; if (Application.isPlaying) UnityEngine.Object.Destroy(ear.gameObject); else UnityEngine.Object.DestroyImmediate(ear.gameObject); ear = null; }
 
     // you: you are yourself, so what is said now is yours.
-    public void Step(float dt, bool you)
+    // echo: a test dummy speaks, and that must not be remembered as something you said.
+    public Action<float, int> Own;             // every sample of yours, and how many there are in a second
+    public void Step(float dt, bool you, bool echo = false)
     {
         if (left > 0 && (left -= dt) <= 0) Stop();
         if (!talk.Ready || !Allowed) { if (ear != null || phrases.Count > 0) Forget(); return; }
@@ -65,8 +67,8 @@ public class Parrot
         int have = ear.wrote; bool listen = you && talk.Open;
         if (have - read > ear.ring.Length) read = have - ear.ring.Length;
         int rate = AudioSettings.outputSampleRate;
-        for (; read < have; read++) if (listen) Hear(ear.ring[read % ear.ring.Length], rate);
-        if (!listen) { take.Clear(); louds.Clear(); loudFor = silent = 0; filled = 0; sinceLast = -1; Voice = false; }
+        for (; read < have; read++) if (listen) { float x = ear.ring[read % ear.ring.Length]; if (!echo) Hear(x, rate); Own?.Invoke(x, rate); }
+        if (!listen || echo) { take.Clear(); louds.Clear(); loudFor = silent = 0; filled = 0; sinceLast = -1; Voice = false; }
     }
 
     // One sample at a time; decides fifty times a second whether somebody is speaking.
@@ -125,16 +127,26 @@ public class Parrot
     public string LastText => last >= 0 && last < texts.Count ? texts[last] : null;
 
     // Of all you have said, what answers this best. It is always something you really said.
-    int Answer(Words.Kind kind, string question)
+    // read: only phrases whose words are known, and none that calls somebody a mimic.
+    int Answer(Words.Kind kind, string question, bool read = false)
     {
         int found = -1; float best = -1e9f;
         for (int i = 0; i < phrases.Count; i++)
         {
+            if (read && (texts[i] == null || Words.Of(texts[i]) == Words.Kind.Accuse)) continue;
             int ago = said.LastIndexOf(i); // the same again only when nothing else fits, and never twice in a row
             float fit = Words.Fits(texts[i], kind, question) + 0.8f * (float)dice.NextDouble() - (ago < 0 ? 0 : ago == said.Count - 1 ? 6 : 1.5f) - 0.12f * phrases[i].Length / Rate;
             if (fit > best) { best = fit; found = i; }
         }
         return found;
+    }
+
+    // Something you said before, for a test dummy that is a mimic. It is only heard on your own headset. null: nothing fits.
+    public float[] Phrase(Words.Kind kind, string question, bool read)
+    {
+        int i = Allowed ? Answer(kind, question, read) : -1; if (i < 0) return null;
+        said.Remove(i); said.Add(i); while (said.Count > phrases.Count / 2) said.RemoveAt(0);
+        return Array.ConvertAll(phrases[i], v => v / 32000f);
     }
 
     // Says something you said before, not one of the last few again. Returns how long it takes; 0 when it knows nothing.

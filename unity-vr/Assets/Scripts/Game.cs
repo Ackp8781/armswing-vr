@@ -33,6 +33,7 @@ public class Game : MonoBehaviour
     public Grasp grasp;
     public Mimic mimic;
     public Owner owner;
+    public Dummies dummies;
     bool told, frozen, wasOnline;
     readonly bool[] grips = new bool[2]; Vector2 leftStick; bool yDown;
     public Feel feel;
@@ -55,6 +56,7 @@ public class Game : MonoBehaviour
         mimic = new Mimic(online.net, online.talk, loco, playerApe, others, burst, grasp, System.Environment.TickCount);
         menu.Begin(online);
         owner.Begin(online, loco, mimic);
+        owner.dummies = dummies = new Dummies(online.net, loco, mimic, otherApe, burst, System.Environment.TickCount);
         menu.openOwner = owner.Toggle;
         online.net.Ordered += Obey;
         online.Joined += () => { mimic.Joined(); if (!told) { told = true; grasp.Tell("SOMETHING HERE COPIES PEOPLE", Parrot.Allowed ? "It can repeat what you say. Menu: MIMIC VOICE" : "", 9); } loco.Teleport(StartSpot(online.net.MyNumber)); Sounds.Play("notice", null, 0.5f, 0.6f); Buzz.Both(0.4f, 0.2f); };
@@ -81,18 +83,20 @@ public class Game : MonoBehaviour
         if (mimic.Screams) loco.Glide(Mathf.Min(dt, 0.05f), mimic.Flight, true);
         else if (frozen) loco.velocity = Vector3.zero;
         else if (mimic.Carries) loco.Carry(Mathf.Min(dt, 0.05f), mimic.habits.Went, mimic.habits.High);
-        else if (owner.Flies && (mimic.Now == Mimic.State.You || mimic.Mine)) loco.Glide(Mathf.Min(dt, 0.05f), owner.Push(loco.turn * headTurn, leftStick), owner.ghost);
+        else if (owner.Flies && (mimic.Now == Mimic.State.You || mimic.Mine)) loco.Glide(Mathf.Min(dt, 0.05f), owner.Push(loco.turn * headTurn, dummies.driven != null ? Vector2.zero : leftStick), owner.ghost);
         else if (mimic.Now != Mimic.State.Dead) loco.Step(Mathf.Min(dt, 0.05f), mimic.hands);
         mimic.Moved(dt);
         PoseAvatar(playerApe, loco, mimic.head, mimic.hands, mimic.turns, dt);
         PlaceCamera();
         // what the owner of a server did to you ends with it
-        if (online.net.Running != wasOnline) { wasOnline = online.net.Running; frozen = false; Sun.Fixed = null; owner.Fresh(); }
+        if (online.net.Running != wasOnline) { wasOnline = online.net.Running; frozen = false; Sun.Fixed = null; owner.Fresh(); dummies.Clear(); }
+        if (!online.isOwner && dummies.all.Count > 0) dummies.Clear();
         online.Step(dt);
         var mine = playerApe.Read(loco.turn * mimic.head);
         if (owner.hidden) mine.neck.p = mine.left.p = mine.right.p = Owner.Nowhere;
         online.net.Step(dt, mine);
         others.Step(online.net, loco.Head, online.talk);
+        dummies.Step(dt, t, loco.turn * headTurn, leftStick);
         online.talk.Step(dt, loco.Head, loco.turn * headTurn);
         if (!waiting) settled += dt;
         if (settled > 2 && online.needsName && !menu.Open && !menu.later) menu.Toggle(loco, headTurn); // first time: choose a name

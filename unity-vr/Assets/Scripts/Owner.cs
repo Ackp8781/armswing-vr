@@ -9,6 +9,7 @@ using UnityEngine;
 public class Owner : MonoBehaviour
 {
     public Menu look;                              // pictures and letters come from the big menu
+    public Dummies dummies;
     public Material plank;                         // for the platforms
     const float W = 100, H = 116, Scale = 0.0024f; // the layout and its size in metres
     static readonly Rect Board = new Rect(-15, -20, 130, 156);
@@ -27,6 +28,7 @@ public class Owner : MonoBehaviour
     Online online; Locomotion loco; Mimic mimic;
     bool greeted;
     Transform sheet, tip; readonly GameObject[] boards = new GameObject[2]; readonly bool[] held = new bool[2];
+    Dummies.Dummy puppet;                          // the one that was picked
     string page = "me", sure = "", status = "", said = ""; byte chosen; bool stale, ready, placed, yDown; float cool, redraw; Vector2? over;
     readonly HashSet<byte> frozen = new HashSet<byte>(); bool allFrozen;
 
@@ -92,7 +94,7 @@ public class Owner : MonoBehaviour
         if (!look.Open) Shader.SetGlobalFloat(LightId, 1);
         string now = !online.InServer ? "You play alone" : online.net.Hosting ? "This is your server" : online.net.Obeyed ? "The server obeys you" : online.ownerWaits ? "Asking the server..." : "This server does not obey you";
         if (now != status) { status = now; stale = true; }
-        if ((redraw -= dt) < 0) { redraw = 1; if (page is "players" or "one" or "mimic") stale = true; }
+        if ((redraw -= dt) < 0) { redraw = 1; if (page is "players" or "one" or "mimic" or "dummies" or "dummy") stale = true; }
         if (stale) Draw();
         cool -= dt;
         if (hands[0] != null)
@@ -208,9 +210,9 @@ public class Owner : MonoBehaviour
         }
         Box("Board", Board, look.Look("board", Color.white), 140);
         Say("OWNER", W / 2, 6, 8.5f, Good, 0, 60, true);
-        void Tab(string text, string to, float x) => Key(text, x, 12.5f, 23, 11, () => { page = to; said = ""; }, page == to || page == "one" && to == "players", 4.4f);
-        Tab("ME", "me", 2); Tab("PLAYERS", "players", 26.3f); Tab("WORLD", "world", 50.7f); Tab("MIMIC ME", "mimic", 75);
-        if (page == "me") Me(); else if (page == "world") Whole(); else if (page == "mimic") Myself(); else if (page == "one" && online.net.peers.ContainsKey(chosen)) One(); else { page = "players"; Everybody(); }
+        void Tab(string text, string to, float x) => Key(text, x, 12.5f, 18.6f, 11, () => { page = to; said = ""; }, page == to || page == "one" && to == "players" || page == "dummy" && to == "dummies", 4.4f);
+        Tab("ME", "me", 2); Tab("PLAYERS", "players", 21.4f); Tab("WORLD", "world", 40.7f); Tab("MIMIC ME", "mimic", 60.1f); Tab("DUMMIES", "dummies", 79.4f);
+        if (page == "me") Me(); else if (page == "world") Whole(); else if (page == "mimic") Myself(); else if (page == "dummy" && dummies.all.Contains(puppet)) Puppet(); else if (page is "dummies" or "dummy") { page = "dummies"; Puppets(); } else if (page == "one" && online.net.peers.ContainsKey(chosen)) One(); else { page = "players"; Everybody(); }
         Say(said != "" ? said : status, W / 2, H - 5, 4, said != "" ? Good : Dim, 0, W - 6);
     }
 
@@ -248,6 +250,49 @@ public class Owner : MonoBehaviour
         safe = hidden = mimic.immune = false; mimic.Hurry();
         if (mimic.Now == Mimic.State.Taken && what != Net.Yell) mimic.Free(false);
         Order(what, online.net.MyNumber, Vector3.zero, text);
+    }
+
+    // ---- test dummies, see Dummies.cs
+    void Done(string text, string sound = "notice") { said = text; Sounds.Play(sound, null, 0.4f, 0.8f); Buzz.Both(0.4f, 0.1f); }
+
+    void Puppets()
+    {
+        var all = dummies.all; bool some = all.Count > 0;
+        Key("SPAWN DUMMY", 2, 26, 47, 14, all.Count >= Dummies.Most ? null : () => { var d = dummies.Spawn(Beside(all.Count)); if (d == null) return; puppet = d; Done(d.name + " is here. Pick it to do things to it"); }, false, 5);
+        Key("REMOVE ALL", 51, 26, 47, 14, !some ? null : () => { dummies.Clear(); Done("All dummies are gone", "close"); }, false, 5);
+        float y = 42;
+        foreach (var d in all)
+        {
+            Box("Row", new Rect(2, y, W - 4, 10), look.Look("row", Color.white), 141);
+            Say(d.name + (d.Doing != "" ? "  (" + d.Doing + ")" : ""), 5, y + 5, 4, Cream, -1, 66);
+            Key("PICK", W - 27, y + 0.8f, 24, 8.4f, () => { puppet = d; page = "dummy"; said = ""; }, false, 4);
+            y += 11.3f;
+        }
+        if (!some) Say("They walk, talk and can be the mimic. You can be alone", W / 2, 56, 4.2f, Dim, 0, W - 8);
+        string heard = mimic.ears.Heard;
+        Say(!online.InServer ? "Make a server and they hear you too" : !online.talk.Open ? "They do not hear you: your microphone is off" : !Parrot.Allowed ? "They do not hear you: MIMIC VOICE is off" : heard != "" ? heard : some || mimic.ears.Ready ? mimic.ears.State : "Talk to them: they answer", W / 2, 94, 4.2f, heard != "" ? Good : Cream, 0, W - 8);
+    }
+
+    void Puppet()
+    {
+        var d = puppet; int n = 0; bool here = !d.Gone, calm = here && !d.screams, drives = dummies.driven == d;
+        Say(d.name + (d.Doing != "" ? "  (" + d.Doing + ")" : ""), W / 2, 29, 5.5f, Cream, 0, W - 10);
+        void Do(string text, Action act, bool lit = false) { Key(text, 2 + n % 3 * 32.4f, 34 + n / 3 * 14.3f, 31, 13, act, lit, 4.4f); n++; }
+        void Goes(Dummies.Mode how, string text) { dummies.driven = null; d.frozen = false; d.mode = how; Done(d.name + text); }
+        bool Is(Dummies.Mode how) => !drives && !d.frozen && d.mode == how;
+        Do("FOLLOW ME", !calm ? null : () => Goes(Dummies.Mode.Follow, " follows you"), Is(Dummies.Mode.Follow));
+        Do("STAY", !calm ? null : () => Goes(Dummies.Mode.Stay, " stays there"), Is(Dummies.Mode.Stay));
+        Do("WALK AROUND", !calm ? null : () => Goes(Dummies.Mode.Walk, " walks around"), Is(Dummies.Mode.Walk));
+        Do("DRIVE", !calm ? null : () => { dummies.driven = drives ? null : d; d.frozen = false; Done(drives ? d.name + " moves by itself" : "Left stick moves " + d.name); }, drives);
+        Do("BRING HERE", !here ? null : () => { dummies.Put(d, Beside(d.index)); Done(d.name + " is here", "jump"); });
+        Do("GO THERE", !here ? null : () => { Vector3 to = d.Head, spot = to; for (int i = 0; i < 12; i++) { Vector3 at = to + G.Turn(G.Up, i * 0.55f) * G.Back * 1.4f; if (Mathf.Max(Mathf.Abs(at.x), Mathf.Abs(at.z)) < Locomotion.Edge && World.Clear(at, 0.3f)) { spot = at; break; } } loco.Teleport(spot - loco.turn * loco.headLocal); Done("You are with " + d.name, "jump"); });
+        Do("TALK", !calm || d.frozen ? null : () => { dummies.Speak(d); said = d.name + " says something"; });
+        Do(d.mimic ? "NO MIMIC NOW" : "MAKE MIMIC", !calm ? null : () => { dummies.Take(d, !d.mimic); said = d.mimic ? "Call it a mimic and see what happens" : d.name + " is itself again"; Buzz.Both(0.6f, 0.2f); }, d.mimic);
+        Do("SCREAM", !calm ? null : () => said = dummies.Scream(d) ? "RUN" : "Something else screams already", d.screams);
+        Do("MONSTER", !here ? null : () => said = dummies.Monster(d) ?? "The monster comes out of " + d.name);
+        Do(d.frozen ? "UNFREEZE" : "FREEZE", !calm ? null : () => { d.frozen = !d.frozen; if (d.frozen && drives) dummies.driven = null; Done(d.name + (d.frozen ? " is frozen" : " can move again"), d.frozen ? "lampoff" : "lampon"); }, d.frozen);
+        Do("REMOVE", () => { dummies.Remove(d); page = "dummies"; Done(d.name + " is gone", "close"); });
+        Key("BACK", 26.5f, 92, 47, 11, () => { page = "dummies"; said = ""; }, false, 4.4f);
     }
 
     void Everybody()

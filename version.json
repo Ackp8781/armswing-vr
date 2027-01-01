@@ -1,9 +1,13 @@
 {
-  "code": 49,
-  "name": "1.28.0",
+  "code": 50,
+  "name": "1.29.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "The mimic hears much better when you call it out: say you are a mimic, he is a mimic or just mimic, also with a high, quick or foreign voice. It hears from 12 m, and a second try counts more. The owner menu has a new page to become the mimic yourself. Everybody in the server needs this version",
+  "notes": "Test dummies in the owner menu: spawn up to four, let them follow, stay, walk around, drive them with the stick, make them talk, freeze them, bring them, make them the mimic, let them scream or let the monster out of them. In a server they hear the owner and answer, and a dummy that is the mimic attacks when it is called one. Everybody in the server sees them with this version",
   "history": [
+    {
+      "name": "1.29.0",
+      "notes": "Test dummies in the owner menu: spawn up to four, let them follow, stay, walk around, drive them with the stick, make them talk, freeze them, bring them, make them the mimic, let them scream or let the monster out of them. In a server they hear the owner and answer, and a dummy that is the mimic attacks when it is called one. Everybody in the server sees them with this version"
+    },
     {
       "name": "1.28.0",
       "notes": "The mimic hears much better when you call it out: say you are a mimic, he is a mimic or just mimic, also with a high, quick or foreign voice. It hears from 12 m, and a second try counts more. The owner menu has a new page to become the mimic yourself. Everybody in the server needs this version"
@@ -79,10 +83,6 @@
     {
       "name": "1.12.0",
       "notes": "Tall grass behind the fence, all the way round. It is higher than the boards and sways in the wind"
-    },
-    {
-      "name": "1.11.0",
-      "notes": "New sky and new light: moonlit clouds, stars, a bigger moon, and black shapes on the horizon. Trees, toys and monkeys throw moon shadows, lamps glow in the mist, and far lightning lights up the clouds"
     }
   ]
 }

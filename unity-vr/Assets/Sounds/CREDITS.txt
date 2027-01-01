@@ -56,3 +56,11 @@ Zane Little Music - https://opengameart.org/content/fleshy-bone-breaksnap-sfx
     Wet_Break_1.wav, Wet_Break_3.wav, Wet_Break_4.wav, Wet_Break_7.wav
 Luke.RUSTLTD - https://opengameart.org/content/wind1
     wind1.wav, wind2.wav
+
+Voices of the test dummies, also CC0, cut by model-src/sounds/voices.py:
+Crelam - https://opengameart.org/content/voice-clip-packs-for-visual-novels-and-rpgs (Bright Female)
+    01-anime gasp.wav, 01-hello.wav, 01-how are you.wav, 01-i'm a little under the weather today.wav, 01-laughter.wav, 01-okay.wav, 02-actually.wav, 02-anime gasp.wav, 02-hey.wav, 02-i'm good thank you.wav, 02-what.wav, 03-good evening.wav, 03-how are you.wav, 03-thank you.wav, 03-what.wav, 03-why.wav
+Crelam - https://opengameart.org/content/voice-clip-packs-for-visual-novels-and-rpgs (Mature Female)
+    alright.wav, anime_wah.wav, gasp1.wav, good_evening.wav, hello.wav, how_are_things_going.wav, how_are_you_feeling_today.wav, im_fine_thank_you.wav, laugh.wav, no_problem.wav, okay_happy.wav, okay_normal.wav, sigh1.wav, what1.wav, what3.wav, where1.wav, where3.wav, who2.wav
+Kenney - https://opengameart.org/content/voiceover-pack-40-lines (male voice)
+    correct.ogg, go.ogg, hurry_up.ogg, ready.ogg, set.ogg, war_cover_me.ogg, war_get_down.ogg, war_look_out.ogg, war_watch_my_back.ogg, wrong.ogg

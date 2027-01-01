@@ -39,7 +39,7 @@ public class Mimic
     public Mimic(Net net, Talk talk, Locomotion loco, Ape ape, Others others, Burst burst, Grasp grasp, int seed)
     {
         this.net = net; this.talk = talk; this.loco = loco; this.ape = ape; this.others = others; this.burst = burst; this.grasp = grasp;
-        dice = new System.Random(seed); habits = new Habits(seed); parrot = new Parrot(talk); ears = new Ears(talk) { Said = Understood, Accused = Accused };
+        dice = new System.Random(seed); habits = new Habits(seed); parrot = new Parrot(talk); ears = new Ears(talk) { Said = Understood, Accused = Accused }; parrot.Own = ears.Own;
         net.TakenOver += Take; net.Turned += Turned; net.Screamed += Screamed; net.Caught += Caught;
     }
 
@@ -52,7 +52,7 @@ public class Mimic
 
     // It rises with its arms stretched out, screams, and flies at the one who found it out.
     float flight; byte prey; Vector3 speedNow;
-    const float Longest = 12.4f, Rise = 1.1f, Touching = 0.75f;
+    public const float Longest = 12.4f, Rise = 1.1f, Touching = 0.75f;
     public void Attack(byte who)
     {
         if (Now != State.Taken || Screams || !net.peers.TryGetValue(who, out _)) return;
@@ -73,9 +73,13 @@ public class Mimic
         foreach (var c in close) yield return c.id;
     }
 
+    // The test dummies hear you through the same ears, see Dummies.cs. text is null when you have called one a mimic.
+    public bool dummiesListen, dummySpeaks; public Action<string> Spoken;
+
     // Somebody near has said that it is a mimic.
     public void Accused(string playerId)
     {
+        if (playerId is Ears.Me or Ears.Muddy) { Spoken?.Invoke(null); return; }
         if (Now != State.Taken || Screams) return;
         foreach (var p in net.peers) if (p.Value.playerId == playerId) { Attack(p.Key); return; }
     }
@@ -84,6 +88,7 @@ public class Mimic
     Words.Kind asked; string askedText; float listens;
     public void Understood(string playerId, string text)
     {
+        if (playerId is Ears.Me or Ears.Muddy) { bool caught = Words.Of(text) == Words.Kind.Accuse; if (caught || playerId == Ears.Me) Spoken?.Invoke(caught ? null : text); return; }
         if (Now != State.Taken || Screams) return;
         foreach (var p in net.peers) if (p.Value.playerId == playerId)
         {
@@ -129,6 +134,12 @@ public class Mimic
         Vector3 want = flight < Rise ? new Vector3(0, 0.9f, 0) : to.normalized * Mathf.Min(3 + (flight - Rise) * 3, 11);
         speedNow = Vector3.Lerp(speedNow, want, 1 - Mathf.Exp(-dt * 5));
         Flight = speedNow;
+        head = Wings(loco, way, flight, hands, turns);
+        if (flight > Rise && to.magnitude < Touching) { net.SendCaught(prey); EndScream(); Free(false); grasp.Tell("IT LET YOU GO", "", 3.5f); }
+    }
+    // Arms straight out to the sides. Returns how the head is held. way: where it flies; flight: for how many seconds already.
+    public static Quaternion Wings(Locomotion loco, float way, float flight, Vector3?[] hands, Quaternion[] turns)
+    {
         var undo = Quaternion.Inverse(loco.turn) * G.Turn(G.Up, way); float up = G.Smooth(0, 0.35f, flight);
         for (int i = 0; i < 2; i++)
         {
@@ -136,8 +147,7 @@ public class Mimic
             hands[i] = loco.headLocal + undo * Vector3.Lerp(new Vector3(side * 0.3f, -0.6f, -0.1f), Game.NeckFromHead + Ape.Spread(side), up);
             turns[i] = undo * G.Turn(G.Up, -side * Mathf.PI / 2) * Quaternion.Inverse(Game.Grip(i));
         }
-        head = undo * G.Turn(G.Forward, 0.25f * Mathf.Sin(flight * 23)); // it shakes its head
-        if (flight > Rise && to.magnitude < Touching) { net.SendCaught(prey); EndScream(); Free(false); grasp.Tell("IT LET YOU GO", "", 3.5f); }
+        return undo * G.Turn(G.Forward, 0.25f * Mathf.Sin(flight * 23)); // it shakes its head
     }
     public Vector3 Flight { get; private set; }
     void EndScream() { Screams = false; screamFor = 0.001f; loco.velocity = Vector3.zero; }
@@ -149,8 +159,19 @@ public class Mimic
         if (!net.peers.TryGetValue(who, out var p) || others.Find(p) == null || Screams) return;
         Shriek(others.Find(p));
         if (whom != net.MyNumber) return;
-        hunted = true; heartIn = 0.5f; Buzz.Both(1, 0.5f); Sounds.Play("bang", null, 0.7f, 0.5f); grasp.Tell("RUN", "", 1.8f);
+        Run();
     }
+    void Run() { hunted = true; heartIn = 0.5f; Buzz.Both(1, 0.5f); Sounds.Play("bang", null, 0.7f, 0.5f); grasp.Tell("RUN", "", 1.8f); }
+
+    // The same for a test dummy. me: it flies at you. False when something else screams already.
+    public bool Howl(Ape dummy, bool me)
+    {
+        if (screamFor > 0.01f || Screams || me && Now == State.Dead) return false;
+        Shriek(dummy); if (me) Run();
+        return true;
+    }
+    // It has stopped. touched: because it has got you.
+    public void Hushed(Ape dummy, bool touched) { if (screamer != dummy) return; screamFor = Mathf.Min(screamFor, 0.001f); if (touched) Caught(); }
 
     // You are the one it flies at: everything turns red, the edges close in, and your heart beats faster the nearer it comes.
     bool hunted; float heartIn, sinceBeat = 9, streaks;
@@ -239,8 +260,8 @@ public class Mimic
     {
         here += dt; Fate(dt);
         able = can && !menu && !burst.Busy && (real[0] != null || real[1] != null);
-        parrot.Step(dt, Now == State.You || Now == State.Taken && Control > 0.6f);
-        ears.Step(dt, Now == State.Taken && !Screams ? Near() : nobody, parrot);
+        parrot.Step(dt, Now == State.You || Now == State.Taken && Control > 0.6f, dummySpeaks);
+        ears.echo = dummySpeaks; ears.Step(dt, Now == State.Taken && !Screams ? Near() : nobody, parrot, dummiesListen && Now == State.You);
         if (Now != State.You && net.peers.Count == 0) Free(false);
         for (int i = 0; i < 2; i++) { hands[i] = real[i]; turns[i] = realTurns[i]; }
         head = headTurn;

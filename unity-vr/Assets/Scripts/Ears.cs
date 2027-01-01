@@ -30,7 +30,7 @@ public class Ears
     // Finds where somebody begins and ends to speak.
     public class Line
     {
-        internal Ear ear; internal int read; internal float unseen;
+        internal Ear ear; internal int read; internal float unseen, least = 0.004f; // least: quieter than this is never a voice
         readonly List<float> take = new List<float>(); float silent, loudFor, noise = 0.002f; float[] piece; int filled;
         public bool Speaking => loudFor > 0;
         public float[] Hear(float x, int rate)
@@ -38,7 +38,7 @@ public class Ears
             int size = rate / 50; if (piece == null || piece.Length != size) { piece = new float[size]; filled = 0; }
             piece[filled++] = x; if (filled < size) return null;
             filled = 0; float sum = 0; foreach (float v in piece) sum += v * v;
-            float loud = Mathf.Sqrt(sum / size); bool voice = loud > Mathf.Max(0.004f, Mathf.Min(noise, 0.012f) * 3); // somebody who goes on and on is not the noise of the room
+            float loud = Mathf.Sqrt(sum / size); bool voice = loud > Mathf.Max(least, Mathf.Min(noise, 0.012f) * 3); // somebody who goes on and on is not the noise of the room
             noise = Mathf.Lerp(noise, loud, loud < noise ? 0.1f : 0.002f); take.AddRange(piece);
             if (voice) { silent = 0; loudFor += 0.02f; } else silent += 0.02f;
             if (loudFor == 0) { int before = rate / 4; if (take.Count > before) take.RemoveRange(0, take.Count - before); return null; }
@@ -47,7 +47,19 @@ public class Ears
         }
     }
 
-    public void Forget() { waiting.Clear(); later = null; suspected.Clear(); heardAt = -99; heard = ""; tongues.Clear(); foreach (var l in lines.Values) Drop(l); lines.Clear(); }
+    // Your own voice, for the test dummies (Dummies.cs): they listen to you and to nobody else. It comes from Parrot.cs, which only has it while your microphone is open.
+    public const string Me = "*", Muddy = "**"; Line own; bool self, muddy; // Muddy: you too, but a dummy spoke at the same time, so some of the words can be its own
+    public bool echo;                              // a dummy speaks right now
+    public bool SelfSpeaks => own != null && own.Speaking;
+    public void Own(float x, int rate)
+    {
+        if (!self || brain == null) return;
+        own ??= new Line { least = 0.0015f }; muddy = echo || muddy && own.Speaking; bool mixed = muddy; var s = own.Hear(x, rate); if (s == null) return; // the microphone is very quiet before the voice service has worked on it
+        float top = 0.001f; foreach (float v in s) top = Mathf.Max(top, Mathf.Abs(v)); for (int i = 0; i < s.Length; i++) s[i] *= 0.6f / top;
+        Add(mixed ? Muddy : Me, s, rate);
+    }
+
+    public void Forget() { own = null; waiting.Clear(); later = null; suspected.Clear(); heardAt = -99; heard = ""; tongues.Clear(); foreach (var l in lines.Values) Drop(l); lines.Clear(); }
     public string Languages => string.Join("; ", tongues.Select(p => p.Key + ": " + string.Join(" ", p.Value.Select(l => l.Key + l.Value)))); // for the checks
 
     readonly Talk talk; readonly Dictionary<string, Line> lines = new Dictionary<string, Line>();
@@ -65,13 +77,15 @@ public class Ears
     public Ears(Talk talk) => this.talk = talk;
 
     // near: the players next to you, the nearest first. Empty while you are yourself.
-    public void Step(float dt, IEnumerable<string> near, Parrot parrot)
+    // me: somebody listens to yourself too.
+    public void Step(float dt, IEnumerable<string> near, Parrot parrot, bool me = false)
     {
+        self = me; if (!me) own = null;
         clock += dt; var who = near.Take(Most).ToList();
         if (talk.Ready && (untilFetch -= dt) <= 0) { untilFetch = 30; if (!File.Exists(Place)) _ = Fetch(); } // only who plays with others needs it
         if (work != null && work.IsCompleted) { if (work.IsFaulted) { Debug.LogWarning("[ears] " + work.Exception.InnerException?.Message); broken = true; } work = null; }
         foreach (var gone in lines.Where(l => !who.Contains(l.Key) && (l.Value.unseen += dt) > 3 || who.Count == 0 || !talk.Ready).Select(l => l.Key).ToList()) { Drop(lines[gone]); lines.Remove(gone); }
-        if (who.Count == 0 || broken || !talk.Ready) { waiting.Clear(); later = null; return; }
+        if (who.Count == 0 && !me || broken || !talk.Ready) { waiting.Clear(); later = null; return; }
         if (brain == null) { if (!loading && File.Exists(Place)) _ = Load(Place); return; }
 
         foreach (var w in who)
@@ -81,7 +95,7 @@ public class Ears
             int have = line.ear.wrote, rate = AudioSettings.outputSampleRate; if (have - line.read > line.ear.ring.Length) line.read = have - line.ear.ring.Length;
             for (; line.read < have; line.read++) { var s = line.Hear(line.ear.ring[line.read % line.ear.ring.Length], rate); if (s != null) Add(w, s, rate); }
         }
-        quiet = lines.Values.Any(l => l.Speaking) ? 0 : quiet + dt;
+        quiet = SelfSpeaks || lines.Values.Any(l => l.Speaking) ? 0 : quiet + dt;
         if (work != null) return;
         // First of all: does somebody say that it is a mimic? Every sentence is looked at for that, even when the headset is slow and it was a while ago.
         while (waiting.Count > 0 && clock - waiting.Peek().at > 20) waiting.Dequeue();
@@ -97,22 +111,22 @@ public class Ears
     const float Sure = -2.3f, Maybe = -3.5f, Again = 15;       // how well it has to fit; twice "maybe" within this many seconds is enough
     async Task Doubt((string who, float[] sound, int rate, float at) s)
     {
-        float start = Time.realtimeSinceStartup; bool caught = false; string first = null;
-        foreach (string tongue in Tongues(s.who))
+        float start = Time.realtimeSinceStartup; bool caught = false; string first = null, key = s.who == Muddy ? Me : s.who;
+        foreach (string tongue in Tongues(key))
         {
             // the end of a long sentence by itself too: "listen, I think that you're a mimic"
-            int end = (int)(s.rate * 1.9f); var parts = s.sound.Length > s.rate * 3.2f ? new[] { s.sound, s.sound.Skip(s.sound.Length - end).ToArray() } : new[] { s.sound };
+            int end = (int)(s.rate * 1.9f); var parts = s.sound.Length > s.rate * 3.5f ? new[] { s.sound, s.sound.Skip(s.sound.Length - end).ToArray() } : new[] { s.sound };
             foreach (var part in parts)
             {
                 var (fits, text) = await Task.Run(() => brain.Suspect(part, s.rate, tongue)); first ??= text;
-                bool before = suspected.TryGetValue(s.who, out float t) && clock - t < Again;
+                bool before = suspected.TryGetValue(key, out float t) && clock - t < Again;
                 if (Words.Of(text) == Words.Kind.Accuse || fits > Sure || fits > Maybe && before) { caught = true; break; }
-                if (fits > Maybe) { suspected[s.who] = clock; break; }
+                if (fits > Maybe) { suspected[key] = clock; break; }
             }
             if (caught) break;
         }
         Took = Time.realtimeSinceStartup - start;
-        if (caught) { suspected.Remove(s.who); waiting.Clear(); later = null; Note("you are a mimic"); Accused?.Invoke(s.who); return; }
+        if (caught) { suspected.Remove(key); waiting.Clear(); later = null; Note("you are a mimic"); Accused?.Invoke(s.who); return; }
         Note(first); later = s;
     }
     // English, and French for those who speak it: these two have been tried out. For all others the words decide, see Words.cs.

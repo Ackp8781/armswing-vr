@@ -68,12 +68,17 @@ public class Others
     {
         var ape = Object.Instantiate(model);
         ape.name = "Player " + p.name; ape.gameObject.SetActive(true); ape.remote = true;
+        return new Body { ape = ape, label = Label(ape, p.name) };
+    }
+
+    public static TextMesh Label(Ape ape, string name)
+    {
         var label = new GameObject("Name").AddComponent<TextMesh>();
         label.transform.SetParent(ape.transform, false);
         label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         label.GetComponent<MeshRenderer>().sharedMaterial = label.font.material;
         label.richText = false; label.anchor = TextAnchor.MiddleCenter; label.fontSize = 48; label.characterSize = 0.018f;
-        label.color = Quiet; label.text = Online.Short(p.name);
-        return new Body { ape = ape, label = label };
+        label.color = Quiet; label.text = Online.Short(name);
+        return label;
     }
 }

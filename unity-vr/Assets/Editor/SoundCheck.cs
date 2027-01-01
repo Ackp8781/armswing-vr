@@ -35,6 +35,7 @@ public static class SoundCheck
         foreach (Match m in Regex.Matches(code, @"Sounds\.(Play|Hold)\(([^;]*?);")) foreach (Match n in Regex.Matches(m.Groups[2].Value, "\"([a-z ]+)\"")) names.Add(n.Groups[1].Value);
         foreach (Match m in Regex.Matches(code, "f, \"([a-z]+)\", ")) names.Add(m.Groups[1].Value);
         foreach (var k in new[] { "soft", "wood", "metal", "stone", "grass" }) names.Add(k);
+        foreach (var v in Dummies.Voices) foreach (var l in Dummies.Lines) names.Add(v + l);
         var have = bank.groups.Select(g => g.name).ToHashSet();
         Say($"sounds: {have.Count} in the game, never used: {string.Join(" ", have.Except(names))}; words in the code that are no sound: {string.Join(" ", names.Except(have))}; early ones missing: {string.Join(" ", Sounds.Early.Except(have))}");
         Say($"empty or not loaded: {string.Join(" ", bank.groups.SelectMany(g => g.clips).Where(c => c == null || c.length < 0.04f).Select(c => c?.name))}; {bank.groups.Sum(g => g.clips.Length)} recordings, {bank.groups.SelectMany(g => g.clips).Sum(c => c.length):F0} s");

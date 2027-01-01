@@ -59,7 +59,7 @@ public static class Words
         bool question = Asks(text), toYou = you.IsMatch(p);
         if (!about.IsMatch(p) || Regex.IsMatch(p, " (think|know|knew) (that )?(you|he|she|ur|your) "))
         {
-            if (Regex.IsMatch(p, "^ (mimics? ?)+$")) return Kind.Accuse; // just the word, pointing at somebody
+            if (Regex.IsMatch(p, "^ ((a|an|un) )?(mimics? ?)+$")) return Kind.Accuse; // just the word, pointing at somebody
             if (mimic.IsMatch(p) && him.IsMatch(p)) return Kind.Accuse;
             if ((mimic.IsMatch(p) || fake.IsMatch(p)) && (toYou || question && tu.IsMatch(p) || question && p.Split(' ').Length < 6)) return Kind.Accuse;
             if (real.IsMatch(p) && toYou && question && p.Split(' ').Length < 10) return Kind.Accuse;
