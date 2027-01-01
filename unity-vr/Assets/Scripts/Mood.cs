@@ -22,6 +22,7 @@ public class Mood : MonoBehaviour
     // How much power the lamps have now: none by day.
     public static float LampPower(float t) => Steady(t) * Sun.Lamps(Sun.Now) * Level;
     public static float Level = 0.36f, Weak;       // how strong the lamps are, and how much the hunter troubles your torch, both from Bells.cs
+    [NonSerialized] public Glow[] cubes;           // the cubes that lie wrong, and the mouth when it is open, see Escape.cs
     [NonSerialized] public Glow[] bells;           // the bells that wait to be struck
     const float DarkSky = 0.40f, DarkMoon = 0.10f, DarkDay = 0.17f; // how much is left of the light: it is nearly pitch dark at night, and the day is a grey dusk
 
@@ -39,7 +40,7 @@ public class Mood : MonoBehaviour
     // torch: how strong the torch is, 1 is as strong as in the playground.
     public static void OnlyLamp(float power, Vector3 head, Vector3 look, float torch = 1)
     {
-        Shader.SetGlobalFloat(DreadId, 0); Shader.SetGlobalFloat(GrayId, 0); Shader.SetGlobalFloat(PowerId, power); Shader.SetGlobalFloat(NightId, 0); Shader.SetGlobalFloat(FlashId, 0);
+        Shader.SetGlobalFloat(DreadId, 0); Shader.SetGlobalFloat(GrayId, 0); Shader.SetGlobalFloat("_Break", 0); Shader.SetGlobalFloat(PowerId, power); Shader.SetGlobalFloat(NightId, 0); Shader.SetGlobalFloat(FlashId, 0);
         Shader.SetGlobalVectorArray(PosId, Nowhere);
         Shader.SetGlobalVectorArray(ColorId, Nothing);
         Midnight();
@@ -109,11 +110,11 @@ public class Mood : MonoBehaviour
         Shader.SetGlobalTexture("_MoonMap", moonMap); Shader.SetGlobalTexture("_GroundMap", groundMap); Shader.SetGlobalTexture("_Clouds", clouds);
         // the three nearest glows; they fade in with distance, so a change is never seen
         for (int k = 0; k < 3; k++) { near[k] = 45; colors[k] = Vector4.zero; places[k] = new Vector4(0, -100, 0, 1); }
-        int many = glows.Length + (bells?.Length ?? 0);
+        int hung = glows.Length + (bells?.Length ?? 0), many = hung + (cubes?.Length ?? 0);
         for (int i = guestPower > 0 ? -1 : 0; i < many; i++)
         {
-            var g = i < 0 ? guest : i < glows.Length ? glows[i] : bells[i - glows.Length];
-            if (i >= glows.Length && g.color.r == 0) continue; // this one has been struck
+            var g = i < 0 ? guest : i < glows.Length ? glows[i] : i < hung ? bells[i - glows.Length] : cubes[i - hung];
+            if (i >= glows.Length && g.color.r == 0) continue; // this one has been struck, or fits
             float d = Vector3.Distance(g.at, head);
             int k = 2;
             if (d >= near[2]) continue;

@@ -1,9 +1,13 @@
 {
-  "code": 52,
-  "name": "1.31.0",
+  "code": 53,
+  "name": "1.32.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "Much darker and more dangerous: four bells to find and ring each round, and a hunter that only moves when nobody looks at it. Call out a mimic and everybody freezes, every face in the park turns to you, the world goes gray, and then it comes for you very fast. You can tear off your own arm: hold the grip on your other arm and pull. Throw it, put it back on, or wait until a new one grows. Everybody in the server needs this version",
+  "notes": "There is a way out now. A watch on your wrist counts down from five minutes. Five cubes of the playground are turned the wrong way: hold the grip on one and turn it back until it fits. When all five fit, the world falls apart and you have ten seconds to get into the mouth of the clown at the entrance. Too late, and you die. A torn off arm now stays off until you die, and it bleeds a huge pool: whatever touches the blood gets bloody. Everybody in the server needs this version",
   "history": [
+    {
+      "name": "1.32.0",
+      "notes": "There is a way out now. A watch on your wrist counts down from five minutes. Five cubes of the playground are turned the wrong way: hold the grip on one and turn it back until it fits. When all five fit, the world falls apart and you have ten seconds to get into the mouth of the clown at the entrance. Too late, and you die. A torn off arm now stays off until you die, and it bleeds a huge pool: whatever touches the blood gets bloody. Everybody in the server needs this version"
+    },
     {
       "name": "1.31.0",
       "notes": "Much darker and more dangerous: four bells to find and ring each round, and a hunter that only moves when nobody looks at it. Call out a mimic and everybody freezes, every face in the park turns to you, the world goes gray, and then it comes for you very fast. You can tear off your own arm: hold the grip on your other arm and pull. Throw it, put it back on, or wait until a new one grows. Everybody in the server needs this version"
@@ -79,10 +83,6 @@
     {
       "name": "1.15.0",
       "notes": "All sound effects are gone: the glass on the loading screen and the shapeshifter are silent now"
-    },
-    {
-      "name": "1.14.0",
-      "notes": "New scene: the shapeshifter. The monkey that keeps you company is not what it seems. Play alone and touch it, or stay with it and keep looking at it: it breaks open, and the monster climbs out of it with half of its face still on. Very bloody"
     }
   ]
 }

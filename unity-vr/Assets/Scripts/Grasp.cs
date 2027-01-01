@@ -19,8 +19,10 @@ public class Grasp : MonoBehaviour
     const float Stays = 1.7f, Fades = 0.9f; float scare = -1;
     public bool Scares => scare >= 0;
     public void Scare() => scare = 0;
+    public float Shut;                             // 0 to 1: you are through the mouth of the clown, where it is dark, see Escape.cs
     void Jump(float dt, ref float black)
     {
+        black = Mathf.Max(black, Shut);
         if (scare >= 0 && (scare += dt) > Stays + Fades) scare = -1;
         if (face.enabled != scare >= 0) face.enabled = scare >= 0;
         if (scare < 0) return;

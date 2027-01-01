@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // Arms that come off. Press the grip with your hand on your other arm, and you hold it: it goes where your hand goes. Pull, and it gets longer; the skin splits,
-// strands of flesh still hold it for a moment, and then it is off and you have it in your hand. You can throw it, pick it up and put it back on. After a while a new one grows.
+// strands of flesh still hold it for a moment, and then it is off and you have it in your hand. You can throw it and pick it up, but it never goes back on: only who dies starts again with two arms, see Died.
+// Until then you bleed, and a huge pool gathers under you (Blood.cs). Whoever touches it, with whatever part of the body, has blood on that part, see Soil.
 // An arm that is not there cannot push you off the ground. Only you can do this, and only to yourself.
 // Every headset works out for itself how everybody's arms look, from where the hands are. Only the moments that matter are sent, see Net.Torn.
 // Everything is in map coordinates. Places along an arm are metres from the shoulder.
@@ -16,15 +17,18 @@ public class Arms : MonoBehaviour
     public Mesh whole, wholeOwn;
     public Material fur, bloody, shade, flesh;
     public Blood blood;
+    // Places all over the skin that can get bloody. rest: on the resting monkey, in Unity space, local: seen from its bone, wide: how far the blood spreads from there. part: 0 left hand, 1 right hand, 2 left forearm, 3 right forearm, 4 the rest.
+    [Serializable] public struct Spot { public Vector3 rest, local; public int bone, part; public float wide; }
+    public Spot[] spots; public const int MostSpots = 32; // the shader has room for so many
 
-    public enum Way : byte { Whole, Held, Back, Off, Loose, Grows }
+    public enum Way : byte { Whole, Held, Back, Off, Loose }
 
     // How much longer than it is an arm gets before the skin splits, before the bone leaves its joint, and before it comes off.
     public const float Splits = 0.07f, Cracks = 0.12f, Comes = 0.19f;
     // You cannot reach so far when you hold it by the wrist, so there it takes less.
     public static float Ease(float along) => Mathf.Lerp(1, 0.6f, Mathf.InverseLerp(0.40f, 0.63f, along));
     public const float Near = 0.18f;               // this far from the middle of an arm a hand can still take hold of it
-    public const float Grown = 25, Growing = 1.6f; // seconds: a lost arm is left alone for so long until a new one grows, and how long that takes
+    public const float Stained = 75;               // seconds: blood from a pool stays on the skin for so long before it slowly goes
     const float Taut = 0.05f, Thin = 0.047f;       // how long a torn arm stays stretched; half the thickness of an arm in a hand
     const float Upper = 0.2808f, Cut = 0.137f;     // where the elbow is, and where it tears
     static readonly float Fore = Ape.ForeLength;
@@ -41,11 +45,12 @@ public class Arms : MonoBehaviour
 
     public class Limb
     {
-        public Ape ape; public bool own, split, cracked, flip, away, rests, silent; public int side; public Way way; public string key;
-        public float along, pull, most, gap, stray, stretch = 1, age, since = 99, calm, wring, heard, tellIn, twitchIn, curl = 0.3f, wantCurl = 0.3f, dripIn, beatIn, poolIn, pain, creep;
+        public Ape ape; public bool own, split, cracked, flip, rests, silent, dirty; public int side; public Way way; public string key;
+        public float along, pull, most, gap, stray, stretch = 1, age, since = 99, calm, wring, heard, tellIn, twitchIn, curl = 0.3f, wantCurl = 0.3f, dripIn, beatIn, poolIn, endIn, trailIn, pain, creep;
         public Ape.Arm now, from; public Vector3 slip, back, takenBack, heldBack; public Quaternion late = Quaternion.identity;
         public readonly Vector3[] at = new Vector3[4], speed = new Vector3[4], taken = new Vector3[4]; public Vector3[] goal;
         public Vector4 soak = Dry;
+        public float[] stain, stained; public readonly float[] dipped = { 9, 9, 9, 9, 9 }; // how bloody each of the spots is, 0 to 1, and for how long since it was in a pool; the same for each part
         internal readonly Parts[] parts = new Parts[2]; internal SkinnedMeshRenderer[] skins; internal Transform[][] bones; internal Material[][] looks; internal bool wet; internal int torn = -1;
         public bool Attached => way is Way.Whole or Way.Held or Way.Back;
         public Vector3 Stump, End;                 // the middle of the raw flesh on the body and on the arm
@@ -55,7 +60,8 @@ public class Arms : MonoBehaviour
     readonly List<(float at, byte who, Net.Torn t)> news = new List<(float, byte, Net.Torn)>();
     readonly System.Random dice = new System.Random(31);
     Net net; global::Others others; Grasp grasp; Camcorder film; MaterialPropertyBlock block; float clock; int warm;
-    static readonly int SoakId = Shader.PropertyToID("_Soak");
+    static readonly int SoakId = Shader.PropertyToID("_Soak"), TouchId = Shader.PropertyToID("_Touch"), TouchedId = Shader.PropertyToID("_Touched"); readonly Vector4[] touch = new Vector4[MostSpots];
+    [NonSerialized] public int clasp = -1;         // this hand of yours holds something else, see Escape.cs
     public Limb Mine { get; private set; }
     public bool Busy => Mine.way is Way.Held or Way.Off; // one hand holds the other arm, so neither of them holds you up
 
@@ -65,6 +71,7 @@ public class Arms : MonoBehaviour
     public void Begin(Net net, Ape mine, global::Others others, Grasp grasp, Camcorder film)
     {
         this.net = net; this.others = others; this.grasp = grasp; this.film = film; block = new MaterialPropertyBlock();
+        net.PoolIs += (at, area, idle) => blood.Pool(at, area, idle);
         Mine = Of(mine); Mine.own = true; net.TornIs += (who, t) => news.Add((clock + 0.1f, who, t)); // the picture of the others is a tenth of a second old, see Peer
     }
 
@@ -83,12 +90,12 @@ public class Arms : MonoBehaviour
 
     readonly bool[] was = new bool[2], spare = new bool[2]; readonly Vector3?[] all = new Vector3?[2], some = new Vector3?[2]; int missing = -1; bool strays;
 
-    // What your grips do, before anything else uses them. may: you can do this now. must: the body is not yours any more, so it has to be whole.
+    // What your grips do, before anything else uses them. may: you can do this now. must: the body is not yours any more, so you let go of everything.
     // Returns the grips that are still free for other things.
     public bool[] Grip(Vector3?[] hands, bool[] grips, bool may, bool must)
     {
         var l = Mine; int h = 1 - l.side; float along;
-        if (must) { if (l.way != Way.Whole) { Restore(l); Tell(l, true); } }
+        if (must) Open();
         else if (l.way == Way.Whole)
         {
             for (int i = 0; i < 2 && may && l.way == Way.Whole; i++) if (grips[i] && !was[i] && hands[i] != null && hands[1 - i] != null && On(l.ape.Posed(1 - i), l.ape.Palm(i), out along)) { Grab(l, 1 - i, along, true); Tell(l, true); }
@@ -101,14 +108,11 @@ public class Arms : MonoBehaviour
         else if (l.way == Way.Off)
         {
             if (!grips[h]) { Drop(l); Tell(l, true); }
-            else if (l.away && l.age > 0.5f && Vector3.Distance(l.End, l.Stump) < 0.13f) { LetGo(l); Tell(l, true); }
         }
         else if (l.way == Way.Loose)
         {
             if (may && grips[h] && !was[h] && hands[h] != null && OnLoose(l, l.ape.Palm(h), out along)) { PickUp(l, along, null); Tell(l, true); }
-            else if (l.age > Grown) { Grow(l); Tell(l, true); }
         }
-        else if (l.way == Way.Grows && l.age > Growing) { Restore(l); Tell(l, true); }
         for (int i = 0; i < 2; i++) { was[i] = grips[i]; spare[i] = grips[i] && !(i == 1 - l.side && l.way is Way.Held or Way.Off); }
         return spare;
     }
@@ -124,7 +128,10 @@ public class Arms : MonoBehaviour
     public Vector3?[] Shown(Vector3?[] hands) { if (missing < 0) return hands; all[1 - missing] = hands[1 - missing]; return all; }
     // And without it, for the menu.
     public Vector3?[] Left(Vector3?[] hands) { for (int i = 0; i < 2; i++) some[i] = Mine.way >= Way.Off && i == Mine.side ? null : hands[i]; return some; }
-    public void Whole() { if (Mine.way != Way.Whole) { Restore(Mine); Tell(Mine, true); } }
+    // Lets go of the arm, whether it is still on the body or not. What is torn off stays off.
+    public void Open() { if (Mine.way == Way.Held) LetGo(Mine); else if (Mine.way == Way.Off) Drop(Mine); else return; Tell(Mine, true); }
+    // You have died, and start again with two arms and a clean skin.
+    public void Died() { Clean(Mine); if (Mine.way != Way.Whole) { Restore(Mine); Tell(Mine, true); } }
 
     // Is this hand on that arm? along: where.
     static bool On(Ape.Arm a, Pose3 palm, out float along)
@@ -178,13 +185,13 @@ public class Arms : MonoBehaviour
         var a = l.now; Vector3 up = (a.elbow - a.from).normalized, f = (a.wrist - a.elbow).normalized;
         l.at[0] = a.elbow - up * Long[0]; l.at[1] = a.elbow; l.at[2] = a.wrist; l.at[3] = a.hand.Apply(Fingers); for (int i = 0; i < 4; i++) l.speed[i] = up * (i == 0 ? 1.6f : 0.6f);
         l.back = Square(a.low, f); l.wring = Mathf.Clamp(Vector3.SignedAngle(l.back, a.roll, f) * Mathf.Deg2Rad / 0.85f, -2.4f, 2.4f); l.late = Quaternion.identity; l.late = Quaternion.Inverse(Limp(l).hand.q) * a.hand.q;
-        l.since = 0; l.away = l.rests = false; l.goal = null; l.beatIn = l.dripIn = 0; l.twitchIn = 0.5f; l.ape.gone[l.side] = true;
+        l.since = 0; l.rests = false; l.goal = null; l.beatIn = l.dripIn = 0; l.twitchIn = 0.5f; l.ape.gone[l.side] = true;
         Take(l, flip);
         if (!fresh) { l.since = 40; l.soak[l.side] = 13; l.soak[3 - l.side] = 1; return; }
         Say(l, "rip", l.Stump, 1, 0.9f, 3); Say(l, "splat", l.Stump, 1, 1, 3); Say(l, "snap", l.Stump, 1, 0.9f, 3); Say(l, "wet", l.End, 1, 0.8f); Say(l, "moan", l.ape.Chest.p, 0.45f, 1.15f, 3); Shake(l, 1, 0.45f); l.pain = 1;
         if (l.silent) return;
         blood.Spray(l.Stump, up * 2.3f + new Vector3(0, 0.5f, 0), 1.5f, 60, 0.0075f, 14); blood.Spray(l.End, -up * 1.4f, 1.1f, 26, 0.0065f, 8, 0.15f); blood.Mist(l.Stump, up * 1.4f, 7, 0.10f); blood.Throw(l.Stump, up * 2 + new Vector3(0, 0.8f, 0), 1.2f, 5);
-        l.poolIn = 1.4f;
+        l.poolIn = l.endIn = 0; l.trailIn = 0.5f;
         if (l.own) film?.Tear(1);
     }
 
@@ -200,7 +207,7 @@ public class Arms : MonoBehaviour
 
     void PickUp(Limb l, float along, bool? flip)
     {
-        l.along = Mathf.Max(along, Cut + 0.03f); Take(l, flip); l.away = true;
+        l.along = Mathf.Max(along, Cut + 0.03f); Take(l, flip);
         Say(l, "wet", Hold(l), 0.6f, 1, 1.2f); if (l.own) Buzz.Hand(1 - l.side, 0.6f, 0.08f);
     }
 
@@ -210,17 +217,10 @@ public class Arms : MonoBehaviour
         Say(l, "soft", l.at[1], 0.3f, 1, 1); if (l.own && !l.silent) Buzz.Hand(1 - l.side, 0.25f, 0.04f);
     }
 
-    // The hand opens before it is off, or has put it back: it goes where it belongs.
+    // The hand opens before it is off: it goes where it belongs.
     void LetGo(Limb l)
     {
-        l.from = l.way == Way.Off ? Limp(l) : l.now; l.creep = l.way == Way.Off ? Vector3.Distance(l.End, l.Stump) : l.gap; l.cracked |= l.way == Way.Off; l.way = Way.Back; l.age = 0;
-    }
-
-    void Grow(Limb l)
-    {
-        l.way = Way.Grows; l.age = 0; Wear(l, -1); l.parts[l.side].raw.enabled = false; l.parts[l.side].sinews.Hide(); for (int i = 0; i < 4; i++) l.taken[i] = l.at[i];
-        Say(l, "slime", l.Stump, 0.9f, 0.7f); Say(l, "neck", l.Stump, 0.7f, 0.8f); Shake(l, 0.5f, 0.4f);
-        if (!l.silent) blood.Spray(l.Stump, Vector3.zero, 0.8f, 10, 0.006f, 3);
+        l.from = l.now; l.creep = l.gap; l.way = Way.Back; l.age = 0;
     }
 
     // Two arms, as if nothing had happened; only the blood takes a while to go.
@@ -315,9 +315,9 @@ public class Arms : MonoBehaviour
         l.Stump = Carry(stump, l.stretch, l.side, s.middle); l.End = Carry(arm, longer, l.side, s.middle);
 
         Shreds(p, 0, stump, l.stretch, l.side, dt); Shreds(p, 4, arm, longer, l.side, dt); p.hang = true;
-        var turn = Quaternion.FromToRotation(G.Up, s.way); int snapped = l.way == Way.Grows ? 0 : p.sinews.Step(dt, clock, new Pose3(l.Stump, stump.q * undo * turn), new Pose3(l.End, arm.q * undo * turn), l.gap, !on);
+        var turn = Quaternion.FromToRotation(G.Up, s.way); int snapped = p.sinews.Step(dt, clock, new Pose3(l.Stump, stump.q * undo * turn), new Pose3(l.End, arm.q * undo * turn), l.gap, !on);
         if (snapped > 0 && on) { Vector3 mid = (l.Stump + l.End) / 2; Say(l, "wet", mid, 0.5f, 1.3f, 1.5f); if (!l.silent) blood.Spray(mid, Vector3.zero, 1, 5 * snapped, 0.005f, 1); if (l.own) Buzz.Both(0.7f, 0.05f); }
-        bool gone = l.way == Way.Grows; p.raw.enabled = !gone; p.end.enabled = p.skin.enabled = true;
+        p.raw.enabled = p.end.enabled = p.skin.enabled = true;
     }
 
     void Shreds(Parts p, int first, Pose3 bone, float stretch, int side, float dt)
@@ -336,15 +336,33 @@ public class Arms : MonoBehaviour
 
     // ---------------------------------------------------------------- every frame
 
+    // The host tells whoever comes later about the pools that are there, one after the other.
+    readonly Dictionary<byte, int> told = new Dictionary<byte, int>(); readonly List<byte> left = new List<byte>(); float poolTellIn;
+    void Welcome(float dt)
+    {
+        if (!net.Hosting) { told.Clear(); return; }
+        if ((poolTellIn -= dt) > 0) return;
+        poolTellIn = 0.12f; left.Clear(); foreach (var k in told.Keys) if (!net.peers.ContainsKey(k)) left.Add(k); foreach (var k in left) told.Remove(k);
+        foreach (var k in net.peers.Keys)
+        {
+            told.TryGetValue(k, out int i); while (i < blood.puddles.Length && !blood.Tells(i, out _, out _, out _)) i++;
+            if (i < blood.puddles.Length && blood.Tells(i, out var at, out float area, out float idle) && net.SendPool(k, at, area, idle)) i++;
+            told[k] = i;
+        }
+    }
+
     // Call it when all monkeys stand where they are now.
     public void Step(float dt, float t, Vector3 eye, Vector3 view)
     {
-        clock += dt; Warm(eye, view);
+        clock += dt; Warm(eye, view); Welcome(dt);
         for (int i = 0; i < news.Count; i++) if (news[i].at <= clock) { var n = news[i]; news.RemoveAt(i--); if (net.peers.TryGetValue(n.who, out var peer) && others.Find(peer) is Ape ape && ape != null && ape.isActiveAndEnabled) Heard(Of(ape), n.t); }
         lost.Clear(); foreach (var k in limbs.Keys) if (k == null) lost.Add(k); foreach (var k in lost) limbs.Remove(k);
+        // whoever comes near a pool may touch it
+        foreach (var a in others.Bodies) Near_(a); if (dummies != null) foreach (var a in dummies.Bodies) Near_(a);
         foreach (var l in limbs.Values)
         {
-            if (l.way == Way.Whole && !l.wet && l.pain <= 0 && l.ape.Closed(0) + l.ape.Closed(1) == 0) continue;
+            Soil(l, dt);
+            if (l.way == Way.Whole && !l.wet && !l.dirty && l.pain <= 0 && l.ape.Closed(0) + l.ape.Closed(1) == 0) continue;
             // nobody who cannot be seen has anything torn, and when no word comes any more it is over
             if (!l.own && l.way != Way.Whole && (!l.ape.isActiveAndEnabled || clock - l.heard > 6)) { bool q = l.silent; l.silent = true; Restore(l); l.silent = q; }
             Live(l, dt);
@@ -379,29 +397,55 @@ public class Arms : MonoBehaviour
         }
         else if (l.way == Way.Off) { InHand(l, dt); l.now = Limp(l); }
         else if (l.way == Way.Loose) { if (l.goal != null) Glide(l, dt); else if (!l.rests) Fall(l, dt, -1); l.now = Limp(l); }
-        else if (l.way == Way.Grows)
-        {
-            // the old one sinks into the ground
-            float down = G.Smooth(0, Growing * 0.8f, l.age); for (int i = 0; i < 4; i++) l.at[i] = l.taken[i] - G.Up * (0.22f * down); l.now = Limp(l);
-        }
 
-        if (l.way != Way.Whole && l.split) { Raw(l, dt); if (l.way == Way.Off && Vector3.Distance(l.End, l.Stump) > 0.35f) l.away = true; if (!l.Attached) Bleed(l, dt); }
+        if (l.way != Way.Whole && l.split) { Raw(l, dt); if (!l.Attached) Bleed(l, dt); }
         if (l.way is Way.Held or Way.Back && !l.split) l.ape.Lay(l.side, l.now);
-        if (l.way == Way.Grows) Sprout(l, rest, dt);
 
         // hands, pain, and blood on the skin
-        bool grips = l.way is Way.Held or Way.Off; l.ape.Close(h, Mathf.MoveTowards(l.ape.Closed(h), grips ? 1 : 0, dt * 9)); if (!l.ape.gone[l.side]) l.ape.Close(l.side, Mathf.MoveTowards(l.ape.Closed(l.side), 0, dt * 9));
+        bool grips = l.way is Way.Held or Way.Off; l.ape.Close(h, Mathf.MoveTowards(l.ape.Closed(h), grips || l.own && clasp == h ? 1 : 0, dt * 9)); if (!l.ape.gone[l.side]) l.ape.Close(l.side, Mathf.MoveTowards(l.ape.Closed(l.side), l.own && clasp == l.side ? 1 : 0, dt * 9));
         l.ape.holds[h] = l.way == Way.Off ? Thin : 0;
         if (l.way >= Way.Off && l.since < 30) hurts = Mathf.Exp(-l.since / 2.4f); l.pain = Mathf.MoveTowards(l.pain, hurts, dt * (hurts > l.pain ? 4 : 0.9f));
         Soak(l, dt);
     }
 
-    // A new arm comes out of the shoulder.
-    void Sprout(Limb l, Ape.Arm rest, float dt)
+    // ---------------------------------------------------------------- blood from the ground
+
+    public Dummies dummies;
+    void Near_(Ape ape) { if (ape != null && ape.isActiveAndEnabled && !limbs.ContainsKey(ape) && blood.Around(ape.Chest.p, 1.6f)) Of(ape); }
+    void Clean(Limb l) { if (l.stain != null) Array.Clear(l.stain, 0, l.stain.Length); l.dirty = false; l.soak = Dry; l.pain = 0; Soak(l, 0); }
+
+    // Every spot of the skin that is in a pool gets bloody, and stays so for a while. It is the spot that touched it, and nothing else.
+    void Soil(Limb l, float dt)
     {
-        float k = Mathf.Clamp01(l.age / Growing), g = Mathf.Clamp(0.10f + 0.90f * G.Smooth(0, 1, k) + 0.05f * Mathf.Sin(k * 19) * (1 - k), 0.05f, 1); var a = rest;
-        a.elbow = rest.from + (rest.elbow - rest.from) * g; a.wrist = a.elbow + (rest.wrist - rest.elbow) * g; a.hand = Ape.HandAt(a.wrist, rest.hand.q); l.ape.Lay(l.side, a, g);
-        if ((l.dripIn -= dt) < 0) { l.dripIn = 0.3f; Say(l, "slime", l.Stump, 0.5f, 0.8f + k * 0.4f); if (l.own) Buzz.Hand(l.side, 0.3f + 0.3f * k, 0.1f); }
+        bool lost = l.way >= Way.Off, near = l.ape.isActiveAndEnabled && blood.Around(l.ape.Chest.p, 1.6f), loose = lost && blood.Around(l.at[1], 0.9f);
+        if (!l.dirty && !near && !loose) return;
+        if (l.stain == null) { l.stain = new float[spots.Length]; l.stained = new float[spots.Length]; }
+        for (int i = 0; i < 5; i++) l.dipped[i] += dt;
+        bool any = false; var far = lost ? l.parts[l.side].skin.bones : null;
+        for (int i = 0; i < spots.Length; i++)
+        {
+            var s = spots[i]; bool off = lost && s.part < 4 && (s.part & 1) == l.side; l.stained[i] += dt;
+            if (off ? loose : near)
+            {
+                Vector3 p = G.U((off ? far : l.bones[0])[s.bone].TransformPoint(s.local));
+                if (blood.In(p, s.part < 2 ? 0.035f : 0.05f))
+                {
+                    if (l.dipped[s.part] > 0.35f) Dip(l, s.part, p, off);
+                    l.dipped[s.part] = 0; l.stained[i] = 0; l.stain[i] = Mathf.MoveTowards(l.stain[i], 1, dt * 7);
+                }
+            }
+            if (l.stained[i] > Stained) l.stain[i] = Mathf.MoveTowards(l.stain[i], 0, dt * 0.04f);
+            any |= l.stain[i] > 0;
+        }
+        l.dirty = any;
+    }
+
+    // A part of somebody has just come down in a pool.
+    void Dip(Limb l, int part, Vector3 at, bool off)
+    {
+        if (l.silent) return;
+        Say(l, "wet", at, part < 2 ? 0.55f : 0.4f, Any(1.05f, 1.3f), 1.2f); blood.Spray(at + G.Up * 0.02f, G.Up * 0.9f, 0.6f, 6, 0.005f, 0);
+        if (l.own && !off) { if (part < 4) Buzz.Hand(part & 1, 0.4f, 0.06f); else Buzz.Both(0.25f, 0.06f); }
     }
 
     void Soak(Limb l, float dt)
@@ -411,29 +455,37 @@ public class Arms : MonoBehaviour
         s[a] = torn ? Mathf.MoveTowards(s[a], 13, dt * (s[a] < 0 ? 60 : 5)) : open ? Mathf.MoveTowards(s[a], 3.5f, dt * (s[a] < 0 ? 60 : 4)) : Mathf.MoveTowards(s[a], -12, dt * 1.6f);
         s[h] = torn ? Mathf.MoveTowards(s[h], 1, dt * 2) : open ? Mathf.MoveTowards(s[h], 0.45f, dt) : Mathf.MoveTowards(s[h], 0, dt * 0.09f);
         if (!torn && !open) { s[1 - a] = Mathf.MoveTowards(s[1 - a], -12, dt * 1.6f); s[5 - h] = Mathf.MoveTowards(s[5 - h], 0, dt * 0.09f); }
-        l.soak = s; bool wet = s != Dry;
+        l.soak = s; bool wet = s != Dry || l.dirty;
         if (wet != l.wet) { l.wet = wet; for (int i = 0; i < l.skins.Length; i++) l.skins[i].sharedMaterials = wet ? Array.ConvertAll(l.looks[i], m => m == fur ? bloody : m) : l.looks[i]; }
         if (!wet) return;
-        void Put(Renderer r) { r.GetPropertyBlock(block); block.SetVector(SoakId, l.soak); r.SetPropertyBlock(block); }
+        int many = 0; if (l.dirty) for (int i = 0; i < spots.Length; i++) if (l.stain[i] > 0) { Vector4 v = spots[i].rest; v.w = spots[i].wide * l.stain[i]; touch[many++] = v; }
+        void Put(Renderer r) { r.GetPropertyBlock(block); block.SetVector(SoakId, l.soak); block.SetFloat(TouchedId, many); block.SetVectorArray(TouchId, touch); r.SetPropertyBlock(block); }
         foreach (var r in l.skins) Put(r); if (l.way != Way.Whole && l.parts[l.side] != null) Put(l.parts[l.side].skin);
     }
 
-    // It pumps out of the shoulder with every beat of the heart, weaker and weaker, and drips from both ends.
+    // It pumps out of the shoulder with every beat of the heart, for most of a minute, and runs down in between. All of it gathers under you. After that it gets less, but it never stops.
     void Bleed(Limb l, float dt)
     {
-        if (l.silent || l.way == Way.Grows) return;
+        if (l.silent) return;
         var s = sides[l.side]; var rest = l.ape.Posed(l.side); Vector3 out_ = (rest.elbow - rest.from).normalized, in_ = (l.at[0] - l.at[1]).normalized;
-        if (l.since < 14 && (l.beatIn -= dt) <= 0)
+        if (l.since < 45 && (l.beatIn -= dt) <= 0)
         {
-            l.beatIn = 0.64f + l.since * 0.02f; float strong = Mathf.Exp(-l.since / 6); blood.Spray(l.Stump + out_ * 0.02f, out_ * (0.5f + 2.3f * strong) + G.Up * (0.9f * strong), 0.16f + 0.25f * strong, 5 + (int)(15 * strong), 0.0065f, 3, 0.16f);
+            l.beatIn = 0.64f + l.since * 0.01f; float strong = Mathf.Exp(-l.since / 14); blood.Spray(l.Stump + out_ * 0.02f, out_ * (0.5f + 2.3f * strong) + G.Up * (0.9f * strong), 0.16f + 0.25f * strong, 8 + (int)(34 * strong), 0.0075f, 5, 0.2f);
             if (l.own) { Sounds.Play("heart", null, 0.25f + 0.65f * strong, 1.15f); Buzz.Hand(l.side, 0.15f + 0.4f * strong, 0.07f); }
             if (strong > 0.3f) Say(l, "wet", l.Stump, 0.3f * strong, 1.4f, 1);
         }
         // it gathers on the ground under you, and somewhere else again when you have moved
-        if (l.since < 16 && (l.poolIn -= dt) <= 0) { l.poolIn = 4.5f; Vector3 under = Under(l.Stump); if (l.Stump.y - under.y < 2.5f) blood.Mark(under, G.Up, Mathf.Lerp(0.26f, 0.12f, l.since / 16), 0, 9); }
-        if (l.since < 40 && (l.dripIn -= dt) <= 0)
+        float flow = 0.62f * Mathf.Exp(-l.since / 16) + 0.004f; l.poolIn -= dt; l.endIn -= dt; l.trailIn -= dt; Vector3 under = Under(l.Stump);
+        if (l.Stump.y - under.y < 2.5f && !blood.Feed(under, flow * dt) && l.since < 75)
         {
-            l.dripIn = 0.10f + l.since * 0.02f; blood.Spray(l.Stump + out_ * 0.02f, Vector3.zero, 0.12f, 1, 0.006f, 1); if (l.since < 25 && !l.rests) blood.Spray(l.End + in_ * 0.02f, in_ * 0.2f, 0.15f, 1, 0.006f, 1);
+            if (l.poolIn <= 0) { l.poolIn = 1.3f; blood.Pool(under, flow * 0.3f); }
+            else if (l.trailIn <= 0) { l.trailIn = 0.22f; blood.Mark(under + new Vector3(Any(-0.1f, 0.1f), 0, Any(-0.1f, 0.1f)), G.Up, Any(0.10f, 0.22f), 0, 0.5f); }
+        }
+        // and the arm loses what is in it where it lies
+        if (l.rests && l.since < 75) { under = Under(l.End); float less = 0.07f * Mathf.Exp(-l.since / 16); if (!blood.Feed(under, less * dt) && l.endIn <= 0) { l.endIn = 9; blood.Pool(under, less); } }
+        if ((l.dripIn -= dt) <= 0)
+        {
+            l.dripIn = Mathf.Min(0.6f, 0.035f + l.since * 0.008f); blood.Spray(l.Stump + out_ * 0.02f, Vector3.zero, 0.12f, l.since < 20 ? 2 : 1, 0.007f, 1); if (l.since < 25 && !l.rests) blood.Spray(l.End + in_ * 0.02f, in_ * 0.2f, 0.15f, 1, 0.006f, 1);
         }
     }
 
@@ -508,7 +560,7 @@ public class Arms : MonoBehaviour
         if (hard > 1.1f) Thud(l, spot, way, hard);
         float fast = 0; foreach (var s in v) fast = Mathf.Max(fast, s.magnitude);
         l.calm = fast < 0.12f || l.age > 7 && fast < 0.5f ? l.calm + dt : 0;
-        if (l.calm > 0.5f) { l.rests = true; for (int i = 0; i < 4; i++) v[i] = Vector3.zero; if (!l.silent && l.since < 30) blood.Mark(Under(l.End), G.Up, 0.24f, 0, 14); if (l.own) Tell(l, false); }
+        if (l.calm > 0.5f) { l.rests = true; for (int i = 0; i < 4; i++) v[i] = Vector3.zero; if (l.own) Tell(l, false); }
     }
     // A hand on the ground turns until it lies flat, on its palm or on its back, whichever is nearer. Returns false when it touches nothing.
     static bool Flat(Limb l, float dt)
@@ -559,9 +611,9 @@ public class Arms : MonoBehaviour
         }
         switch (way)
         {
-            case Way.Whole: if (l.way is not (Way.Whole or Way.Back)) Restore(l); break;
+            case Way.Whole: if (l.way >= Way.Off) Clean(l); if (l.way is not (Way.Whole or Way.Back)) Restore(l); break; // without an arm until now: a new body
             case Way.Held: if (l.way != Way.Held) { Restore(l); Grab(l, t.side, t.along, t.fresh); } break;
-            case Way.Back: if (l.way is Way.Held or Way.Off) LetGo(l); else if (l.way != Way.Back) Restore(l); break;
+            case Way.Back: if (l.way == Way.Held) LetGo(l); else if (l.way != Way.Back) Restore(l); break;
             case Way.Off:
                 if (l.way == Way.Off) break;
                 if (l.way == Way.Loose) PickUp(l, t.along, t.flip); else if (l.way == Way.Held) { l.along = t.along; TearOff(l, t.fresh, t.flip); } else Bare();
@@ -572,7 +624,6 @@ public class Arms : MonoBehaviour
                 if (l.way != Way.Loose || t.fresh) { Drop(l); off = 9; }
                 if (rests && off < 2) l.goal = to; else if (off > 0.3f) { l.goal = null; l.rests = rests; for (int i = 0; i < 4; i++) { l.at[i] = to[i]; l.speed[i] = t.speed; } l.back = Square(t.back, (to[2] - to[1]).normalized); }
                 break;
-            case Way.Grows: if (l.way is Way.Off or Way.Loose) Grow(l); break;
         }
         l.silent = quiet;
     }
@@ -592,9 +643,9 @@ public class Arms : MonoBehaviour
         if (warm < 2)
         {
             Restore(l); Grab(l, warm, 0.45f, false); TearOff(l, false); Drop(l); Vector3 at = eye + ahead * 1.2f - G.Up * 0.3f, side = Vector3.Cross(ahead, G.Up); float x = -0.35f; for (int i = 0; i < 4; i++) { l.at[i] = at + side * x; if (i < 3) x += Long[i]; }
-            l.rests = true; l.parts[warm].sinews.look.enabled = true; blood.Spray(at, G.Up, 0.5f, 6, 0.01f, 3); blood.Mist(at, Vector3.zero, 2, 0.1f); blood.Throw(at, G.Up, 0.5f, blood.bits.Length);
+            l.rests = true; l.parts[warm].sinews.look.enabled = true; blood.Spray(at, G.Up, 0.5f, 6, 0.01f, 3); blood.Mist(at, Vector3.zero, 2, 0.1f); blood.Throw(at, G.Up, 0.5f, blood.bits.Length); blood.Pool(Under(at), 0.3f);
         }
-        else if (warm == 3) { Restore(l); l.soak = Dry; l.pain = 0; blood.Clear(); }
+        else if (warm == 3) { Restore(l); Clean(l); blood.Clear(); }
         warm++; if (warm > 3) l.silent = false;
     }
     public bool Warming => warm <= 3;

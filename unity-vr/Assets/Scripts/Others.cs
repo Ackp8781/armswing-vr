@@ -11,6 +11,7 @@ public class Others
 
     public Others(Ape model) => this.model = model;
     public int Count => bodies.Count;
+    public IEnumerable<Ape> Bodies { get { foreach (var b in bodies.Values) yield return b.ape; } }
     public Ape Find(Peer p) => bodies.TryGetValue(p, out var b) ? b.ape : null;
 
     // A body that broke open is not to be seen until its owner has a new one.

@@ -74,6 +74,7 @@ public static class World
         if (map == null) map = Object.FindAnyObjectByType<Playground>();
         if (!Physics.Raycast(G.U(at + n * 0.05f), G.U(-n), out var h, 0.25f, 1, QueryTriggerInteraction.Ignore)) return "grass";
         if (map != null && h.collider == map.solid) return h.triangleIndex >= 0 && h.triangleIndex < map.kinds.Length ? Kinds[map.kinds[h.triangleIndex]] : "soft";
+        if (h.collider.name.StartsWith("Cube ")) return h.collider.name.Substring(5); // a piece of the map that can be turned, see Escape.cs
         return h.collider.name is "Fence wall" or "Bell post" ? "wood" : h.collider is MeshCollider ? "grass" : "soft";
     }
     // Which of the kinds a piece of the map is, by the name of its picture.

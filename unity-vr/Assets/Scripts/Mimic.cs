@@ -29,7 +29,7 @@ public class Mimic
     public string Goal { get; private set; } = "";
 
     readonly Vector3?[] held = new Vector3?[2]; readonly Vector3[] slip = new Vector3[2]; // slip: how far a hand still is from where the memory has it, after it let go of the ground
-    public bool busy;                              // you pull at your own arm, or one is gone: nothing to learn from that
+    public bool busy;                              // one hand pulls at your other arm, or carries it: nothing to learn from that
     bool rests; bool carries, learns; // where a resting hand stays; the body goes the way it went in the memory
     public bool Carries => Now == State.Taken && carries;
     readonly Net net; readonly Talk talk; readonly Locomotion loco; readonly Ape ape; readonly Others others; readonly Burst burst; readonly Grasp grasp;
@@ -253,8 +253,9 @@ public class Mimic
         grasp.Hunted(Hunt * (menu ? 0.45f : 1), Nearness, streaks, beat);
     }
 
-    // It has touched you.
-    void Caught() { screamFor = Mathf.Min(screamFor, 0.001f); grasp.Scare(); Sounds.Play("caught", null, 1); Buzz.Both(1, 1.2f); }
+    // It has touched you, and that is the end of this body.
+    public event System.Action Died;
+    void Caught() { Died?.Invoke(); screamFor = Mathf.Min(screamFor, 0.001f); grasp.Scare(); Sounds.Play("caught", null, 1); Buzz.Both(1, 1.2f); }
 
     // The host chooses. Everybody has the same chance, but nobody is taken twice in a row while there are others.
     void Fate(float dt)
@@ -509,7 +510,7 @@ public class Mimic
         parrot.Stop(); talk.Possessed = true; Now = State.Dead; Goal = "";
         float yaw = Mathf.Atan2(to.x, to.z);
         burst.Begin(ape, at, yaw); net.SendTurned(at, yaw);
-        ape.gameObject.SetActive(false);
+        ape.gameObject.SetActive(false); Died?.Invoke();
         // from now on you watch from behind it
         ghost = at + new Vector3(0, 1.3f, 0) - to.normalized * 0.5f;
         for (int i = 0; i < 12; i++)

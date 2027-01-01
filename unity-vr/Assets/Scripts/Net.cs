@@ -57,7 +57,7 @@ public class Net : INetworkHandler
 {
     public const int MaxPlayers = 8;
     const float SendEvery = 0.05f, Fine = 500; // positions travel in steps of 2 mm
-    const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5, Taken = 6, Changed = 7, Claim = 8, Challenge = 9, Proof = 10, Obeys = 11, Order = 12, Ordering = 13, Scream = 14, Touched = 15, Puppets = 16, PuppetDid = 17, Bell = 18, AllBells = 19, Lurk = 20, Grabbed = 21, Here = 22, Found = 23, Limb = 24;
+    const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5, Taken = 6, Changed = 7, Claim = 8, Challenge = 9, Proof = 10, Obeys = 11, Order = 12, Ordering = 13, Scream = 14, Touched = 15, Puppets = 16, PuppetDid = 17, Bell = 18, AllBells = 19, Lurk = 20, Grabbed = 21, Here = 22, Found = 23, Limb = 24, Lake = 25, Cube = 26, Round = 27;
     public const byte Bring = 1, Freeze = 2, Mimic = 3, Monster = 4, Kick = 5, Hour = 6, Yell = 7, Be = 8, All = 255; // what the owner can order, see Owner.cs
 
     public readonly Dictionary<byte, Peer> peers = new Dictionary<byte, Peer>();
@@ -84,10 +84,14 @@ public class Net : INetworkHandler
     readonly List<Puppet> got = new List<Puppet>();
     // The bells and the hunter, see Bells.cs. The host decides; the others only say which bell they have struck.
     public event Action<byte, byte> BellTouched; public event Action<byte, byte, float> BellsAre; public event Action<Vector3, float> Lurks; public event Action Got;
+    // The way out, see Escape.cs. Somebody has laid a cube down in another way, or has got out (255); and the host says how the round stands.
+    public event Action<byte, byte, byte> CubeTurned; public event Action<byte, byte, float, byte[]> RoundIs; readonly byte[] lies = new byte[Escape.Count];
     // An arm that is being torn off, see Arms.cs. way: what happens to it, one of Arms.Way. fresh: it happened just now; the same is sent again and again for those who come later.
     // along: where the other hand holds it. Then the places of its torn end, elbow, wrist and fingers, how fast it flies, and where its elbow points.
     public struct Torn { public byte side, way; public bool fresh, flip; public float along; public Vector3 a, b, c, d, speed, back; }
     public event Action<byte, Torn> TornIs;
+    // For somebody who has just come: a pool of blood that was there before, how big it is in square metres, and for how many seconds no blood has come to it.
+    public event Action<Vector3, float, float> PoolIs;
     public event Action Lost;                   // the connection to the host broke
 
     NetworkDriver driver;
@@ -271,10 +275,17 @@ public class Net : INetworkHandler
     {
         byte f = r.ReadByte(); t = new Torn { side = (byte)(f & 1), fresh = (f & 2) != 0, flip = (f & 4) != 0, way = (byte)(f >> 3), along = r.ReadShort() / Fine };
         t.a = Spot(ref r); t.b = Spot(ref r); t.c = Spot(ref r); t.d = Spot(ref r); t.speed = Spot(ref r); t.back = Spot(ref r);
-        return !r.HasFailedReads && t.way <= (byte)Arms.Way.Grows && t.along >= 0 && t.along <= Ape.UpperLength + Ape.ForeLength;
+        return !r.HasFailedReads && t.way <= (byte)Arms.Way.Loose && t.along >= 0 && t.along <= Ape.UpperLength + Ape.ForeLength;
     }
     static void Spot(ref DataStreamWriter w, Vector3 v) { w.WriteShort(Step(v.x)); w.WriteShort(Step(v.y)); w.WriteShort(Step(v.z)); }
     static Vector3 Spot(ref DataStreamReader r) => new Vector3(r.ReadShort(), r.ReadShort(), r.ReadShort()) / Fine;
+
+    // False when there is no room for it now, so it has to be tried again.
+    public bool SendPool(byte to, Vector3 at, float area, float idle)
+    {
+        foreach (var l in links) if (l.number == to && to != 0) { if (driver.BeginSend(sure, l.link, out var w) != 0) return false; w.WriteByte(Lake); w.WriteByte(0); Spot(ref w, at); w.WriteFloat(area); w.WriteFloat(idle); return driver.EndSend(w) >= 0; }
+        return true;
+    }
 
     // ---- the bells
     public void SendBell(byte index) { if (Ready && !host) Send(toHost, Bell, MyNumber, index); }
@@ -288,6 +299,14 @@ public class Net : INetworkHandler
     {
         if (!Hosting) return;
         foreach (var l in links) if (l.number != 0 && driver.BeginSend(fast, l.link, out var w) == 0) { w.WriteByte(Lurk); w.WriteByte(0); Place(ref w, new Pose3(at, G.Turn(G.Up, yaw))); driver.EndSend(w); }
+    }
+
+    // ---- the way out
+    public void SendCube(byte index, byte pose) { if (Ready && !host && driver.BeginSend(sure, toHost, out var w) == 0) { w.WriteByte(Cube); w.WriteByte(MyNumber); w.WriteByte(index); w.WriteByte(pose); driver.EndSend(w); } }
+    public void SendRound(byte phase, byte seed, float left, byte[] poses)
+    {
+        if (!Hosting) return;
+        foreach (var l in links) if (l.number != 0 && driver.BeginSend(sure, l.link, out var w) == 0) { w.WriteByte(Round); w.WriteByte(0); w.WriteByte(phase); w.WriteByte(seed); w.WriteFloat(left); foreach (byte p in poses) w.WriteByte(p); driver.EndSend(w); }
     }
 
     // ---- the owner
@@ -437,6 +456,7 @@ public class Net : INetworkHandler
                 if (marked.Contains(number) || to == 0 || marked.Contains(to)) PassStare(number, to, seconds);
             }
             else if (kind == Bell && number != 0) { r.ReadByte(); byte index = r.ReadByte(); if (!r.HasFailedReads && index < Bells.Count) BellTouched?.Invoke(number, index); }
+            else if (kind == Cube && number != 0) { r.ReadByte(); byte index = r.ReadByte(), pose = r.ReadByte(); if (!r.HasFailedReads && (index < Escape.Count || index == 255) && pose < Escape.Poses.Length) CubeTurned?.Invoke(number, index, pose); }
             else if (kind == Limb && number != 0) { r.ReadByte(); if (ReadTorn(ref r, out var torn)) PassTorn(number, torn); }
             else if (kind == Claim && number != 0)
             {
@@ -471,7 +491,14 @@ public class Net : INetworkHandler
         else if (kind == Here && who != MyNumber) MimicIs?.Invoke(who);
         else if (kind == Found && who != MyNumber) { if (ReadStare(ref r, out byte to, out float seconds) && to == MyNumber) Stared?.Invoke(who, seconds); }
         else if (kind == Grabbed && who == MyNumber) Got?.Invoke();
+        else if (kind == Lake) { Vector3 at = Spot(ref r); float area = r.ReadFloat(), idle = r.ReadFloat(); if (!r.HasFailedReads && area > 0 && area < 20 && idle >= 0 && idle < Blood.PoolStays) PoolIs?.Invoke(at, area, idle); }
         else if (kind == AllBells) { byte seed = r.ReadByte(), rung = r.ReadByte(); float rest = r.ReadFloat(); if (!r.HasFailedReads && rest >= 0 && rest <= Bells.Calm) BellsAre?.Invoke(seed, rung, rest); }
+        else if (kind == Round)
+        {
+            byte phase = r.ReadByte(), seed = r.ReadByte(); float left = r.ReadFloat(); bool good = phase <= (byte)Escape.Phase.Over && left >= 0 && left <= Escape.Long;
+            for (int i = 0; i < lies.Length; i++) good &= (lies[i] = r.ReadByte()) < Escape.Poses.Length;
+            if (good && !r.HasFailedReads) RoundIs?.Invoke(phase, seed, left, lies);
+        }
         else if (kind == Lurk) { if (ReadTurned(ref r, out var at, out float yaw)) Lurks?.Invoke(at, yaw); }
         else if (kind == Limb && who != MyNumber) { if (ReadTorn(ref r, out var torn)) TornIs?.Invoke(who, torn); }
         else if (kind == Obeys && who == MyNumber) Obeyed = true;

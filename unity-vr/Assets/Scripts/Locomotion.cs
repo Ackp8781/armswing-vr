@@ -30,6 +30,7 @@ public class Locomotion
     public readonly float[] skins = new float[2];   // how far a planted hand's centre is from the surface
     public readonly Vector3?[] stopped = new Vector3?[2]; // where a hand that holds nothing is kept out of a surface
     public float bodyYaw;
+    public readonly bool[] busy = new bool[2];      // this hand holds something and does not push, see Escape.cs
     public float power = 1, weight = 1;             // the owner can be faster and lighter, see Owner.cs
     // What there is to hear and feel, see Feel.cs. Speeds are in m/s.
     public event System.Action<int, Vector3, Vector3, float> Planted; // hand, place, which way the surface faces, how fast the hand hit it
@@ -109,7 +110,7 @@ public class Locomotion
         }
         for (int i = 0; i < 2; i++)
         {
-            if (hands[i] == null) { anchors[i] = null; lastArm[i] = null; freeSpots[i] = null; stopped[i] = null; continue; }
+            if (hands[i] == null || busy[i]) { anchors[i] = null; lastArm[i] = null; freeSpots[i] = null; stopped[i] = null; continue; }
             Vector3 handWorld = ToWorld(hands[i].Value), arm = turn * hands[i].Value;
             // Speed of the arm itself. Body speed is left out, so a landing is not a push.
             Vector3 armSpeed = lastArm[i] != null ? (arm - lastArm[i].Value) / dt : Vector3.zero;

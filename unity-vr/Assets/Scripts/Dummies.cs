@@ -303,6 +303,7 @@ public class Dummies
 
     class Seen { public Ape ape; public TextMesh label; public string voice; public Peer where = new Peer(); public float silent, hidden; }
     readonly Dictionary<byte, Seen> seen = new Dictionary<byte, Seen>();
+    public IEnumerable<Ape> Bodies { get { foreach (var d in all) yield return d.ape; foreach (var s in seen.Values) yield return s.ape; } }
     public int Visible => seen.Values.Count(s => s.ape.gameObject.activeSelf);
 
     void Moved(float sent, List<Net.Puppet> puppets)

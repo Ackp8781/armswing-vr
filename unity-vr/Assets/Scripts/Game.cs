@@ -36,6 +36,7 @@ public class Game : MonoBehaviour
     public Dummies dummies;
     public Bells bells;
     public Arms arms;
+    public Escape escape;
     bool told, frozen, wasOnline;
     readonly bool[] grips = new bool[2]; Vector2 leftStick; bool yDown;
     public Feel feel;
@@ -61,9 +62,10 @@ public class Game : MonoBehaviour
         owner.dummies = dummies = new Dummies(online.net, loco, mimic, otherApe, burst, System.Environment.TickCount);
         menu.openOwner = owner.Toggle;
         bells.Begin(online.net, loco, mimic, others, grasp, System.Environment.TickCount + 1);
-        arms.Begin(online.net, playerApe, others, grasp, camcorder);
+        arms.Begin(online.net, playerApe, others, grasp, camcorder); arms.dummies = dummies; mimic.Died += arms.Died; bells.Died += arms.Died;
+        escape.Begin(online.net, loco, mimic, arms, bells, grasp, playerApe, System.Environment.TickCount + 2); escape.Died += arms.Died;
         online.net.Ordered += Obey;
-        online.Joined += () => { arms.Whole(); mimic.Joined(); if (!told) { told = true; if (Parrot.Allowed) grasp.Tell("THE MIMIC CAN REPEAT YOUR VOICE", "Off switch: menu, MIMIC VOICE", 6); } loco.Teleport(StartSpot(online.net.MyNumber)); Sounds.Play("notice", null, 0.5f, 0.6f); Buzz.Both(0.4f, 0.2f); };
+        online.Joined += () => { arms.Open(); mimic.Joined(); if (!told) { told = true; if (Parrot.Allowed) grasp.Tell("THE MIMIC CAN REPEAT YOUR VOICE", "Off switch: menu, MIMIC VOICE", 6); } loco.Teleport(StartSpot(online.net.MyNumber)); Sounds.Play("notice", null, 0.5f, 0.6f); Buzz.Both(0.4f, 0.2f); };
         _ = online.SignIn();
         playerApe.TuckNeck();
         updateLabel.text = "";
@@ -83,12 +85,14 @@ public class Game : MonoBehaviour
         if (!waiting) Buttons();
         for (int i = 0; i < 2; i++) if (waiting) hands[i] = null; else ReadHand(i);
         bool yours = (mimic.Now == Mimic.State.You || mimic.Mine) && !mimic.Screams; // your body does what you want
-        owner.Step(dt, hands, handTurns, yDown, arms.Grip(hands, grips, yours && !waiting && !menu.Open && !owner.Open, !yours)); others.allNames = owner.names;
-        if (owner.Open) arms.Whole(); // it hangs on one hand, and the other one presses
+        bool may = yours && !waiting && !menu.Open && !owner.Open; var free = arms.Grip(hands, grips, may, !yours);
+        owner.Step(dt, hands, handTurns, yDown, free); others.allNames = owner.names;
+        if (owner.Open) arms.Open(); // it hangs on one hand, and the other one presses
         mimic.Step(dt, t, headTurn, hands, handTurns, menu.Open, !waiting); // the body may listen to somebody else
-        arms.Hide(mimic.hands); loco.sits = arms.Busy; mimic.busy = arms.Mine.way != Arms.Way.Whole;
+        arms.Hide(mimic.hands); mimic.busy = arms.Busy;
+        escape.Grab(mimic.hands, mimic.turns, free, may && !owner.Open && !frozen); loco.sits = arms.Busy || escape.Held >= 0;
         if (mimic.Screams) loco.Glide(Mathf.Min(dt, 0.05f), mimic.Flight, true);
-        else if (frozen) loco.velocity = Vector3.zero;
+        else if (frozen || escape.Out) loco.velocity = Vector3.zero;
         else if (mimic.Carries) loco.Carry(Mathf.Min(dt, 0.05f), mimic.habits.Went, mimic.habits.High);
         else if (owner.Flies && (mimic.Now == Mimic.State.You || mimic.Mine)) loco.Glide(Mathf.Min(dt, 0.05f), owner.Push(loco.turn * headTurn, dummies.driven != null ? Vector2.zero : leftStick), owner.ghost);
         else if (mimic.Now != Mimic.State.Dead) loco.Step(Mathf.Min(dt, 0.05f), mimic.hands);
@@ -96,7 +100,7 @@ public class Game : MonoBehaviour
         PoseAvatar(playerApe, loco, mimic.head, arms.Shown(mimic.hands), mimic.turns, dt);
         PlaceCamera();
         // what the owner of a server did to you ends with it
-        if (online.net.Running != wasOnline) { wasOnline = online.net.Running; frozen = false; Sun.Fixed = null; owner.Fresh(); dummies.Clear(); arms.Whole(); }
+        if (online.net.Running != wasOnline) { wasOnline = online.net.Running; frozen = false; Sun.Fixed = null; owner.Fresh(); dummies.Clear(); arms.Open(); }
         if (!online.isOwner && dummies.all.Count > 0) dummies.Clear();
         online.Step(dt);
         var mine = playerApe.Read(loco.turn * mimic.head);
@@ -107,15 +111,16 @@ public class Game : MonoBehaviour
         online.talk.Step(dt, loco.Head, loco.turn * headTurn);
         if (!waiting) settled += dt;
         if (settled > 2 && online.needsName && !menu.Open && !menu.later) menu.Toggle(loco, headTurn); // first time: choose a name
-        bells.Step(dt, t, mimic.head, mimic.hands, !waiting && !menu.Open && !menu.Choosing && !mimic.stare.On && !mimic.Hunted, menu.Open);
+        bells.Step(dt, t, mimic.head, mimic.hands, !waiting && !menu.Open && !menu.Choosing && !mimic.stare.On && !mimic.Hunted && !escape.Ending, menu.Open);
+        escape.Step(dt, t, mimic.head, !waiting, menu.Open || menu.Choosing);
         menu.Step(loco, arms.Left(hands), handTurns, triggers, dt);
         arms.Step(dt, t, loco.Head, loco.turn * headTurn * G.Forward);
         burst.Step(dt, t, loco.Head, loco.turn * headTurn * G.Forward);
         playground.Step(dt, t, loco.Head);
-        playground.faces.Step(dt, loco.Head, mimic.stare.On || mimic.Hunted);
-        Mood.Gray = mimic.stare.Gray; Mood.Dread = mimic.Hunt; mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
+        playground.faces.Step(dt, loco.Head, (mimic.stare.On || mimic.Hunted) && !escape.Ending); // the clown has to keep its mouth where it is
+        Mood.Gray = Mathf.Max(mimic.stare.Gray, escape.Ending ? 0.35f + 0.65f * escape.Broken : escape.Broken); Mood.Dread = mimic.Hunt; mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
         feel.Step(dt, t, loco.Head, online);
-        if (!waiting) camcorder.Step(dt, menu.Open, Sounds.Every(t, dt, 38, 33.1f) && Sun.Lamps(Sun.Now) > 0.5f, mimic.Hunt);
+        if (!waiting) camcorder.Step(dt, menu.Open, Sounds.Every(t, dt, 38, 33.1f) && Sun.Lamps(Sun.Now) > 0.5f, Mathf.Max(mimic.Hunt, 0.8f * escape.Broken));
         Sounds.quiet = false; // the loading screen is not part of this
     }
 

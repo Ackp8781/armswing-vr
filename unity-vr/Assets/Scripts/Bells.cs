@@ -212,6 +212,8 @@ public class Bells : MonoBehaviour
 
     public void Wake(Vector3 near) { target = near; wakeIn = 0; wakeFor = 6; }
     void Leave() { Out = false; rest = 75; }
+    // Nothing hunts while the world ends, see Escape.cs.
+    public void Hush() { Leave(); wakeIn = -1; }
 
     void Hunt(float dt)
     {
@@ -281,10 +283,11 @@ public class Bells : MonoBehaviour
     void Take(byte number) { Leave(); if (number == net.MyNumber) Gotten(); else net.SendGot(number); }
 
     // It has you. You start again with the others.
+    public event System.Action Died;
     void Gotten()
     {
         if (!can || safe > 0 || mimic.Now != Mimic.State.You) return;
-        safe = 6; grasp.Scare(); Sounds.Play("caught", null, 1); Buzz.Both(1, 1.2f);
+        safe = 6; Died?.Invoke(); grasp.Scare(); Sounds.Play("caught", null, 1); Buzz.Both(1, 1.2f);
         loco.Teleport(Game.StartSpot(net.MyNumber)); loco.velocity = Vector3.zero;
     }
 }

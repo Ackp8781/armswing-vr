@@ -1,6 +1,6 @@
-Every sound in the game but three is a recording from opengameart.org that its author gave away under CC0 1.0 (public domain).
+Every sound in the game but four is a recording from opengameart.org that its author gave away under CC0 1.0 (public domain).
 They were cut and levelled by model-src/sounds/prepare.py.
-The three others, demon_1.ogg, caught_1.ogg and stare_loop.ogg, were supplied by the owner of the game, see model-src/sounds/given.py. They are not CC0.
+The four others, demon_1.ogg, caught_1.ogg, stare_loop.ogg and escape_loop.ogg, were supplied by the owner of the game, see model-src/sounds/given.py. They are not CC0.
 
 rubberduck - https://opengameart.org/content/100-cc0-sfx
     bell_01.ogg, gong_01.ogg, noise_01.ogg, other_01.ogg, slam_02.ogg

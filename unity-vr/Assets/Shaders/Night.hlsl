@@ -32,8 +32,10 @@ half _Gray;                                         // 1 while everybody stares 
 // Light that is added to what is there already, like the glow of the lamps, only loses its colour.
 half3 Drained(half3 c) { return lerp(c, dot(c, half3(0.33, 0.45, 0.22)).xxx, _Gray); }
 
+half _Break;                                        // 0 to 1: how far the world has fallen apart, see Escape.cs. What is empty gets dark then, and what is left stands out
+
 // The world in blood light. Bright things stay bright, so you still see what is coming.
-half3 Dread(half3 c) { half g = dot(c, half3(0.33, 0.45, 0.22)); c = lerp(c, half3(1, 1, 1) * (g * 2.3 + 0.045), _Gray); half l = dot(c, half3(0.40, 0.45, 0.15)); return lerp(c, half3(l * 2.1 + 0.010, l * l * 0.55 + l * 0.10, l * 0.07), _Dread * 0.92); }
+half3 Dread(half3 c) { half g = dot(c, half3(0.33, 0.45, 0.22)); c = lerp(c, half3(1, 1, 1) * (g * (2.3 + 1.5 * _Break) + 0.045 * (1 - 0.85 * _Break)), _Gray); half l = dot(c, half3(0.40, 0.45, 0.15)); return lerp(c, half3(l * 2.1 + 0.010, l * l * 0.55 + l * 0.10, l * 0.07), _Dread * 0.92); }
 
 // The empty sky in one direction. Everything far away fades into it. Bluish round the moon, and something burns on the other side.
 half3 Haze(float3 dir)
