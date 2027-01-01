@@ -19,7 +19,7 @@ public class Camcorder : MonoBehaviour
     readonly List<Vector3> at = new List<Vector3>(); readonly List<Vector2> uv = new List<Vector2>(); readonly List<int> tris = new List<int>();
     Mesh mesh; float age, next = 14, since = 99, hard, height, wait; int drawn = -1;
 
-    public void Step(float dt, bool menu, bool lampsFail)
+    public void Step(float dt, bool menu, bool lampsFail, float hunted = 0)
     {
         if (!gameObject.activeSelf)
         {
@@ -31,6 +31,9 @@ public class Camcorder : MonoBehaviour
         if (lampsFail) Disturb(1);
         else if (age > next && wait > 2) { next = age + 15 + 9 * Mathf.PerlinNoise(age, 3); Disturb(0.45f); }
         Trouble = hard * G.Smooth(0, 0.08f, since) * (1 - G.Smooth(0.35f, 0.8f, since));
+        // while something hunts you the tape does not come to rest: a band keeps climbing down the picture, once in a second and a half
+        if (hunted > 0.02f && since > 1.5f) { Disturb(0.8f * hunted); wait = 2; }
+        if (hunted > 0.02f) Trouble = Mathf.Max(Trouble, 0.6f * hunted * G.Smooth(0, 0.15f, since) * (1 - G.Smooth(1.2f, 1.5f, since)));
         // the menu has to stay easy to read
         Shown = Mathf.MoveTowards(Shown, menu ? 0.4f : 1, dt * 3);
         if (marks.gameObject.activeSelf == menu) marks.gameObject.SetActive(!menu);

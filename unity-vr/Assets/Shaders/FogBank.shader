@@ -34,7 +34,7 @@ Shader "Game/FogBank"
                 float2 p = i.uv * 2 - 1; half edge = saturate(1 - p.x * p.x), low = smoothstep(0, 0.16, i.uv.y) * pow(1 - i.uv.y, 1.3);
                 half torn = tex2D(_Clouds, i.uv * float2(0.34, 0.13) + float2(i.much.y + _SkyTime * 0.004, i.much.y * 0.37)).r;
                 half a = edge * edge * low * smoothstep(0.20, 0.62, torn) * i.much.x * saturate(_Fog.y) * _Night * 0.85;
-                return half4(Grain(Mist(normalize(i.away)), i.pos.xy), a);
+                return half4(Grain(Dread(Mist(normalize(i.away))), i.pos.xy), a);
             }
             ENDHLSL
         }

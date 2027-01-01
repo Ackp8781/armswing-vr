@@ -41,7 +41,7 @@ Shader "Game/Sky"
                 c = lerp(c, cloud, thick * (0.94 - 0.40 * pow(m, 260)));
                 half solid = tex2Dlod(_Skyline, float4(atan2(dir.x, dir.z) / 6.2831853 + 0.5, asin(dir.y) / 0.3927, 0, 0)).r * step(abs(dir.y - 0.19), 0.191);
                 c = lerp(c, haze * lerp(lerp(0.36, 1, saturate(_Fog.x * 14)), 1, saturate(-dir.y * 14)), max(solid, step(dir.y, 0)));
-                return half4(Grain(c, i.pos.xy), 1);
+                return half4(Grain(Dread(c), i.pos.xy), 1);
             }
             ENDHLSL
         }

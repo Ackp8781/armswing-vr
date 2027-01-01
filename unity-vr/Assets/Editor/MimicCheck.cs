@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Unity.Networking.Transport;
@@ -124,22 +125,34 @@ public static class MimicCheck
         int demons = 0, faces = 0; Action<string, Vector3, float> ear = (name, at, loud) => { if (name == "demon") demons++; if (name == "caught") faces++; }; Sounds.Heard += ear;
         it.hands[0] = V(-0.25, 0.85, -0.25); it.hands[1] = V(0.25, 0.85, -0.25); it.loco.Teleport(V(-3, 0, 6)); friend.loco.Teleport(V(9, 0, -9)); play(1, null);
         it.mimic.monster = 0; it.mimic.shortestStay = it.mimic.longestStay = 60; friend.net.Take(it.net.MyNumber); play(3, null);
-        it.mimic.Understood("friend", "Do you want to play?"); bool calm = !it.mimic.Screams; it.mimic.Understood("friend", "Wait, are you a mimic?"); Say($"a question: calm {calm}; asked whether it is a mimic: screams {it.mimic.Screams}"); float t = 0, high = 0, fast = 0, touch = -1; Vector3 h = it.loco.Head; bool a = false, b = false;
+        it.mimic.Understood("friend", "Do you want to play?"); bool calm = !it.mimic.Screams; it.mimic.Understood("friend", "Wait, are you a mimic?"); Say($"a question: calm {calm}; asked whether it is a mimic: screams {it.mimic.Screams}"); int hearts = 0; float reddest = 0, seenAt = -1; var gaps = new List<float>(); Action<string, Vector3, float> pulse = (name, at, loud) => { if (name == "heart" && friend.mimic.Hunt > 0.1f) { hearts++; if (seenAt >= 0) gaps.Add(t0 - seenAt); seenAt = t0; } }; Sounds.Heard += pulse; float t = 0, high = 0, fast = 0, touch = -1; Vector3 h = it.loco.Head; bool a = false, b = false, c = false; other = 0;
         play(9, () =>
         {
-            t += Dt; if (it.mimic.Screams) { high = Mathf.Max(high, it.loco.Head.y); fast = Mathf.Max(fast, Vector3.Distance(it.loco.Head, h) / Dt); } h = it.loco.Head;
-            if (!a && t > 1.3f) { a = true; Shoot(game, friend, dir + "/flying.png", it.loco.Head); Vector3 d = (it.loco.Head - friend.loco.Head).normalized; var p = friend.loco.origin; friend.loco.origin += (it.loco.Head - friend.loco.Head) - d * 2.2f; Shoot(game, friend, dir + "/flying_near.png", it.loco.Head); friend.loco.origin = p; }
+            t += Dt; t0 = t; reddest = Mathf.Max(reddest, friend.mimic.Hunt); other = Mathf.Max(other, it.mimic.Hunt); if (it.mimic.Screams) { high = Mathf.Max(high, it.loco.Head.y); fast = Mathf.Max(fast, Vector3.Distance(it.loco.Head, h) / Dt); } h = it.loco.Head;
+            if (!a && t > 1.3f) { a = true; Red(game, friend, it, dir + "/hunted_far.png"); Shoot(game, friend, dir + "/flying.png", it.loco.Head); Vector3 d = (it.loco.Head - friend.loco.Head).normalized; var p = friend.loco.origin; friend.loco.origin += (it.loco.Head - friend.loco.Head) - d * 2.2f; Shoot(game, friend, dir + "/flying_near.png", it.loco.Head); friend.loco.origin = p; }
             friend.grasp.Step(Dt, 0, -1, false, 0);
+            if (!c && t > 1.3f && Vector3.Distance(friend.loco.Head, it.loco.Head) < 4) { c = true; Red(game, friend, it, dir + "/hunted_near.png"); Sun.Fixed = 360; Red(game, friend, it, dir + "/hunted_day.png"); Sun.Fixed = null; }
             if (friend.grasp.Scares && touch < 0) touch = t;
             if (!b && touch > 0 && t > touch + 0.6f) { b = true; friend.grasp.gameObject.SetActive(true); it.grasp.gameObject.SetActive(false); Shoot(game, friend, dir + "/face.png", friend.loco.Head + V(0, 0, -5)); friend.grasp.gameObject.SetActive(false); it.grasp.gameObject.SetActive(true); }
         });
         Say($"found out: touches after {touch:F1} s, up to {fast:F0} m/s, {high:F1} m high; screams heard {demons > 0}, second scream {faces} (want 1); the face is gone again {!friend.grasp.Scares}; the mimic afterwards {it.mimic.Now}");
+        Sounds.Heard -= pulse; Say($"hunted: red up to {reddest:F2}, for the one who flies {other:F2} (want 0), {hearts} heart beats, never closer than {(gaps.Count > 0 ? gaps.Min() : 9):F2} s; afterwards {friend.mimic.Hunt:F2} (want 0)");
         // the friend leaves its reach: it gives up when the scream ends
         play(2, null); friend.net.Take(it.net.MyNumber); play(1, null); faces = 0; it.mimic.Attack(friend.net.MyNumber);
-        play(14, () => friend.loco.Teleport(it.loco.Head + V(it.loco.Head.x > 0 ? -20 : 20, 0, 0) - friend.loco.headLocal)); Say($"never reached: {it.mimic.Now}, screaming {it.mimic.Screams}, faces {faces}"); faces = 0;
+        play(14, () => friend.loco.Teleport(it.loco.Head + V(it.loco.Head.x > 0 ? -20 : 20, 0, 0) - friend.loco.headLocal)); Say($"never reached: {it.mimic.Now}, screaming {it.mimic.Screams}, faces {faces}; red now {friend.mimic.Hunt:F2} (want 0)"); faces = 0;
         // the owner orders it
         friend.loco.Teleport(V(9, 0, -9)); it.loco.Teleport(V(-3, 0, 6)); play(26, null); friend.net.Take(it.net.MyNumber, 3); bool did = false; play(10, () => did |= it.mimic.Screams); Say($"ordered to scream: {did}, faces {faces} (want 1)");
         play(26, null); Sounds.Heard -= ear;
+    }
+
+    static float t0, other;
+    // What the hunted one sees, with the red, the old camera and all.
+    static void Red(Game game, Player friend, Player it, string file)
+    {
+        friend.grasp.gameObject.SetActive(true); it.grasp.gameObject.SetActive(false); friend.grasp.Step(0, 0, -1, false, 0); Mood.Dread = friend.mimic.Hunt;
+        for (int i = 0; i < 40; i++) game.camcorder.Step(0.02f, false, false, friend.mimic.Hunt);
+        Shoot(game, friend, file, it.loco.Head);
+        Mood.Dread = 0; friend.grasp.gameObject.SetActive(false); it.grasp.gameObject.SetActive(true);
     }
 
     static void Shoot(Game game, Player p, string file, Vector3? at = null)

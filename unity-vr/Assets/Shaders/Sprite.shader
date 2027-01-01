@@ -47,6 +47,7 @@ Shader "Game/Sprite"
                 // the glow round a lamp is worked out here: a picture has too few steps and shows rings
                 float2 off = i.uv * 2 - 1; float r2 = dot(off, off), left = saturate(1 - r2);
                 if (_Halo > 0.5) c = half4(_Color.rgb, _Color.a * 0.028 / (r2 + 0.028) * left * left * left);
+                c.rgb *= lerp(1, half3(1, 0.18, 0.12), _Dread);
                 c.a *= 1 - FogAmount(i.away) * _Fogged;
                 c.a *= lerp(1, _LampPower, _Lamp);
                 if (_Halo > 0.5) c.rgb = Grain(c.rgb * c.a, i.pos.xy) / max(c.a, 0.0005);

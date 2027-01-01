@@ -8,7 +8,7 @@ public class Grasp : MonoBehaviour
     public Renderer face;                          // what you see when a screaming mimic touches you
     public Transform bar;                          // grows to the right from its left end
     public Material letters;                       // for the words; each font brings its own picture
-    static readonly int GraspId = Shader.PropertyToID("_Grasp"), ColorId = Shader.PropertyToID("_Color");
+    static readonly int GraspId = Shader.PropertyToID("_Grasp"), HuntId = Shader.PropertyToID("_Hunt"), ColorId = Shader.PropertyToID("_Color");
     static readonly Color Blood = new Color(0.86f, 0.07f, 0.05f), Bone = new Color(0.92f, 0.86f, 0.74f);
     float strong, left, seen, age; bool held;
     MaterialPropertyBlock block;
@@ -31,6 +31,10 @@ public class Grasp : MonoBehaviour
         black = Mathf.Max(black, near * (1 - G.Smooth(Stays + Fades * 0.6f, Stays + Fades, scare)));
     }
 
+    // A screaming mimic flies at you. much: how far the red has come, near: how close it is, beat: your heart, each from 0 to 1. run only ever grows.
+    Vector4 hunt; float hunted;
+    public void Hunted(float much, float near, float run, float beat) { hunted = much; hunt = new Vector4(near, run, beat, 0); }
+
     public void Tell(string what, string more, float seconds) { big.text = what; small.text = more; left = seconds; }
 
     void Ink(TextMesh t, Color c, float a)
@@ -50,9 +54,9 @@ public class Grasp : MonoBehaviour
         if (will >= 0 && left <= 0) { big.text = "SOMETHING HAS YOUR BODY"; small.text = "Shake your hands to fight back"; }
         seen = Mathf.MoveTowards(seen, left > 0 ? 1 : will >= 0 ? 0.6f : 0, dt * 2.5f);
         float pulse = 0.5f + 0.5f * Mathf.Sin(age * 5.4f);
-        bool on = strong > 0.005f || black > 0.005f || seen > 0.005f;
+        bool on = strong > 0.005f || hunted > 0.005f || black > 0.005f || seen > 0.005f;
         if (dark.enabled != on) dark.enabled = on;
-        Shader.SetGlobalVector(GraspId, new Vector4(strong, black, pulse, 0));
+        Shader.SetGlobalVector(GraspId, new Vector4(strong, black, pulse, hunted)); Shader.SetGlobalVector(HuntId, hunt);
         Ink(big, fight ? Bone : Blood, seen); Ink(small, Bone, seen * 0.9f);
         bool show = will >= 0;
         if (bar.parent.gameObject.activeSelf != show) bar.parent.gameObject.SetActive(show);

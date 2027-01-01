@@ -25,6 +25,10 @@ float4 _WayA, _WayB; half _LightMix;                // which way the light came 
 half4 _HazeLow, _HazeHigh, _SunGlow; float4 _SunDir;
 float4 _Fog;                                        // how thick it is, how much lies on the ground, how flat it lies
 sampler2D _Clouds; float _SkyTime;
+half _Dread;                                        // 1 while a screaming mimic flies at you: the whole world turns red
+
+// The world in blood light. Bright things stay bright, so you still see what is coming.
+half3 Dread(half3 c) { half l = dot(c, half3(0.40, 0.45, 0.15)); return lerp(c, half3(l * 2.1 + 0.010, l * l * 0.55 + l * 0.10, l * 0.07), _Dread * 0.92); }
 
 // The empty sky in one direction. Everything far away fades into it. Bluish round the moon, and something burns on the other side.
 half3 Haze(float3 dir)
@@ -73,7 +77,7 @@ half3 Fog(half3 c, float3 away)
     mist = min(0.96, mist * lerp(1, 0.35 + 1.25 * smoothstep(0.32, 0.72, patch_), _Night));
     // the mist shows in front of the dark distance; on the loading screen the dark lies over it
     half far_ = 1 - exp(-d * _Fog.x);
-    return lerp(lerp(c, haze, far_), lerp(Mist(dir), haze, far_ * (1 - 0.8 * _Night)), mist);
+    return Dread(lerp(lerp(c, haze, far_), lerp(Mist(dir), haze, far_ * (1 - 0.8 * _Night)), mist));
 }
 
 // Hides the steps between very dark colours.

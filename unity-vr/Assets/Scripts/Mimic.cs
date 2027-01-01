@@ -139,8 +139,28 @@ public class Mimic
         if (whom == 255) { if (screamer != ape) screamFor = Mathf.Min(screamFor, 0.001f); return; }
         if (!net.peers.TryGetValue(who, out var p) || others.Find(p) == null || Screams) return;
         Shriek(others.Find(p));
-        if (whom == net.MyNumber) Buzz.Both(1, 0.5f);
+        if (whom != net.MyNumber) return;
+        hunted = true; heartIn = 0.5f; Buzz.Both(1, 0.5f); Sounds.Play("bang", null, 0.7f, 0.5f); grasp.Tell("RUN", "", 1.8f);
     }
+
+    // You are the one it flies at: everything turns red, the edges close in, and your heart beats faster the nearer it comes.
+    bool hunted; float heartIn, sinceBeat = 9, streaks;
+    public float Hunt { get; private set; }        // 0 to 1, how red everything is
+    public float Nearness { get; private set; }
+    void Dread(float dt, bool menu)
+    {
+        if (screamFor <= 0) hunted = false;
+        Hunt = Mathf.MoveTowards(Hunt, hunted ? 1 : 0, dt * (hunted ? 1.8f : 0.9f));
+        if (hunted) Nearness = Mathf.Lerp(Nearness, Mathf.InverseLerp(14, 2, Vector3.Distance(G.U(screamer.body.position), loco.Head)), 1 - Mathf.Exp(-dt * 6));
+        else if (Hunt == 0) Nearness = 0;
+        streaks = Mathf.Repeat(streaks + dt * (0.9f + 1.3f * Nearness), 4000); sinceBeat += dt;
+        // never more than two beats a second: what you see swells with them
+        if (hunted && (heartIn -= dt) <= 0) { heartIn = Mathf.Lerp(0.95f, 0.5f, Nearness); sinceBeat = 0; Sounds.Play("heart", null, 0.8f + 0.2f * Nearness, 1.1f + 0.3f * Nearness); Buzz.Both(0.55f + 0.35f * Nearness, 0.12f); }
+        if (Hunt > 0) Sounds.Hold("breath", "breath", null, 0.55f * Hunt, 1.15f + 0.25f * Nearness);
+        float beat = G.Smooth(0, 0.10f, sinceBeat) * (1 - G.Smooth(0.12f, 0.48f, sinceBeat));
+        grasp.Hunted(Hunt * (menu ? 0.45f : 1), Nearness, streaks, beat);
+    }
+
     // It has touched you.
     void Caught() { screamFor = Mathf.Min(screamFor, 0.001f); grasp.Scare(); Sounds.Play("caught", null, 1); Buzz.Both(1, 1.2f); }
 
@@ -204,7 +224,7 @@ public class Mimic
         for (int i = 0; i < 2; i++) { hands[i] = real[i]; turns[i] = realTurns[i]; }
         head = headTurn;
         learns = Now == State.You && can && !menu; if (Now == State.You && !learns) habits.Tear();
-        Hear(dt);
+        Hear(dt); Dread(dt, menu);
         if (Now == State.You) { }
 
         else if (Now == State.Taken) Taken(dt, t, menu);

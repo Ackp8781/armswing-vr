@@ -100,9 +100,9 @@ public class Game : MonoBehaviour
         if (settled > 4 && !menu.Open && owner.Greet()) { grasp.Tell("YOU ARE THE OWNER", "Press Y for your menu", 6); Sounds.Play("notice", null, 0.5f, 0.8f); Buzz.Hand(0, 0.6f, 0.2f); }
         burst.Step(dt, t, loco.Head, loco.turn * headTurn * G.Forward);
         playground.Step(dt, t, loco.Head);
-        mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
+        Mood.Dread = mimic.Hunt; mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
         feel.Step(dt, t, loco.Head, online);
-        if (!waiting) camcorder.Step(dt, menu.Open, Sounds.Every(t, dt, 38, 33.1f) && Sun.Lamps(Sun.Now) > 0.5f);
+        if (!waiting) camcorder.Step(dt, menu.Open, Sounds.Every(t, dt, 38, 33.1f) && Sun.Lamps(Sun.Now) > 0.5f, mimic.Hunt);
         Sounds.quiet = false; // the loading screen is not part of this
     }
 

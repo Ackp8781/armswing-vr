@@ -36,7 +36,7 @@ public class Mood : MonoBehaviour
     // torch: how strong the torch is, 1 is as strong as in the playground.
     public static void OnlyLamp(float power, Vector3 head, Vector3 look, float torch = 1)
     {
-        Shader.SetGlobalFloat(PowerId, power); Shader.SetGlobalFloat(NightId, 0); Shader.SetGlobalFloat(FlashId, 0);
+        Shader.SetGlobalFloat(DreadId, 0); Shader.SetGlobalFloat(PowerId, power); Shader.SetGlobalFloat(NightId, 0); Shader.SetGlobalFloat(FlashId, 0);
         Shader.SetGlobalVectorArray(PosId, Nowhere);
         Shader.SetGlobalVectorArray(ColorId, Nothing);
         Midnight();
@@ -93,10 +93,13 @@ public class Mood : MonoBehaviour
         Shader.SetGlobalVector(TorchColorId, color * 0.62f);
     }
 
+    public static float Dread;                     // 0 to 1: how red the world is, see Mimic.Hunt
+    static readonly int DreadId = Shader.PropertyToID("_Dread");
+
     public void Step(float t, Vector3 head, Vector3 look)
     {
         float power = LampPower(t), s = Sun.Now, night = 1 - Sun.Day(s);
-        Hour(s, head);
+        Hour(s, head); Shader.SetGlobalFloat(DreadId, Dread);
         Shader.SetGlobalFloat(PowerId, power);
         Shader.SetGlobalFloat(NightId, 1); Shader.SetGlobalFloat(FlashId, Lightning(t)); Shader.SetGlobalFloat(TimeId, t);
         Shader.SetGlobalTexture("_MoonMap", moonMap); Shader.SetGlobalTexture("_GroundMap", groundMap); Shader.SetGlobalTexture("_Clouds", clouds);
