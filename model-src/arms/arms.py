@@ -154,18 +154,19 @@ def skin(name, d, names, edges):
 def raw(name, o):
     j, q, lost = four(o['w']); t = o['tan']; things.update({name + '_at': o['g'], name + '_normal': turn_game(o['n']), name + '_tangent': np.concatenate([turn_game(t[:, :3]), t[:, 3:]], 1), name + '_uv': o['uv'], name + '_color': o['col'], name + '_bone': j, name + '_weight': q, name + '_tri': o['tri']}); look[name] = (o['p'], o['tri'], o['col'])
 
-cuts = {side: cut('Skin', side) for side in SIDES}; rims = {side: rim(d, on, arm) for side, (d, on, _, arm) in cuts.items()}; edges = [rims[side][0] for side in SIDES]
-for which, name in (('Skin', 'skin'), ('SkinOwn', 'skinown')): whole, _, names = vi.load(APE, which); knuckles(whole, names); skin(name, whole.d, names, edges)
-for side, s in SIDES.items():
-    d, on, names, arm = cuts[side]; P, u = rims[side]; o, ax = line(s); print(side, 'edge of', len(P), 'corners, middle', P.mean(0).round(1), 'about', np.linalg.norm(P - P.mean(0), axis=1).mean().round(1), 'cm wide')
-    skin('body_' + side, d[~on], names, edges); skin('arm_' + side, d[on], names, edges); mine, on2, names, _ = cut('SkinOwn', side); skin('own_' + side, mine[~on2], names, edges)
-    things['bones'] = '\n'.join(names); pivots = []
-    for name, a, seed in (('stump_', ax, 3), ('end_', -ax, 5)):
-        f = Face(P, u, a, seed + (s < 0) * 10, name == 'end_'); raw(name + side, f.fill()); turn = (np.arange(4) + .5) * 1.5708; pivots.append(np.stack([to_game(f.at(.55 * np.cos(turn), .55 * np.sin(turn))), np.repeat(turn_game(a)[None], 4, 0)], 1)); things[name + side + '_middle'] = np.stack([to_game(f.c), turn_game(a)])
-    things['shreds_' + side] = np.stack(pivots).reshape(-1, 3)                          # stump, end: four each: the place it hangs from, and the way it points
-for which, name in (('Skin', 'bare'), ('SkinOwn', 'ownbare')): d, on, names, _ = cut(which, 'L'); d, on, names, _ = cut(which, 'R', d[~on]); skin(name, d[~on], names, edges)
-# loose bits that fly when it tears
-parts = go.parts(); bits = [['chunk_1'], ['chunk_2'], ['chunk_3'], ['chunk_4'], ['chunk_5_bone', 'chunk_5_meat'], ['chunk_6_bone', 'chunk_6_meat']]
-for i, b in enumerate(bits): raw(f'bit_{i}', go.dress([('bone' if n.endswith('bone') else 'meat', parts[n][0] * .8, parts[n][1], np.tile([1., 0, 0, 0], (len(parts[n][0]), 1))) for n in b])); things[f'bit_{i}_at'] = to_game(look[f'bit_{i}'][0] + [0, 3, 73])
-pack(sys.argv[1] + '/arms.bytes', things)
-if len(sys.argv) > 2: np.savez(sys.argv[2], **{f'{n}_{k}': x for n, v in look.items() for k, x in zip('ptc', v) if x is not None})
+if __name__ == '__main__':
+    cuts = {side: cut('Skin', side) for side in SIDES}; rims = {side: rim(d, on, arm) for side, (d, on, _, arm) in cuts.items()}; edges = [rims[side][0] for side in SIDES]
+    for which, name in (('Skin', 'skin'), ('SkinOwn', 'skinown')): whole, _, names = vi.load(APE, which); knuckles(whole, names); skin(name, whole.d, names, edges)
+    for side, s in SIDES.items():
+        d, on, names, arm = cuts[side]; P, u = rims[side]; o, ax = line(s); print(side, 'edge of', len(P), 'corners, middle', P.mean(0).round(1), 'about', np.linalg.norm(P - P.mean(0), axis=1).mean().round(1), 'cm wide')
+        skin('body_' + side, d[~on], names, edges); skin('arm_' + side, d[on], names, edges); mine, on2, names, _ = cut('SkinOwn', side); skin('own_' + side, mine[~on2], names, edges)
+        things['bones'] = '\n'.join(names); pivots = []
+        for name, a, seed in (('stump_', ax, 3), ('end_', -ax, 5)):
+            f = Face(P, u, a, seed + (s < 0) * 10, name == 'end_'); raw(name + side, f.fill()); turn = (np.arange(4) + .5) * 1.5708; pivots.append(np.stack([to_game(f.at(.55 * np.cos(turn), .55 * np.sin(turn))), np.repeat(turn_game(a)[None], 4, 0)], 1)); things[name + side + '_middle'] = np.stack([to_game(f.c), turn_game(a)])
+        things['shreds_' + side] = np.stack(pivots).reshape(-1, 3)                          # stump, end: four each: the place it hangs from, and the way it points
+    for which, name in (('Skin', 'bare'), ('SkinOwn', 'ownbare')): d, on, names, _ = cut(which, 'L'); d, on, names, _ = cut(which, 'R', d[~on]); skin(name, d[~on], names, edges)
+    # loose bits that fly when it tears
+    parts = go.parts(); bits = [['chunk_1'], ['chunk_2'], ['chunk_3'], ['chunk_4'], ['chunk_5_bone', 'chunk_5_meat'], ['chunk_6_bone', 'chunk_6_meat']]
+    for i, b in enumerate(bits): raw(f'bit_{i}', go.dress([('bone' if n.endswith('bone') else 'meat', parts[n][0] * .8, parts[n][1], np.tile([1., 0, 0, 0], (len(parts[n][0]), 1))) for n in b])); things[f'bit_{i}_at'] = to_game(look[f'bit_{i}'][0] + [0, 3, 73])
+    pack(sys.argv[1] + '/arms.bytes', things)
+    if len(sys.argv) > 2: np.savez(sys.argv[2], **{f'{n}_{k}': x for n, v in look.items() for k, x in zip('ptc', v) if x is not None})

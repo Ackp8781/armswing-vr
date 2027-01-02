@@ -9,7 +9,8 @@ public class Sinews
     public readonly MeshRenderer look;
     public int Left { get; private set; }
 
-    public Sinews(Transform on, Material flesh, int seed)
+    // wide: how far apart they grow, compared with an arm, and far: how much longer they hold.
+    public Sinews(Transform on, Material flesh, int seed, float wide = 1, float far_ = 1)
     {
         var g = new GameObject("Sinews"); g.transform.SetParent(on, false); look = g.AddComponent<MeshRenderer>(); look.sharedMaterial = flesh; look.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; look.receiveShadows = false;
         look.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; look.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off;
@@ -18,8 +19,8 @@ public class Sinews
         Color flesh_ = new Color(0.55f, 0.09f, 0.07f), pale = new Color(0.80f, 0.62f, 0.47f), vein = new Color(0.24f, 0.05f, 0.10f), blood = new Color(0.33f, 0.02f, 0.02f);
         for (int k = 0; k < Count; k++)
         {
-            float a = k * 2.39996f, q = Mathf.Sqrt((k + 0.5f) / Count) * 0.040f; near[k] = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * q; far[k] = near[k] + new Vector2(Any(-1, 1), Any(-1, 1)) * 0.012f;
-            int kind = k % 3; thick[k] = kind == 0 ? Any(0.0055f, 0.0085f) : kind == 1 ? Any(0.0022f, 0.0036f) : Any(0.003f, 0.0045f); holds[k] = Any(0.035f, 0.13f); sway[k] = Any(0, 6);
+            float a = k * 2.39996f, q = Mathf.Sqrt((k + 0.5f) / Count) * 0.040f * wide; near[k] = new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * q; far[k] = near[k] + new Vector2(Any(-1, 1), Any(-1, 1)) * 0.012f;
+            int kind = k % 3; thick[k] = kind == 0 ? Any(0.0055f, 0.0085f) : kind == 1 ? Any(0.0022f, 0.0036f) : Any(0.003f, 0.0045f); holds[k] = Any(0.035f, 0.13f) * far_; sway[k] = Any(0, 6);
             for (int i = 0; i < Rings; i++) for (int s = 0; s < Sides; s++)
             {
                 int c = (k * Rings + i) * Sides + s; float z = i / (Rings - 1f), dirty = Mathf.Clamp01(0.25f + 0.5f * Mathf.PerlinNoise(k * 3.7f + z * 3, s * 0.4f) + 0.5f * Mathf.Abs(z - 0.5f));

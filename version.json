@@ -1,9 +1,13 @@
 {
-  "code": 55,
-  "name": "1.34.0",
+  "code": 56,
+  "name": "1.35.0",
   "apk": "https://ackp8781.github.io/armswing-vr/Pokol.apk",
-  "notes": "Level 2 is here: get into the mouth of the clown in time and you fall into endless, very dark tunnels. The black water leads back to the playground. Something lives down there: a black goo with eyes and hands that spreads through the tunnels. It hears you, comes round you, grabs you from every side and tears your arms off. Blood and torn off arms that touch it fuse with it, and it grows. Run away from it, or get into a hall: it can not go in there. The hunter of level 1 catches you now even while you move, no longer chases you through the air, its eyes do not glow any more, and it has its own music and more sounds. Your screen hurts red again while it crawls into you. Everybody in the server needs this version",
+  "notes": "The black goo of level 2 kills in a new way: its hands pull you up to the middle of the tunnel, and you hang there tilted, with your arms spread, on dozens of thin strands that run to the walls. Then it tears off your head, one arm, the other arm, and pulls your body in two. You see your own body in front of you while it happens. Until its hands close you can still jump away. Flying blood can be seen in the tunnels now, and hands and blood have their right colours down there: before, hands looked red and blood was black. Everybody in the server needs this version",
   "history": [
+    {
+      "name": "1.35.0",
+      "notes": "The black goo of level 2 kills in a new way: its hands pull you up to the middle of the tunnel, and you hang there tilted, with your arms spread, on dozens of thin strands that run to the walls. Then it tears off your head, one arm, the other arm, and pulls your body in two. You see your own body in front of you while it happens. Until its hands close you can still jump away. Flying blood can be seen in the tunnels now, and hands and blood have their right colours down there: before, hands looked red and blood was black. Everybody in the server needs this version"
+    },
     {
       "name": "1.34.0",
       "notes": "Level 2 is here: get into the mouth of the clown in time and you fall into endless, very dark tunnels. The black water leads back to the playground. Something lives down there: a black goo with eyes and hands that spreads through the tunnels. It hears you, comes round you, grabs you from every side and tears your arms off. Blood and torn off arms that touch it fuse with it, and it grows. Run away from it, or get into a hall: it can not go in there. The hunter of level 1 catches you now even while you move, no longer chases you through the air, its eyes do not glow any more, and it has its own music and more sounds. Your screen hurts red again while it crawls into you. Everybody in the server needs this version"
@@ -79,10 +83,6 @@
     {
       "name": "1.18.0",
       "notes": "Fog and a day to night cycle: 12 minutes from night to day and back, the same for everybody. Fog lies on the ground and drifts through the playground. A bell tolls at nightfall, the lamps switch themselves on, and crows call by day"
-    },
-    {
-      "name": "1.17.0",
-      "notes": "You see everything through an old video camera: red REC dot, running time, date, battery, lines, grain and tape glitches. The picture gets worse near the monster"
     }
   ]
 }

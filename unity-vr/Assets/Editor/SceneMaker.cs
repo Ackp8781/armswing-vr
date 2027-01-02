@@ -142,7 +142,7 @@ public static class SceneMaker
         game.bells = Bells(game);
         game.nest = Nest(face);
         game.escape = Escape(game, parts["Skin"]);
-        game.tunnels = Tunnels(game); game.goo = Goo(game.tunnels);
+        game.tunnels = Tunnels(game); game.goo = Goo(game.tunnels); game.goo.wreck = Wreck(game); game.goo.wreck.transform.SetParent(game.goo.transform, false);
         game.grasp = Hold(cam.transform);
         game.menu = new GameObject("Menu").AddComponent<Menu>();
         game.menu.quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
@@ -175,7 +175,7 @@ public static class SceneMaker
     // What lives there. It makes its shapes itself when the game starts (GooLook.cs).
     static Goo Goo(Tunnels tunnels)
     {
-        var look = new GameObject("Goo").AddComponent<GooLook>(); look.tunnels = tunnels; look.skin = Paint("Game/Goo", "goo", null); look.eye = Paint("Game/Goo eye", "goo_eye", null); look.hand = Paint("Game/Goo hand", "goo_hand", null);
+        var look = new GameObject("Goo").AddComponent<GooLook>(); look.tunnels = tunnels; look.skin = Paint("Game/Goo", "goo", null); look.eye = Paint("Game/Goo eye", "goo_eye", null); look.hand = Paint("Game/Goo hand", "goo_hand", null); look.line = Paint("Game/Goo string", "goo_string", null);
         var it = look.gameObject.AddComponent<Goo>(); it.look = look; return it;
     }
 
@@ -834,32 +834,49 @@ public static class SceneMaker
     }
 
     // Arms that can be torn off, and the blood that comes with it. All shapes are made by model-src/arms/arms.py.
+    static Vector3 Row(Pack.Table t, int i, int first = 0) => new Vector3(t.f[i * t.Wide + first], t.f[i * t.Wide + first + 1], t.f[i * t.Wide + first + 2]);
+    // One of the shapes that model-src/arms has made. kind: "arm_" has fur, "raw_" is flesh. rest: undoes each of its bones, or null when it has none.
+    static Mesh Fleshed(Pack p, string name, string kind, Matrix4x4[] rest)
+    {
+        Vector3 At(Pack.Table t, int i, int first = 0) => G.U(Row(t, i, first));
+        Pack.Table at = p[name + "_at"], normal = p[name + "_normal"], uv = p[name + "_uv"], tri = p[name + "_tri"]; var all = Enumerable.Range(0, at.Rows); bool skin = kind == "arm_";
+        var mesh = new Mesh { vertices = all.Select(i => At(at, i)).ToArray(), normals = all.Select(i => At(normal, i)).ToArray() };
+        mesh.uv = all.Select(i => new Vector2(uv.f[i * 2], skin ? 1 - uv.f[i * 2 + 1] : uv.f[i * 2 + 1])).ToArray();
+        if (skin) { Pack.Table lay = p[name + "_lay"], red = p[name + "_red"]; mesh.SetUVs(1, all.Select(i => new Vector4(lay.f[i * 4], lay.f[i * 4 + 1], lay.f[i * 4 + 2], lay.f[i * 4 + 3])).ToList()); mesh.SetUVs(2, all.Select(i => new Vector2(red.f[i * 2], red.f[i * 2 + 1])).ToList()); }
+        else
+        {
+            Pack.Table t = p[name + "_tangent"], c = p[name + "_color"];
+            mesh.tangents = all.Select(i => new Vector4(t.f[i * 4], t.f[i * 4 + 1], -t.f[i * 4 + 2], -t.f[i * 4 + 3])).ToArray(); mesh.colors32 = all.Select(i => (Color32)new Color(c.f[i * 4], c.f[i * 4 + 1], c.f[i * 4 + 2], c.f[i * 4 + 3])).ToArray();
+        }
+        mesh.triangles = Enumerable.Range(0, tri.Rows).SelectMany(i => new[] { tri.i[i * 3], tri.i[i * 3 + 2], tri.i[i * 3 + 1] }).ToArray();
+        if (rest != null)
+        {
+            Pack.Table bone = p[name + "_bone"], weight = p[name + "_weight"]; int w = bone.Wide; mesh.bindposes = rest; int B(int i, int k) => k < w ? bone.i[i * w + k] : 0; float W(int i, int k) => k < w ? weight.f[i * w + k] : 0;
+            mesh.boneWeights = all.Select(i => new BoneWeight { boneIndex0 = B(i, 0), boneIndex1 = B(i, 1), boneIndex2 = B(i, 2), boneIndex3 = B(i, 3), weight0 = W(i, 0), weight1 = W(i, 1), weight2 = W(i, 2), weight3 = W(i, 3) }).ToArray();
+        }
+        // how a hand looks when it is closed round something
+        if (skin) foreach (string side in new[] { "L", "R" }) if (p.Has(name + "_grip_" + side)) { var g = p[name + "_grip_" + side]; mesh.AddBlendShapeFrame("Grip" + side, 100, all.Select(i => At(g, i)).ToArray(), all.Select(i => At(g, i, 3)).ToArray(), null); }
+        if (skin) mesh.SetUVs(3, mesh.vertices); // where each corner is on the resting monkey: blood from a pool sticks to places there
+        mesh.RecalculateBounds(); return Save(mesh, kind + name);
+    }
+
+    // What somebody is in once the goo has torn them to pieces (Wreck.cs). Needs the torn arms first.
+    static Wreck Wreck(Game game)
+    {
+        var p = new Pack(System.IO.File.ReadAllBytes("Assets/Models/wreck.bytes")); var it = new GameObject("Wreck").AddComponent<Wreck>(); var a = game.arms; Vector3[] All(string name) => Enumerable.Range(0, p[name].Rows).Select(i => Row(p[name], i)).ToArray();
+        var None = Matrix4x4.identity; Matrix4x4 Off(Vector3 v) => Matrix4x4.Translate(-G.U(v)); Matrix4x4[] Strips(Vector3[] v) => new[] { None, None }.Concat(Enumerable.Range(0, 4).Select(i => Off(v[i * 2]))).ToArray();
+        it.bends = All("head_bends"); it.topStrips = All("top_strips"); it.lowStrips = All("low_strips"); it.middles = All("organs"); it.neckTop = All("neck_top")[0]; it.waist = All("waist")[0]; a.neckRing = All("neck_ring"); a.waistRing = All("waist_ring");
+        it.head = Fleshed(p, "head", "arm_", null); it.headRaw = Fleshed(p, "head_raw", "raw_", new[] { None, Off(it.bends[0]), Off(it.bends[1]) }); it.neckRaw = Fleshed(p, "neck_raw", "raw_", null);
+        it.top = Fleshed(p, "top", "arm_", a.whole.bindposes.Append(None).ToArray()); it.low = Fleshed(p, "low", "arm_", new[] { None, None }); it.topRaw = Fleshed(p, "top_raw", "raw_", Strips(it.topStrips)); it.lowRaw = Fleshed(p, "low_raw", "raw_", Strips(it.lowStrips));
+        it.organs = Enumerable.Range(0, it.middles.Length).Select(i => Fleshed(p, "organ_" + i, "raw_", null)).ToArray();
+        var ears = game.otherApe.head.Find("Ears"); var face = game.otherApe.head.Find("Face"); it.ears = ears.GetComponent<MeshFilter>().sharedMesh; it.face = face.GetComponent<MeshFilter>().sharedMesh; it.skin = face.GetComponent<Renderer>().sharedMaterial;
+        it.fur = a.bloody; it.clean = a.fur; it.flesh = a.flesh; return it;
+    }
+
     static Arms Arms(Game game, Material fur, Material shade)
     {
         var p = new Pack(System.IO.File.ReadAllBytes("Assets/Models/arms.bytes")); var root = new GameObject("Torn arms"); var it = root.AddComponent<Arms>(); string[] bones = p["bones"].text.Split('\n');
-        Vector3 Map(Pack.Table t, int i, int first = 0) => new Vector3(t.f[i * t.Wide + first], t.f[i * t.Wide + first + 1], t.f[i * t.Wide + first + 2]); Vector3 At(Pack.Table t, int i, int first = 0) => G.U(Map(t, i, first));
-        Mesh Build(string name, string kind, Matrix4x4[] rest)
-        {
-            Pack.Table at = p[name + "_at"], normal = p[name + "_normal"], uv = p[name + "_uv"], tri = p[name + "_tri"]; var all = Enumerable.Range(0, at.Rows); bool skin = kind == "arm_";
-            var mesh = new Mesh { vertices = all.Select(i => At(at, i)).ToArray(), normals = all.Select(i => At(normal, i)).ToArray() };
-            mesh.uv = all.Select(i => new Vector2(uv.f[i * 2], skin ? 1 - uv.f[i * 2 + 1] : uv.f[i * 2 + 1])).ToArray();
-            if (skin) { Pack.Table lay = p[name + "_lay"], red = p[name + "_red"]; mesh.SetUVs(1, all.Select(i => new Vector4(lay.f[i * 4], lay.f[i * 4 + 1], lay.f[i * 4 + 2], lay.f[i * 4 + 3])).ToList()); mesh.SetUVs(2, all.Select(i => new Vector2(red.f[i * 2], red.f[i * 2 + 1])).ToList()); }
-            else
-            {
-                Pack.Table t = p[name + "_tangent"], c = p[name + "_color"];
-                mesh.tangents = all.Select(i => new Vector4(t.f[i * 4], t.f[i * 4 + 1], -t.f[i * 4 + 2], -t.f[i * 4 + 3])).ToArray(); mesh.colors32 = all.Select(i => (Color32)new Color(c.f[i * 4], c.f[i * 4 + 1], c.f[i * 4 + 2], c.f[i * 4 + 3])).ToArray();
-            }
-            mesh.triangles = Enumerable.Range(0, tri.Rows).SelectMany(i => new[] { tri.i[i * 3], tri.i[i * 3 + 2], tri.i[i * 3 + 1] }).ToArray();
-            if (rest != null)
-            {
-                Pack.Table bone = p[name + "_bone"], weight = p[name + "_weight"]; mesh.bindposes = rest;
-                mesh.boneWeights = all.Select(i => new BoneWeight { boneIndex0 = bone.i[i * 4], boneIndex1 = bone.i[i * 4 + 1], boneIndex2 = bone.i[i * 4 + 2], boneIndex3 = bone.i[i * 4 + 3], weight0 = weight.f[i * 4], weight1 = weight.f[i * 4 + 1], weight2 = weight.f[i * 4 + 2], weight3 = weight.f[i * 4 + 3] }).ToArray();
-            }
-            // how a hand looks when it is closed round something
-            if (skin) foreach (string side in new[] { "L", "R" }) if (p.Has(name + "_grip_" + side)) { var g = p[name + "_grip_" + side]; mesh.AddBlendShapeFrame("Grip" + side, 100, all.Select(i => At(g, i)).ToArray(), all.Select(i => At(g, i, 3)).ToArray(), null); }
-            if (skin) mesh.SetUVs(3, mesh.vertices); // where each corner is on the resting monkey: blood from a pool sticks to places there
-            mesh.RecalculateBounds(); return Save(mesh, kind + name);
-        }
+        Vector3 Map(Pack.Table t, int i) => Row(t, i); Vector3 At(Pack.Table t, int i) => G.U(Row(t, i)); Mesh Build(string name, string kind, Matrix4x4[] rest) => Fleshed(p, name, kind, rest);
         var body = bones.Select(b => Rest(b).inverse).ToArray(); it.whole = Build("skin", "arm_", body); it.wholeOwn = Build("skinown", "arm_", body); it.bare = Build("bare", "arm_", body); it.bareOwn = Build("ownbare", "arm_", body);
         it.sides = new[] { "L", "R" }.Select(s =>
         {

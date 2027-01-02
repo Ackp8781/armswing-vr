@@ -44,7 +44,7 @@ Shader "Game/Drops"
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(i);
                 float r = dot(i.uv.xy, i.uv.xy); clip(1 - r); half3 view = -normalize(i.away); float3 at = i.away + _WorldSpaceCameraPos; half moon = Moonlight(at);
                 half3 lamp = LAMP * Ground(at.xz).x * (0.45 * _LampPower * _Night), n = i.uv.x * i.side + i.uv.y * i.up + sqrt(1 - r) * view;
-                half3 light = GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 + (_SkyLight.rgb - SKYLIGHT) * _Night + Extra(at, n) + _Direct.rgb * 0.85 * moon * saturate(dot(n, _LightDir.xyz) * 0.6 + 0.4) + lamp;
+                half3 light = Dim(GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 + (_SkyLight.rgb - SKYLIGHT) * _Night) + Extra(at, n) + _Direct.rgb * 0.85 * moon * saturate(dot(n, _LightDir.xyz) * 0.6 + 0.4) + lamp;
                 if (i.uv.z >= 1) { half a = (1 - r) * saturate((1 - r) * 1.3 + tex2D(_Veins, i.uv.xy * 0.23 + i.uv.z * 7).g * 2.2 - 1.25); return half4(Fog(Red(0.7) * light * 1.3, i.away), a * i.fade); }
                 return half4(Fog(Red(0.35 + i.uv.z) * light + Shine(n, view, i.away, moon, lamp, 0.09), i.away), saturate((1 - r) * 5));
             }

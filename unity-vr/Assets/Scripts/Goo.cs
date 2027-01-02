@@ -2,16 +2,16 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-// What the black goo in the tunnels does. It comes out of the walls somewhere, creeps along on every side of the tunnels and hears whoever moves or speaks there. Whoever gets too near is grabbed by its hands from all sides, loses both arms, and goes down in it.
+// What the black goo in the tunnels does. It comes out of the walls somewhere, creeps along on every side of the tunnels and hears whoever moves or speaks there. Whoever gets too near is grabbed by its hands from all sides and torn to pieces, see GooKill.cs.
 // Blood that runs into it and arms that fall into it become a part of it: it gets bigger, red veins run through it, and one more of its hands has fur. Blood and arms also draw it away from you.
 // It never gets into a hall. The host decides where it is and whom it gets; everything that is to be seen of that every headset works out by itself. How it looks is in GooLook.cs. Nothing in here tells the player anything in words.
-public class Goo : MonoBehaviour
+public partial class Goo : MonoBehaviour
 {
-    public GooLook look;
+    public GooLook look; public Wreck wreck;
 
     public enum Stage : byte { None, Creeps, Strikes, Holds, Feeds, Drains }
-    // Seconds. Its hands shoot out for so long, and until then you can still get away. Then, since it has you: one arm is off, the other arm is off, a hand lies over the face, and that is the end.
-    public const float Strike = 0.45f, First = 1.75f, Second = 2.80f, Face = 3.5f, Dies = 4.5f, Feeding = 7;
+    // Seconds. Its hands shoot out for so long, and until then you can still get away. What comes after that, and when, is in GooKill.cs. And so long it stays there afterwards.
+    public const float Strike = 0.45f, Feeding = 7;
     public const float Reaches = 0.45f, Away = 1.5f; // so close to its edge it strikes, and so far you have to get from where you were, in metres
     public const byte Puppet = 100;                // numbers from here on are test dummies, see Dummies.cs
     public float soonest = 25, latest = 40;        // seconds until it comes, when somebody is in the tunnels
@@ -38,6 +38,7 @@ public class Goo : MonoBehaviour
         this.net = net; this.loco = loco; this.mimic = mimic; this.others = others; this.arms = arms; this.dummies = dummies; this.own = own; this.grasp = grasp; this.film = film; this.tunnels = tunnels; dice = new System.Random(seed);
         GooLook.Prepare(); tunnels.dims = look.Dims; tunnels.Dark += at => { if (Vector3.Distance(at, loco.Head) < 25) Sounds.Play("lampoff", at, 0.8f, 0.7f, 3); };
         arms.deep = look.At; arms.Eaten += Fuse; arms.blood.drinks = Drinks; look.Slapped += Slap; look.Blinked += Blink; look.Snatched += Snatch;
+        wreck.deep = look.At; wreck.Fell += (at, much) => { look.Blot(at, much); shiver = 1; Sounds.Play("splat", at, 0.9f, Between(0.75f, 1), 3); Sounds.Play("gulp", at, 0.8f, Between(0.6f, 0.8f), 3); Feel(at, 7, 0.4f, 0.08f); };
         net.OozeIs += o => { if (!Rules) Learn(o); }; net.Poured += Call;
     }
 
@@ -147,9 +148,9 @@ public class Goo : MonoBehaviour
         {
             // it surges over whoever it has. Whoever is in the middle of it does not get away, however fast
             bool there = Find(Who, out var p); if (there) { float deep = look.At(Low(p.head)); if (deep > -20) { want = Mathf.Max(want, reach - deep + 3); fast = Now == Stage.Holds ? 6 : 3; } }
-            if (Now == Stage.Strikes && Age >= Strike) { if (there && (Vector3.Distance(p.head, begun) < Away || look.At(Low(p.head)) > 0.5f) && !Tunnels.IsHall(Tunnels.At(p.head))) { begun = p.head; Set(Stage.Holds, Who, 0, seed); } else { cool = 1.5f; Set(Stage.Creeps, 0, 0, seed); } }
+            if (Now == Stage.Strikes && Age >= Strike) { if (there && (Vector3.Distance(p.head, begun) < Away || look.At(Low(p.head)) > 0.5f) && !Tunnels.IsHall(Tunnels.At(p.head))) { begun = p.head; Hang(p); Set(Stage.Holds, Who, 0, seed); } else { cool = 1.5f; Set(Stage.Creeps, 0, 0, seed); } }
             else if (Now == Stage.Holds && Age >= Dies) { spared[Who] = 14; eaten = Mathf.Min(1, eaten + 0.3f); Set(Stage.Feeds, 0, 0, seed); }
-            else if (Now == Stage.Holds && Age > 0.5f && (!there || Vector3.Distance(p.head, begun) > 3)) { cool = 1.5f; Set(Stage.Creeps, 0, 0, seed); } // it got away after all: the owner has fetched it, or it has left the server
+            else if (Now == Stage.Holds && Age > 0.5f && (!there || Vector3.Distance(p.head, begun) > 6)) { cool = 1.5f; Set(Stage.Creeps, 0, 0, seed); } // it got away after all: the owner has fetched it, or it has left the server
         }
         else if (Now == Stage.Feeds)
         {
@@ -210,7 +211,7 @@ public class Goo : MonoBehaviour
     void Tell(float dt)
     {
         if (!net.Hosting || (tellIn -= dt) > 0) return; tellIn = Now == Stage.None ? 2 : 0.1f;
-        net.SendOoze(new Net.Ooze { stage = (byte)Now, who = Who, seed = seed, limbs = (byte)Limbs, roars = (byte)roars, turn = turn, age = Age, x = (sbyte)heart.at.x, z = (sbyte)heart.at.y, way = (byte)heart.way, off = heart.off, reach = reach, eaten = eaten, speed = Speed, hunts = since < Loses }, turn != told); told = turn;
+        net.SendOoze(new Net.Ooze { stage = (byte)Now, who = Who, seed = seed, limbs = (byte)Limbs, roars = (byte)roars, turn = turn, age = Age, x = (sbyte)heart.at.x, z = (sbyte)heart.at.y, way = (byte)heart.way, off = heart.off, reach = reach, eaten = eaten, speed = Speed, hunts = since < Loses, place = place, faces = faces }, turn != told); told = turn;
     }
     byte told, theirTurn; bool known; GooLook.Heart theirs; float theirReach; readonly GooLook.Map sync = new GooLook.Map(5);
 
@@ -219,7 +220,7 @@ public class Goo : MonoBehaviour
         if (known && (sbyte)(o.turn - theirTurn) < 0) return; // it has done something else since then
         var at = Tunnels.Close(new Vector2Int(o.x, o.z), known ? heart.at : Vector2Int.zero); var h = new GooLook.Heart { at = at, way = o.way, off = o.off }; if (o.stage != (byte)Stage.None && ((Tunnels.Open(at) >> o.way & 1) == 0 || Tunnels.IsHall(at) || Tunnels.IsHall(h.Next))) return;
         theirTurn = o.turn; theirs = h; theirReach = o.reach; eaten = o.eaten; Speed = o.speed; Limbs = o.limbs; since = o.hunts ? 0 : 99; if (!known || Now == Stage.None) { heart = h; reach = o.reach; } if (!known) { known = true; told_ = o.roars; } roars = o.roars;
-        var stage = (Stage)o.stage; if (stage != Now || o.who != Who) Set(stage, o.who, o.age, o.seed); else if (Mathf.Abs(o.age - Age) > 0.4f) { Age = o.age; if (Now == Stage.Holds) held = Age; }
+        var stage = (Stage)o.stage; if (stage == Stage.Holds && (stage != Now || o.who != Who)) { place = o.place; faces = o.faces; } if (stage != Now || o.who != Who) Set(stage, o.who, o.age, o.seed); else if (Mathf.Abs(o.age - Age) > 0.4f) { Age = o.age; if (Now == Stage.Holds) held = Age; }
     }
     int told_;
     // Goes after the one on the host: it moves on by itself, and what is missing it makes up for little by little.
@@ -265,140 +266,16 @@ public class Goo : MonoBehaviour
         }
     }
 
-    // ---------------------------------------------------------------- its hands from every side
-
-    bool shows; byte last; float held, gone = 99; // somebody is being held, or was until just now; this goes by its own clock, so that everybody sees all of it
-    bool Free_ => !shows && Now != Stage.Strikes && gone > 1;
-    class Hand { public Vector3 root, n; public float late; public bool hit; public Vector3 off; } readonly Hand[] hands = { new Hand(), new Hand(), new Hand(), new Hand(), new Hand(), new Hand(), new Hand(), new Hand() };
-    readonly Vector3[] kept = new Vector3[2]; readonly bool[] torn = new bool[2], had = new bool[2]; int cue; float beatIn, buzzIn; bool lashed; Vector3 struck;
-
-    static Vector3 Flat(Vector3 v) { v.y = 0; return v.sqrMagnitude > 1e-4f ? v.normalized : G.Forward; }
-    // Left, right, out of the chest; the chest itself; where the head is; where the face looks.
-    void Frame(Ape a, out Pose3 chest, out Vector3 left, out Vector3 front, out Vector3 head, out Vector3 looks) { chest = a.Chest; left = chest.q * G.Right; front = chest.q * G.Back; bool me = a == own; head = me ? loco.Head : chest.p + G.Up * 0.16f; looks = me ? view * G.Forward : G.U(a.head.forward); }
-
-    // They come out of the walls, the floor and the ceiling all round.
-    void Lash()
-    {
-        var body = Body(Who); foreach (var h in hands) { h.hit = false; h.off = Vector3.zero; } cue = 0; torn[0] = torn[1] = false; last = Who; lashed = false; gone = 0; if (body == null || !body.isActiveAndEnabled) return;
-        Frame(body, out var chest, out var left, out var front, out var head, out _); left = Flat(left); front = Flat(front); Vector3 up = G.Up, go = Find(Who, out var p) ? Ahead(p) : Vector3.zero, mid = chest.p - up * 0.15f + go; var r = new System.Random(seed * 7 + 1); float Some(float much) => ((float)r.NextDouble() * 2 - 1) * much;
-        var ways = new[] { left * 0.8f + up * 0.1f + front * 0.9f, -left * 0.8f + up * 0.1f + front * 0.9f, left * 0.6f + up + front * 0.5f, -left * 0.6f + up + front * 0.5f, front * 0.8f - up + left * 0.5f, -front * 0.8f - up - left * 0.5f, -front + up * 0.6f + left * 0.2f, front + up * 0.45f - left * 0.25f };
-        for (int i = 0; i < hands.Length; i++)
-        {
-            var h = hands[i]; Vector3 d = (ways[i] + new Vector3(Some(0.15f), Some(0.15f), Some(0.15f))).normalized; h.late = i < 6 ? 0.02f * i : 0; if (!Wall(mid, d, out h.root, out h.n) && !Wall(mid, (d + (i is 2 or 3 or 6 or 7 ? up : -up) * 1.3f).normalized, out h.root, out h.n)) { h.root = mid + d * 1.9f; h.n = -d; }
-        }
-        lashed = true; struck = head + go; Vector3 at = chest.p; Sounds.Play("suck", at, 1, 0.7f, 4); Sounds.Play("hiss", at, 1, 0.7f, 4); Sounds.Play("wet", at, 1, 0.7f, 4); if (Who == net.MyNumber) { Buzz.Both(1, 0.35f); film.Tear(0.7f); } else Feel(at, 10, 0.6f, 0.2f);
-        static bool Wall(Vector3 from, Vector3 d, out Vector3 at, out Vector3 n) { bool hit = Physics.Raycast(G.U(from), G.U(d), out var h, 3.6f, 1, QueryTriggerInteraction.Ignore); at = G.U(h.point); n = G.U(h.normal); return hit; }
-    }
-
-    void Catch(float age)
-    {
-        if (last != Who || !lashed) Lash(); last = Who; var body = Body(Who); cue = 0; held = age; if (body == null || !lashed || Who == net.MyNumber && !can) return; shows = true; Holds = Who == net.MyNumber; if (Who >= Puppet) dummies?.Hold((byte)(Who - Puppet), true);
-        if (Holds) { arms.Open(); loco.velocity = Vector3.zero; }
-        for (int s = 0; s < 2; s++) { had[s] = arms.Has(body, s); torn[s] = !had[s]; var a = body.Posed(s); kept[s] = a.from + Vector3.ClampMagnitude(a.wrist - a.from, Arms.GooHolds); }
-    }
-
-    // It has lost whom it had, before the end.
-    void Let()
-    {
-        if (!shows) return; shows = lashed = false; gone = 0; var body = Body(last); if (body != null) arms.Free(body); if (last >= Puppet) dummies?.Hold((byte)(last - Puppet), false);
-        if (Holds) { Holds = false; grasp.cover = 0; if (torn[0] && torn[1]) arms.Died(); } // nobody can do anything without arms, so they are back
-    }
-
-    // When each thing happens, and what is to be heard of it.
-    static readonly (float when, string name, float loud, float pitch)[] Noise =
-    {
-        (0.02f, "splat", 1, 0.9f), (0.05f, "soft", 1, 0.8f), (0.10f, "squeeze", 1, 0.8f), (0.14f, "wet", 1, 0.8f), (0.22f, "splat", 1, 0.8f), (0.35f, "suck", 1, 0.8f), (0.5f, "squeeze", 1, 0.65f), (0.6f, "gurgle", 0.9f, 0.8f), (0.95f, "suck", 1, 0.65f), (1.15f, "squeeze", 1, 0.6f), (1.3f, "neck", 0.7f, 0.9f),
-        (First + 0.25f, "gurgle", 1, 0.7f), (First + 0.45f, "chew", 1, 0.7f), (First + 0.7f, "chew", 1, 0.6f), (First + 0.8f, "gulp", 1, 0.7f), (Second + 0.2f, "wet", 1, 0.7f), (Second + 0.35f, "gurgle", 1, 0.65f), (Second + 0.5f, "chew", 1, 0.65f), (Face - 0.35f, "suck", 1, 0.6f), (Face - 0.2f, "rasp", 1, 0.55f), (Face, "splat", 1, 0.8f), (Face + 0.15f, "squeeze", 1, 0.55f), (Face + 0.3f, "neck", 1, 0.7f), (Face + 0.42f, "gurgle", 1, 0.55f), (Face + 0.6f, "gulp", 1, 0.55f), (Dies - 0.25f, "snap", 0.9f, 0.7f), (Dies - 0.12f, "gulp", 1, 0.45f),
-    };
-
-    void Hold(float dt, float t)
-    {
-        bool holds = shows, on = holds || Now == Stage.Strikes && lashed; var body = on ? Body(last) : null; if (holds) held += dt;
-        if (body == null || !body.isActiveAndEnabled) { if (holds) Let(); if (gone < 1) { gone += dt; for (int i = 0; i < hands.Length; i++) if (gone > 0.5f) look.grabs[i].on = false; else Pull(i, dt); if (gone > 0.5f) gone = 99; } look.close = Mathf.MoveTowards(look.close, 0, dt * 0.7f); return; }
-        gone = 0; bool mine = body == own; Frame(body, out var chest, out var left, out var front, out var head, out var looks); Vector3 struck_ = holds ? Vector3.zero : (struck - head) * (1 - G.Smooth(0, Strike, Age)); float age = holds ? held : 0; look.prey = chest.p - G.Up * 0.12f;
-        look.close = Mathf.MoveTowards(look.close, holds ? 0.25f + 0.75f * G.Smooth(0.1f, 3.4f, age) : 0.15f, dt * 1.2f);
-        if (holds && !mine && age > Face) { float k = G.Smooth(Face, Dies, age); Sink(body, k); Frame(body, out chest, out left, out front, out head, out looks); }
-
-        for (int i = 0; i < hands.Length; i++)
-        {
-            var h = hands[i]; float start = i < 6 ? h.late : i == 6 ? 0.55f : Face - 0.55f, k = i < 6 && !holds ? G.Smooth(h.late, Strike, Age) : i < 6 ? 1 : G.Smooth(start, start + 0.45f, age), grip = i < 6 ? holds ? G.Smooth(0, 0.14f, age) : 0 : G.Smooth(start + 0.4f, start + 0.55f, age); if (i >= 6 && (!holds || age < start)) { look.grabs[i].on = false; continue; }
-            // where it takes hold: the place, which way out of the body is there, and where its fingers point
-            Vector3 at, n, go; float size = 1.45f, thick = 0.09f; Vector3 C(float x, float y, float z) => chest.Apply(new Vector3(x, y, z)); Vector3 W(float x, float y, float z) => chest.q * new Vector3(x, y, z);
-            if (i < 2 && holds && had[i])
-            {
-                at = Tear(body, i, age, t, h); var arm = body.Posed(i); Vector3 axis = torn[i] ? h.n : (at - arm.from).normalized; n = h.root - at; n -= axis * Vector3.Dot(n, axis); n = n.sqrMagnitude > 1e-3f ? n.normalized : GooLook.Across(axis, G.Up); go = Vector3.Cross(n, axis).normalized; size = 1.3f;
-            }
-            else
-            {
-                float s = i % 2 == 0 ? 1 : -1;
-                (at, n, go) = i switch
-                {
-                    0 or 1 when had[i] || !holds => (body.Posed(i).wrist, (h.root - body.Posed(i).wrist).normalized, Vector3.Cross((h.root - body.Posed(i).wrist).normalized, (body.Posed(i).wrist - body.Posed(i).elbow).normalized).normalized),
-                    0 or 1 => (C(s * 0.13f, -0.16f, 0.06f), W(s, 0, 0.5f), W(-s * 0.3f, -0.2f, 1)),
-                    2 or 3 => (C(s * 0.13f, 0.0f, -0.01f), W(s * 0.45f, 1, -0.1f), W(-s * 0.2f, -0.2f, 1)),
-                    4 => (C(0.05f, -0.34f, 0.12f), W(0.2f, -0.1f, 1), W(-1, 0.35f, 0.2f)),
-                    5 => (C(-0.04f, -0.26f, -0.12f), W(-0.2f, 0, -1), W(1, 0.3f, 0)),
-                    6 => mine ? (head + G.Up * 0.13f + looks * 0.05f, G.Up, Flat(looks) - G.Up * 0.25f) : (head + G.Up * 0.17f - looks * 0.05f, G.Up, looks - G.Up * 0.3f),
-                    _ => (head + looks * (mine ? 0.13f : 0.16f) - G.Up * 0.04f, looks, G.Up),
-                };
-                n.Normalize(); go = (go - n * Vector3.Dot(go, n)).normalized; if (i == 7) size = 1.7f;
-            }
-            if (!holds) at = struck + Vector3.ClampMagnitude(at + struck_ - struck, Away); // it gets no further than that, and goes to where you will be
-            Vector3 wrist = at + n * 0.055f * size - go * 0.085f * size, start_ = h.root + h.n * 0.1f; Vector3 bow = (n + h.n) * (0.25f * Mathf.Sin(Mathf.PI * k)); wrist = Vector3.Lerp(start_, wrist, k) + bow * (1 - k) + Shake(i, t) * (0.012f * grip);
-            if (holds && !h.hit && grip > 0.5f) { h.hit = true; if (mine) { Buzz.Hand(i % 2 == 0 ? 0 : 1, 1, 0.15f); film.Tear(0.5f); } }
-            look.grabs[i] = new GooLook.Hold { on = true, root = h.root - h.n * 0.14f, n = h.n, wrist = wrist, way = Vector3.Slerp(((at - h.root).normalized + h.n).normalized, go, k * k).normalized, right = GooLook.Across(go, n), thick = thick, size = size * Mathf.Lerp(0.6f, 1, k), curl = Mathf.Lerp(0.04f, i < 2 ? 0.95f : i == 7 ? 0.35f : 0.55f, grip), tone = i < Limbs ? 1 : 0, side = i % 2 == 0 ? 1 : -1 };
-        }
-        if (holds) Feelings(dt, mine, chest.p, age);
-        if (holds && age >= Dies) End(mine);
-    }
-    static Vector3 Shake(int i, float t) => new Vector3(Mathf.Sin(t * 31 + i * 2), Mathf.Sin(t * 27 + i * 3), Mathf.Sin(t * 35 + i * 5));
-
-    // They snap shut and go back where they came from.
-    void Pull(int i, float dt) { ref var g = ref look.grabs[i]; if (!g.on) return; float k = 1 - Mathf.Exp(-dt * 9); g.curl = Mathf.Lerp(g.curl, 1, k * 1.5f); g.wrist = Vector3.Lerp(g.wrist, g.root, k); g.size = Mathf.MoveTowards(g.size, 0.3f, dt * 2); }
-
-    // One of its hands has this arm: first it holds it where it was, then it pulls, and then it goes back into the wall with it. Returns where the hand is.
-    Vector3 Tear(Ape body, int side, float age, float t, Hand h)
-    {
-        float at = (seed & 1) == side ? First : Second; var arm = body.Posed(side); Vector3 was = kept[side] - arm.from, to = h.root - arm.from; Vector3 place;
-        if (!torn[side])
-        {
-            float turn = G.Smooth(at - 1, at - 0.15f, age), pull = G.Smooth(at - 0.85f, at + 0.12f, age), far = Mathf.Lerp(Mathf.Min(was.magnitude, Arms.GooHolds), Arms.GooHolds + 0.2f, pull); Vector3 dir = Vector3.Slerp(was.normalized, to.normalized, turn).normalized;
-            place = arm.from + dir * far + Shake(side, t) * (0.012f * pull); h.off = place;
-        }
-        else place = Vector3.Lerp(h.off, h.root - h.n * 0.35f, G.Smooth(at - 0.1f, at + 0.95f, age));
-        if (arms.Tug(body, side, place, -h.n)) torn[side] = true; return place;
-    }
-
-    // Goes down in the floor. On other headsets than its own, where a body only comes from the net.
-    static void Sink(Ape a, float k)
-    {
-        var s = new Stance { neck = a.Chest, left = a.Palm(0), right = a.Palm(1), head = G.U(a.head.rotation) }; Vector3 by = new Vector3(0, -1.5f * k * k, 0); s.neck.p += by; s.left.p += by; s.right.p += by; bool r = a.remote; a.remote = true; a.Show(s); a.remote = r;
-    }
-
-    void Feelings(float dt, bool mine, Vector3 at, float age)
-    {
-        for (; cue < Noise.Length && Noise[cue].when <= age; cue++) { var n = Noise[cue]; if (age - n.when > 0.5f) continue; Sounds.Play(n.name, mine ? null : at, n.loud, n.pitch, 3); if (mine) Buzz.Both(0.8f, 0.12f); else Feel(at, 9, 0.4f, 0.08f); }
-        if (!mine) return;
-        if ((beatIn -= dt) <= 0) { beatIn = 0.40f; Sounds.Play("heart", null, 1, 1.2f); }  Sounds.Hold("breath", "breath", null, 0.8f, 1.45f);
-        if ((buzzIn -= dt) <= 0) { buzzIn = 0.07f; Buzz.Both(0.35f + 0.3f * Mathf.Abs(Mathf.Sin(age * 9)), 0.06f); } grasp.cover = G.Smooth(Face - 0.15f, Face + 0.55f, age);
-        if (age > Face - 0.4f) Sounds.Hold("drown", "drown", null, G.Smooth(Face - 0.4f, Dies - 0.2f, age), 0.7f); // you go under
-    }
-
-    void End(bool mine)
-    {
-        shows = lashed = false; gone = 0.3f; if (!mine) { if (last >= Puppet) dummies?.Swallow((byte)(last - Puppet)); else if (net.peers.TryGetValue(last, out var p)) others.Hide(p, Mimic.Black); return; }
-        Holds = false; grasp.cover = 0; for (int i = 0; i < hands.Length; i++) look.grabs[i].on = false; Died?.Invoke(); mimic.Die(false);
-    }
-
     // ---------------------------------------------------------------- every frame
 
     void Feel(Vector3 at, float far, float strong, float seconds) { float d = Vector3.Distance(at, loco.Head); if (d < far) Buzz.Both(strong * (1 - d / far), seconds); }
     void Slap(Vector3 at) { float d = Vector3.Distance(at, loco.Head); if (d > 22) return; Sounds.Play(dice.Next(3) == 0 ? "splat" : "wet", at, 0.55f, Between(0.7f, 0.95f), 2.5f); Feel(at, 7, 0.3f, 0.05f); }
 
+    int warm;                                      // the first pictures of the game are still black, and behind that everything is drawn once
     // headTurn: how you hold your head. can: you are alive and can be caught now.
     public void Step(float dt, float t, Quaternion headTurn, bool can)
     {
-        this.can = can || Holds; view = loco.turn * headTurn; gulpIn -= dt; shiver = Mathf.Max(0, shiver - dt * 0.9f);
+        this.can = can || Holds; view = loco.turn * headTurn; if (warm < 3) { if (warm == 0) wreck.Warm(loco.Head + Flat(view * G.Forward) * 1.2f, true); if (++warm == 3) wreck.Warm(default, false); } gulpIn -= dt; shiver = Mathf.Max(0, shiver - dt * 0.9f);
         if (Holds && (!Tunnels.In(loco.Head) || mimic.Now == Mimic.State.Dead)) Let(); // somebody has taken you away from there
         Gather(dt); if (Rules) { known = false; Think(dt); Tell(dt); } else Chase(dt);
         look.heart = heart; if (Tunnels.In(loco.Head)) look.heart.at = Tunnels.Close(heart.at, Tunnels.At(loco.Head)); // the one that you can see

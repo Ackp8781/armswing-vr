@@ -34,7 +34,7 @@ Shader "Game/Gore"
                 half3 n = normalize((bump.x * i.along + bump.y * i.across) * _Deep + bump.z * i.normal) * (front ? 1 : -1), view = -normalize(i.away); float3 at = i.away + _WorldSpaceCameraPos;
                 half4 v = tex2D(_Veins, i.uv * 0.6); half coat = saturate((v.g * 0.9 + v.b * 0.5 - 0.52) * 3.2);
                 half3 c = lerp(paint.rgb * i.color.rgb, Red(v.a * 0.9), coat * 0.72); half moon = Moonlight(at + n * 0.05); half3 lamp = LAMP * Ground(at.xz).x * (0.45 * _LampPower * _Night);
-                half3 light = GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 * (1 + 2 * _Flash) + (_SkyLight.rgb - SKYLIGHT) * _Night + Extra(at, n) + _Direct.rgb * 0.85 * saturate(dot(n, _LightDir.xyz) * 0.85 + 0.15) * moon + lamp * saturate(n.y * 0.5 + 0.5);
+                half3 light = Dim(GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 * (1 + 2 * _Flash) + (_SkyLight.rgb - SKYLIGHT) * _Night) + Extra(at, n) + _Direct.rgb * 0.85 * saturate(dot(n, _LightDir.xyz) * 0.85 + 0.15) * moon + lamp * saturate(n.y * 0.5 + 0.5);
                 return half4(Fog(c * light + Shine(n, view, i.away, moon, lamp, max(i.color.a * paint.a, coat * 0.9)), i.away), 1);
             }
             ENDHLSL

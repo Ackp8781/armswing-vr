@@ -195,6 +195,38 @@ public static class Showcase
         {
             var (c, d) = Meet(2, 2); Spare(); me.voice = 0; Vector3 to = Along(d); Begin("B drains"); for (float s = 0; s < 3.6f; s += Dt) { if (s >= 0.8f && s < 0.8f + Dt) goo.Call(me.loco.Head); Turn(to + V(0, -0.1, 0), 4); Step(); Own(); } End($"{goo.Now}");
         }
+        // Somebody else is torn to pieces there, seen from where you like: you are told how long it has had them, where they hang, what is in front of them, what is on their left, and how they swing.
+        void Tears(string name, Vector2Int c, int d, bool oneArm, Func<float, Vector3, Vector3, Vector3, Vector3, (Vector3 eye, Vector3 at, float view)> from)
+        {
+            Fresh(); me.dummies.Clear(); Vector3 to = Along(d); me.ape.gameObject.SetActive(false); GooCheck.Stand(me, C(c) - to * 7, C(c)); var x = me.dummies.Spawn(C(c) + to * 0.5f + V(0, 1.1, 0)); x.mode = Dummies.Mode.Stay; Play(1.5f); me.there = false;
+            if (oneArm) { me.arms.Tug(x.ape, 1, x.ape.Posed(1).wrist, G.Up); var b = x.ape.Posed(1); Play(0.1f); me.arms.Tug(x.ape, 1, b.from + (b.wrist - b.from).normalized * 0.95f, G.Up); me.arms.Find(x.ape).heard = 1e9f; Play(0.1f); }
+            goo.Call(x.Head + to * 10); float Far() => -goo.look.At(x.Head - V(0, 0.35, 0)); for (float e = t + 60; t < e && Far() > 1.9f;) Step(); var free = (System.Collections.IList)typeof(GooLook).GetField("wave", Inner).GetValue(goo.look); var who = new object[] { (byte)(Goo.Puppet + x.index), null }; var find = typeof(Goo).GetMethod("Find", Inner); var hang = typeof(Goo).GetMethod("Hang", Inner);
+            Begin(name); Vector3 eye = default, at = default, hung = default; float view = 0, end = -1, had = 0;
+            for (float s = 0; s < 18 && (end < 0 || s < end); s += Dt)
+            {
+                for (int i = free.Count - 1; i >= 0; i--) { var h = (Vector3)free[i].GetType().GetField("wrist").GetValue(free[i]); if (Vector3.Distance(h, eye) < 1.5f || Vector3.Distance(h, Vector3.Lerp(eye, at, 0.5f)) < 0.8f) free.RemoveAt(i); }
+                // where they will hang is already known before it has them
+                if (goo.Now != Goo.Stage.Holds && end < 0 && (bool)find.Invoke(goo, who)) hang.Invoke(goo, new[] { who[1] }); Step(); me.ape.gameObject.SetActive(false); if (goo.Now == Goo.Stage.Holds) had = goo.Since; else if (end >= 0) had += Dt;
+                if (had > 0 && end < 0 && goo.Since < Goo.Drawn - 0.1f) hung = goo.Hung.Apply(V(0, -0.15, 0)) - goo.Place_; Vector3 front = V(Mathf.Sin(goo.Faces), 0, Mathf.Cos(goo.Faces)), p = had > 0 ? goo.Place_ : x.ape.Chest.p + V(0, 0.25, 0); var w = from(had, p, front, Vector3.Cross(front, G.Up), hung); float k = s == 0 ? 1 : 1 - Mathf.Exp(-Dt * 4); eye = Vector3.Lerp(eye, w.eye, k); at = Vector3.Lerp(at, w.at, k); view = Mathf.Lerp(view, w.view, k); Film(eye, at, view); if (end < 0 && x.Gone) end = s + 1.3f;
+            }
+            End($"gone {x.Gone}, had for {had:F1} s, arms in it {goo.Limbs}"); me.dummies.Clear();
+        }
+        Vector2Int Some(Func<Vector2Int, bool> f) => TunnelCheck.Path(Tunnels.At(Tunnels.Spot(0)), f)[^1];
+        // the whole of them from the front, and when the head comes off, round to the side: there you see the head look at its body
+        (Vector3, Vector3, float) Whole(float a, Vector3 p, Vector3 front, Vector3 side, Vector3 swing) { float k = G.Smooth(Goo.Beheads + 0.1f, Goo.Beheads + 1.3f, a); return (p + front * Mathf.Lerp(1.9f, 1.0f, k) + side * Mathf.Lerp(0.45f, 1.35f, k) + V(0, 0.1, 0), p + front * (0.42f * k) - V(0, 0.15, 0), Mathf.Lerp(76, 60, k)); }
+        if (Has("D")) { var (c, d) = Line(2); Tears("D front", c, d, false, Whole); }
+        if (Has("E"))
+        {
+            // near, where something gives way next: the neck, the one shoulder, the other one, the waist
+            var (c, d) = Line(2); Tears("E close", c, d, false, (a, p, front, side, swing) =>
+            {
+                Vector3 on = p + swing + V(0, a < 0.6f ? 0 : a < Goo.Beheads + 0.45f ? 0.2f : a < Goo.Second + 0.35f ? 0.1f : -0.18f, 0) + side * (a < Goo.Beheads + 0.45f ? 0 : a < Goo.First + 0.35f ? 0.14f : a < Goo.Second + 0.35f ? -0.14f : 0); float by = a < Goo.Beheads + 0.45f ? -0.55f : a < Goo.First + 0.35f ? 0.6f : a < Goo.Second + 0.35f ? -0.6f : -0.3f;
+                return (on + front * (a > Goo.Stretches ? 1.0f : 0.85f) + side * by + V(0, 0.22, 0), on, 62);
+            });
+        }
+        if (Has("F")) { var (c, d) = Line(2); Tears("F one arm", c, d, true, (a, p, front, side, swing) => Whole(a, p, front, -side, swing)); }
+        if (Has("G")) { var c = Some(c => Tunnels.IsLow(c) && Tunnels.Open(c) is 5 or 10); Tears("G low", c, Enumerable.Range(0, 4).First(d => (Tunnels.Open(c) >> d & 1) != 0), false, (a, p, front, side, swing) => (p + front * 1.75f + side * (0.5f + 0.08f * a), p + front * (0.05f * a) - V(0, 0.1, 0), 70)); }
+        if (Has("H")) { var c = Some(c => Tunnels.Shape(c) == 15 && Tunnels.LampOf(c) == 1); Tears("H crossing", c, Enumerable.Range(0, 4).First(d => !Tunnels.IsHall(c + Tunnels.Steps[d])), false, (a, p, front, side, swing) => (p + front * (2.3f - 0.15f * a) - side * (0.6f + 0.2f * a) + V(0, 0.2, 0), p + front * (0.05f * a) - V(0, 0.15, 0), 66)); }
         Fresh(); Sun.Fixed = null; Debug.Log("[check] showcase done");
     }
 

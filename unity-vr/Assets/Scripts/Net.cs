@@ -99,8 +99,8 @@ public class Net : INetworkHandler
     // Who has the hunter inside, see Nest.cs: what it does there, in whom, for how long, and the number that its ways come from.
     public event Action<byte, byte, float, byte> NestIs;
     // The goo in the tunnels, see Goo.cs: what it does, with whom (a test dummy has Goo.Puppet more than its number), for how long, where its heart is, and how big it is.
-    // turn: counts what it has done, so what arrives late does not take it back. roars: how often it has noticed somebody. seed: what its ways come from.
-    public struct Ooze { public byte stage, who, seed, limbs, roars, turn, way; public sbyte x, z; public float age, off, reach, eaten, speed; public bool hunts; }
+    // turn: counts what it has done, so what arrives late does not take it back. roars: how often it has noticed somebody. seed: what its ways come from. place, faces: where whoever it has got hangs, and which way their chest looks.
+    public struct Ooze { public byte stage, who, seed, limbs, roars, turn, way; public sbyte x, z; public float age, off, reach, eaten, speed, faces; public bool hunts; public Vector3 place; }
     public event Action<Ooze> OozeIs; public event Action<Vector3> Poured; // the owner calls it to this place, or sends it away
     public event Action Lost;                   // the connection to the host broke
 
@@ -329,15 +329,15 @@ public class Net : INetworkHandler
         foreach (var l in links) if (l.number != 0 && driver.BeginSend(must ? sure : fast, l.link, out var w) == 0)
         {
             w.WriteByte(Flood); w.WriteByte(0); w.WriteByte(o.stage); w.WriteByte(o.who); w.WriteByte(o.seed); w.WriteByte(o.limbs); w.WriteByte(o.roars); w.WriteByte(o.turn); w.WriteByte((byte)(o.way | (o.hunts ? 4 : 0))); w.WriteByte((byte)o.x); w.WriteByte((byte)o.z);
-            w.WriteFloat(o.age); w.WriteShort(Step(o.off)); w.WriteShort(Step(o.reach)); w.WriteShort(Step(o.eaten)); w.WriteShort(Step(o.speed)); driver.EndSend(w);
+            w.WriteFloat(o.age); w.WriteShort(Step(o.off)); w.WriteShort(Step(o.reach)); w.WriteShort(Step(o.eaten)); w.WriteShort(Step(o.speed)); w.WriteFloat(o.place.x); w.WriteFloat(o.place.y); w.WriteFloat(o.place.z); w.WriteShort(Step(o.faces)); driver.EndSend(w);
         }
     }
     static bool ReadOoze(ref DataStreamReader r, out Ooze o)
     {
         o = new Ooze { stage = r.ReadByte(), who = r.ReadByte(), seed = r.ReadByte(), limbs = r.ReadByte(), roars = r.ReadByte(), turn = r.ReadByte() }; byte w = r.ReadByte(); o.way = (byte)(w & 3); o.hunts = (w & 4) != 0; o.x = (sbyte)r.ReadByte(); o.z = (sbyte)r.ReadByte();
-        o.age = r.ReadFloat(); o.off = r.ReadShort() / Fine; o.reach = r.ReadShort() / Fine; o.eaten = r.ReadShort() / Fine; o.speed = r.ReadShort() / Fine;
+        o.age = r.ReadFloat(); o.off = r.ReadShort() / Fine; o.reach = r.ReadShort() / Fine; o.eaten = r.ReadShort() / Fine; o.speed = r.ReadShort() / Fine; o.place = new Vector3(r.ReadFloat(), r.ReadFloat(), r.ReadFloat()); o.faces = r.ReadShort() / Fine;
         return !r.HasFailedReads && w < 8 && o.stage <= (byte)Goo.Stage.Drains && (o.who < MaxPlayers || o.who >= Goo.Puppet && o.who < Goo.Puppet + MaxPuppets) && o.limbs <= Goo.Arms_ && o.age >= 0 && o.age < 36000
-            && o.off >= 0 && o.off <= Tunnels.Cell && o.reach >= -10 && o.reach <= GooLook.Most + 8 && o.eaten >= 0 && o.eaten <= 1 && o.speed >= 0 && o.speed < 8;
+            && o.off >= 0 && o.off <= Tunnels.Cell && o.reach >= -10 && o.reach <= GooLook.Most + 8 && o.eaten >= 0 && o.eaten <= 1 && o.speed >= 0 && o.speed < 8 && (o.stage != (byte)Goo.Stage.Holds || Mathf.Abs(o.place.x - Tunnels.Middle) < 1200 && o.place.y > 0 && o.place.y < Tunnels.Top && Mathf.Abs(o.place.z) < 1200);
     }
     public void SendLurk(Vector3 at, Quaternion way)
     {

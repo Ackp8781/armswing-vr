@@ -17,7 +17,7 @@ using UnityEngine.Scripting;
 // Players sign in without an account. The first time they choose a name and a username, see Usernames.cs.
 public class Online
 {
-    const string Protocol = "2"; // raise this when Net.cs changes what it sends, so old and new games do not meet
+    const string Protocol = "3"; // raise this when Net.cs changes what it sends, so old and new games do not meet
 
     public class Server { public string id, name, code; public int players, max; }
     public enum Bond { Friend, AsksYou, YouAsked }

@@ -34,7 +34,7 @@ Shader "Game/Torn"
                 o.away = mul(unity_ObjectToWorld, v.at).xyz - _WorldSpaceCameraPos;
                 half3 n = UnityObjectToWorldNormal(v.normal);
                 half3 warm = GammaToLinearSpace(half3(1.0, 0.72, 0.45)) * 0.10 * _LampPower * saturate(dot(n, normalize(half3(-0.5, 0.7, -0.8))));
-                o.light = GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 * (1 + 2 * _Flash) + (_SkyLight.rgb - SKYLIGHT) * _Night * (0.75 + 0.25 * n.y) + warm; o.normal = half4(n, saturate(out_ * 60));
+                o.light = Dim(GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 * (1 + 2 * _Flash) + (_SkyLight.rgb - SKYLIGHT) * _Night * (0.75 + 0.25 * n.y)) + warm; o.normal = half4(n, saturate(out_ * 60));
                 return o;
             }
             half4 frag(Mid i) : SV_Target

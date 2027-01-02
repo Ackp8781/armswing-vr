@@ -20,6 +20,7 @@ public class Arms : MonoBehaviour
     // Places all over the skin that can get bloody. rest: on the resting monkey, in Unity space, local: seen from its bone, wide: how far the blood spreads from there. part: 0 left hand, 1 right hand, 2 left forearm, 3 right forearm, 4 the rest.
     [Serializable] public struct Spot { public Vector3 rest, local; public int bone, part; public float wide; }
     public Spot[] spots; public const int MostSpots = 32; // the shader has room for so many
+    public Vector3[] neckRing, waistRing;          // places round the neck and the waist, on the resting monkey: there the goo tears them apart, see Wreck.cs
 
     public enum Way : byte { Whole, Held, Back, Off, Loose, Fused }
 
@@ -53,6 +54,7 @@ public class Arms : MonoBehaviour
         public float[] stain, stained; public readonly float[] dipped = { 9, 9, 9, 9, 9 }; // how bloody each of the spots is, 0 to 1, and for how long since it was in a pool; the same for each part
         internal Parts[] parts = new Parts[2]; internal SkinnedMeshRenderer[] skins; internal Transform[][] bones; internal Material[][] looks; internal bool[] mine; internal bool wet;
         public Limb twin; internal Limb first;     // the other arm of the same monkey, when that comes off too, and the way back from there
+        public bool headless, halved; public float neckRed, waistRed; // the goo has torn off the head, and has torn the body in two; how far the blood has come from there, in metres
         public Vector3? by; public Vector3 into;   // where the hand of the goo is that has it, and which way the wall is that it goes into. goo: that is who took it
         public bool Attached => way is Way.Whole or Way.Held or Way.Back;
         public Vector3 Stump, End;                 // the middle of the raw flesh on the body and on the arm
@@ -78,7 +80,7 @@ public class Arms : MonoBehaviour
         Mine = Of(mine); Mine.own = true; net.TornIs += (who, t) => news.Add((clock + 0.1f, who, t)); // the picture of the others is a tenth of a second old, see Peer
     }
 
-    Limb Of(Ape ape)
+    internal Limb Of(Ape ape)
     {
         if (limbs.TryGetValue(ape, out var l)) return l;
         limbs[ape] = l = new Limb { ape = ape, key = "arm" + limbs.Count };
@@ -135,7 +137,7 @@ public class Arms : MonoBehaviour
     // Lets go of the arm, whether it is still on the body or not. What is torn off stays off.
     public void Open() { if (Mine.by != null) return; if (Mine.way == Way.Held) LetGo(Mine); else if (Mine.way == Way.Off) Drop(Mine); else return; Tell(Mine, true); }
     // You have died, and start again with two arms and a clean skin.
-    public void Died() { Clean(Mine); if (Twin(Mine)) Restore(Mine.twin); if (Mine.way != Way.Whole) { Restore(Mine); Tell(Mine, true); } }
+    public void Died() { Mend(Mine); Clean(Mine); if (Twin(Mine)) Restore(Mine.twin); if (Mine.way != Way.Whole) { Restore(Mine); Tell(Mine, true); } }
 
     // Is this hand on that arm? along: where.
     static bool On(Ape.Arm a, Pose3 palm, out float along)
@@ -192,7 +194,7 @@ public class Arms : MonoBehaviour
         l.since = 0; l.rests = false; l.goal = null; l.beatIn = l.dripIn = 0; l.twitchIn = 0.5f; l.ape.gone[l.side] = true;
         if (l.by != null) Fuse(l, l.into); else Take(l, flip);
         if (!fresh) { l.since = 40; l.soak[l.side] = 13; l.soak[3 - l.side] = 1; return; }
-        Say(l, "rip", l.Stump, 1, 0.9f, 3); Say(l, "splat", l.Stump, 1, 1, 3); Say(l, "snap", l.Stump, 1, 0.9f, 3); Say(l, "wet", l.End, 1, 0.8f); Say(l, "moan", l.ape.Chest.p, 0.45f, 1.15f, 3); Shake(l, 1, 0.45f); l.pain = 1;
+        Say(l, "rip", l.Stump, 1, 0.9f, 3); Say(l, "splat", l.Stump, 1, 1, 3); Say(l, "snap", l.Stump, 1, 0.9f, 3); Say(l, "wet", l.End, 1, 0.8f); if (!(l.first ?? l).headless) Say(l, "moan", l.ape.Chest.p, 0.45f, 1.15f, 3); Shake(l, 1, 0.45f); l.pain = 1;
         if (l.silent) return;
         blood.Spray(l.Stump, up * 2.3f + new Vector3(0, 0.5f, 0), 1.5f, 60, 0.0075f, 14); blood.Spray(l.End, -up * 1.4f, 1.1f, 26, 0.0065f, 8, 0.15f); blood.Mist(l.Stump, up * 1.4f, 7, 0.10f); blood.Throw(l.Stump, up * 2 + new Vector3(0, 0.8f, 0), 1.2f, 5);
         l.poolIn = l.endIn = 0; l.trailIn = 0.5f;
@@ -280,7 +282,7 @@ public class Arms : MonoBehaviour
         return new Ape.Arm { from = l.at[1] - u * Upper, elbow = l.at[1], wrist = l.at[2], back = Square(Quaternion.FromToRotation(f, u) * low, u), low = low, roll = G.Turn(f, l.wring * 0.85f) * low, hand = Ape.HandAt(l.at[2], q) };
     }
 
-    static SkinnedMeshRenderer Skin(string name, Mesh mesh, Transform parent, Transform[] bones, Transform root, params Material[] looks)
+    internal static SkinnedMeshRenderer Skin(string name, Mesh mesh, Transform parent, Transform[] bones, Transform root, params Material[] looks)
     {
         var s = new GameObject(name).AddComponent<SkinnedMeshRenderer>(); s.transform.SetParent(parent, false); s.sharedMesh = mesh; s.sharedMaterials = looks; s.bones = bones; s.rootBone = root; s.quality = SkinQuality.Bone4; s.localBounds = new Bounds(Vector3.zero, Vector3.one * 2.5f);
         s.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; s.receiveShadows = false; s.lightProbeUsage = UnityEngine.Rendering.LightProbeUsage.Off; s.reflectionProbeUsage = UnityEngine.Rendering.ReflectionProbeUsage.Off; s.enabled = false; return s;
@@ -306,12 +308,19 @@ public class Arms : MonoBehaviour
         var l = any.first ?? any; var torn = new Parts[2]; for (int s = 0; s < 2; s++) if (l.split && l.side == s || l.twin != null && l.twin.split && l.twin.side == s) torn[s] = Have(l, s);
         for (int i = 0; i < l.skins.Length; i++)
         {
-            bool own = l.mine[i]; var one = sides[torn[0] != null ? 0 : 1];
+            bool own = l.mine[i] || l.headless; var one = sides[torn[0] != null ? 0 : 1]; // the skin that you see of yourself ends at the neck
             l.skins[i].sharedMesh = torn[0] == null && torn[1] == null ? own ? wholeOwn : whole : torn[0] != null && torn[1] != null ? own ? bareOwn : bare : own ? one.own : one.body;
             l.skins[i].bones = Array.ConvertAll(l.bones[i], b => { for (int s = 0; s < 2; s++) if (torn[s] != null) { if (b == l.ape.upper[s]) return torn[s].stump; if (b == l.ape.fore[s]) return torn[s].stumpFore; } return b; });
             for (int h = 0; h < 2; h++) Ape.Close(l.skins[i], h, l.ape.Closed(h));
         }
     }
+
+    // The goo tears somebody to pieces. Without a head they wear the skin that ends at the neck; once the body is in two, both halves are shown instead of it (Wreck.cs).
+    public void Behead(Ape ape) { var l = Of(ape); if (l.headless) return; l.headless = true; Wear(l); ape.head.gameObject.SetActive(false); }
+    public void Halve(Ape ape) { var l = Of(ape); l.halved = true; foreach (var r in l.skins) r.enabled = false; }
+    void Mend(Limb l) { l.neckRed = l.waistRed = 0; if (l.halved) { l.halved = false; foreach (var r in l.skins) r.enabled = true; } if (l.headless) { l.headless = false; Wear(l); l.ape.head.gameObject.SetActive(true); } }
+    // Somebody else starts again, whole and clean. You yourself have died, see above.
+    public void Anew(Ape ape) { if (!limbs.TryGetValue(ape, out var l)) return; bool q = l.silent; l.silent = true; Mend(l); if (Twin(l)) Restore(l.twin); Restore(l); Clean(l); l.silent = q; }
 
     // Places what is raw on both ends, the strips that hang on them, and the loose arm.
     void Raw(Limb l, float dt)
@@ -375,14 +384,14 @@ public class Arms : MonoBehaviour
         foreach (var l in limbs.Values)
         {
             Soil(l, dt);
-            if (l.way == Way.Whole && !Twin(l) && !l.wet && !l.dirty && l.pain <= 0 && l.ape.Closed(0) + l.ape.Closed(1) == 0) continue;
+            if (l.way == Way.Whole && !Twin(l) && !l.wet && !l.dirty && l.neckRed <= 0 && l.pain <= 0 && l.ape.Closed(0) + l.ape.Closed(1) == 0) continue;
             // nobody who cannot be seen has anything torn, and when no word comes any more it is over
             if (!l.own && (l.way != Way.Whole || Twin(l)) && (!l.ape.isActiveAndEnabled || clock - l.heard > 6)) { bool q = l.silent; l.silent = true; if (Twin(l)) Restore(l.twin); Restore(l); l.silent = q; }
             if (l.own && deep != null && l.way is Way.Loose or Way.Off && Sinks(l, out var into)) { if (l.way == Way.Off) Drop(l); Fuse(l, into); Tell(l, true); }
             if (Twin(l)) Live(l.twin, dt); Live(l, dt);
             if (l.own && !l.goo && l.way is not (Way.Whole or Way.Back) && (l.tellIn -= dt) <= 0) Tell(l, false);
         }
-        float hurts = Mathf.Max(Mine.pain, Twin(Mine) ? Mine.twin.pain : 0); grasp?.Hurt(Mine.goo ? 0.14f * hurts * hurts : 0.85f * hurts, // you have to see what the goo does to you
+        float hurts = Mathf.Max(Mine.pain, Twin(Mine) ? Mine.twin.pain : 0); grasp?.Hurt(Mine.goo || Mine.headless || Mine.twin?.goo == true ? 0.14f * hurts * hurts : 0.85f * hurts, // you have to see what the goo does to you
             0.5f + 0.5f * Mathf.Sin(clock * Mathf.PI * 2 / 0.64f));
         blood.Step(dt, t, eye);
     }
@@ -476,11 +485,12 @@ public class Arms : MonoBehaviour
         if (!l.goo) s[h] = torn ? Mathf.MoveTowards(s[h], 1, dt * 2) : open ? Mathf.MoveTowards(s[h], 0.45f, dt) : Mathf.MoveTowards(s[h], 0, dt * 0.09f);
         if (!torn && !open) { s[1 - a] = Mathf.MoveTowards(s[1 - a], -12, dt * 1.6f); s[5 - h] = Mathf.MoveTowards(s[5 - h], 0, dt * 0.09f); }
         if (Twin(l)) s[l.twin.side] = Mathf.Max(s[l.twin.side], l.twin.soak[l.twin.side]);
-        l.soak = s; bool wet = s != Dry || l.dirty;
+        l.soak = s; bool wet = s != Dry || l.dirty || l.neckRed > 0 || l.waistRed > 0;
         if (l.first != null) { if (l.parts[a] != null) { block.Clear(); block.SetVector(SoakId, s); block.SetFloat(TouchedId, 0); l.parts[a].skin.SetPropertyBlock(block); } return; } // the body belongs to the first one
         if (wet != l.wet) { l.wet = wet; for (int i = 0; i < l.skins.Length; i++) l.skins[i].sharedMaterials = wet ? Array.ConvertAll(l.looks[i], m => m == fur ? bloody : m) : l.looks[i]; }
         if (!wet) return;
-        int many = 0; if (l.dirty) for (int i = 0; i < spots.Length; i++) if (l.stain[i] > 0) { Vector4 v = spots[i].rest; v.w = spots[i].wide * l.stain[i]; touch[many++] = v; }
+        int many = 0; Ring(neckRing, l.neckRed); Ring(waistRing, l.waistRed); if (l.dirty) for (int i = 0; i < spots.Length && many < MostSpots; i++) if (l.stain[i] > 0) { Vector4 v = spots[i].rest; v.w = spots[i].wide * l.stain[i]; touch[many++] = v; }
+        void Ring(Vector3[] at, float far) { if (far > 0) foreach (var p in at) { Vector4 v = G.U(p); v.w = far; touch[many++] = v; } }
         void Put(Renderer r) { r.GetPropertyBlock(block); block.SetVector(SoakId, l.soak); block.SetFloat(TouchedId, many); block.SetVectorArray(TouchId, touch); r.SetPropertyBlock(block); }
         foreach (var r in l.skins) Put(r); if (l.way != Way.Whole && l.parts[l.side] != null) Put(l.parts[l.side].skin);
     }

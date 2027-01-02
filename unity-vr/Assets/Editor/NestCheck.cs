@@ -38,7 +38,7 @@ public static class NestCheck
         public void Step(float t)
         {
             mimic.Step(Dt, t, view, hands, new[] { Quaternion.identity, Quaternion.identity }, false, true); loco.sits = nest.Holds || goo != null && goo.Holds;
-            if (grips != null) arms.Grip(hands, grips, goo == null || !goo.Holds, false); if (loco.sits) { loco.velocity = Vector3.zero; loco.Step(Dt, none); }
+            if (grips != null) arms.Grip(hands, grips, goo == null || !goo.Holds, false); if (goo != null && goo.Holds) loco.velocity = Vector3.zero; else if (loco.sits) { loco.velocity = Vector3.zero; loco.Step(Dt, none); }
             ape.PoseBody(new Pose3(loco.Head - new Vector3(0, 0.15f, 0), G.Turn(G.Up, G.Heading(view) + Mathf.PI))); for (int i = 0; i < 2; i++) ape.PoseArm(i, put[i] ?? new Pose3(loco.Head + view * V(i == 0 ? -0.3 : 0.3, -0.35, -0.45), view));
             net.Step(Dt, ape.Read(view)); others.Step(net, loco.Head); bells.Step(Dt, t, view, none, there, false); nest.Step(Dt, t, view, there);
             if (goo != null) { dummies.Step(Dt, t, view, Vector2.zero); foreach (var d in dummies.all) it.Also(d.Head); it.Step(Dt, t, loco, false); took.Start(); goo.Step(Dt, t, view, there && mimic.Now == Mimic.State.You); took.Stop(); }

@@ -38,6 +38,8 @@ public class Ape : MonoBehaviour
 
     // The head turns by itself, further than a neck goes; half of it is in the neck, so the skin wrings.
     public void Wring(Quaternion way) { G.Place(head, neck.p, way); G.Place(neckBone, neck.p, Quaternion.Slerp(neck.q, way, 0.5f)); }
+    // The same when something pulls the head away as well. half: how the neck is turned in between.
+    public void Wring(Pose3 at, Pose3 half) { G.Place(head, at.p, at.q); G.Place(neckBone, half.p, half.q); }
 
     // Makes this one glow red through everything, 0 to 1: it is the one.
     static readonly int MarkId = Shader.PropertyToID("_Mark"); MaterialPropertyBlock block; float mark;

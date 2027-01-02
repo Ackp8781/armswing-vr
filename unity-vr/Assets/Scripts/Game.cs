@@ -103,7 +103,8 @@ public class Game : MonoBehaviour
         arms.Hide(mimic.hands); mimic.busy = arms.Busy;
         escape.Grab(mimic.hands, mimic.turns, free, may && !owner.Open && !frozen); loco.sits = arms.Busy || escape.Held >= 0 || nest.Holds || goo.Holds;
         if (frozen || escape.Out) loco.velocity = Vector3.zero;
-        else if (nest.Holds || goo.Holds) { loco.velocity = new Vector3(0, Mathf.Min(0, loco.velocity.y), 0); loco.Step(Mathf.Min(dt, 0.05f), noHands); } // it has you, and you only sink to the ground
+        else if (goo.Holds) loco.velocity = Vector3.zero; // it carries you, see GooKill.cs
+        else if (nest.Holds) { loco.velocity = new Vector3(0, Mathf.Min(0, loco.velocity.y), 0); loco.Step(Mathf.Min(dt, 0.05f), noHands); } // it has you, and you only sink to the ground
         else if (mimic.Carries) loco.Carry(Mathf.Min(dt, 0.05f), mimic.habits.Went, mimic.habits.High);
         else if (owner.Flies && (mimic.Now == Mimic.State.You || mimic.Mine)) loco.Glide(Mathf.Min(dt, 0.05f), owner.Push(loco.turn * headTurn, dummies.driven != null ? Vector2.zero : leftStick), owner.ghost);
         else if (mimic.Now != Mimic.State.Dead) loco.Step(Mathf.Min(dt, 0.05f), mimic.hands);

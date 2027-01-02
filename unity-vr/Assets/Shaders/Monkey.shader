@@ -40,7 +40,7 @@ Shader "Game/Monkey"
                 if (much > 0) { w += n * high; n = normalize(n + lean * 5); o.pos = mul(UNITY_MATRIX_VP, float4(w, 1)); }
                 o.lump = much; o.away = w - _WorldSpaceCameraPos;
                 half3 warm = GammaToLinearSpace(half3(1.0, 0.72, 0.45)) * 0.10 * _LampPower * saturate(dot(n, normalize(half3(-0.5, 0.7, -0.8))));
-                o.light = GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 * (1 + 2 * _Flash) + (_SkyLight.rgb - SKYLIGHT) * _Night * (0.75 + 0.25 * n.y) + warm + _Glow; o.normal = n;
+                o.light = Dim(GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 * (1 + 2 * _Flash) + (_SkyLight.rgb - SKYLIGHT) * _Night * (0.75 + 0.25 * n.y)) + warm + _Glow; o.normal = n;
                 #if BLOODY
                 o.lay = v.lay; float pool = -1; for (int k = 0; k < (int)_Touched; k++) pool = max(pool, 1 - distance(v.rest, _Touch[k].xyz) / _Touch[k].w); o.red = half3(v.red, pool);
                 #endif

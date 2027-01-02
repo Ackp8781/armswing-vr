@@ -115,20 +115,98 @@ public static class GooCheck
         int missed = 0, got = 0; for (int k = 0; k < 6; k++) { Meet(20); float e = t + 60; while (t < e && goo.Now != Goo.Stage.Strikes) Play(Dt); if (goo.Now != Goo.Stage.Strikes) { Say("did not strike"); continue; } Play(0.05f + 0.05f * k); { Vector3 x = me.loco.origin, w = (C(c) - C(c + Tunnels.Steps[d])).normalized * 2.2f; float Deep(Vector3 p) => goo.look.At(p + V(0, 1, 0)); me.loco.Teleport(Deep(x + w) < Deep(x - w) ? x + w : x - w); } Play(0.5f); if (goo.Now == Goo.Stage.Creeps) missed++; else if (goo.Now == Goo.Stage.Holds) got++; }
         Say($"you get away while its hands come: {missed} of 6, caught {got}");
         // it gets you
-        me.arms.blood.Clear(); Meet(20); { float e = t + 60; while (t < e && goo.Now != Goo.Stage.Strikes) { if (goo.look.At(me.loco.Head) > -3) me.Face(goo.look.heart.Spot); Play(Dt); } } heard.Clear(); shakes = 0; int died = me.died; var q = me.view; float next = 0, off1 = -1, off2 = -1, most = 0; int shot = 0, quick = 0; Vector3 h0 = me.loco.Head; Vector3 side = V(Tunnels.Steps[d].y, 0, Tunnels.Steps[d].x);
-        float start = t; while (goo.Now is Goo.Stage.Strikes || goo.Holds) { Play(Dt); float s = t - start; int off = (me.ape.gone[0] ? 1 : 0) + (me.ape.gone[1] ? 1 : 0); if (off > 0 && off1 < 0) off1 = s; if (off > 1 && off2 < 0) off2 = s; most = Mathf.Max(most, Vector2.Distance(new Vector2(h0.x, h0.z), new Vector2(me.loco.Head.x, me.loco.Head.z))); if (s < 0.6f && quick * 0.06f <= s) Mine($"strike_{quick++:00}", true); if (s >= next && me.died == died) { Mine($"own_{shot:00}"); Mine($"bare_{shot:00}", true); shot++; next += 0.3f; } if (s > 9) { Say("NEVER ENDS"); break; } }
-        Say($"caught: first arm off after {off1:F2} s, second {off2:F2} s, dead {me.died - died} after {t - start:F2} s; head moved {most:F2} m sideways, view turned {Quaternion.Angle(q, me.view):F0} degrees; black {me.mimic.Blind}; shook {shakes} times; heard {string.Join(" ", heard.GroupBy(x => x).Select(x => x.Key + "x" + x.Count()))}");
+        me.arms.blood.Clear(); Meet(20); { float e = t + 60; while (t < e && goo.Now != Goo.Stage.Strikes) { if (goo.look.At(me.loco.Head) > -3) me.Face(goo.look.heart.Spot); Play(Dt); } } heard.Clear(); shakes = 0; int died = me.died; var q = me.view; float next = 0; int shot = 0, quick = 0; var watch = new Torn(me, me.ape);
+        float start = t; while (goo.Now is Goo.Stage.Strikes || goo.Holds) { Play(Dt); float s = t - start; watch.Look(s); if (s < 0.6f && quick * 0.06f <= s) Mine($"strike_{quick++:00}", true); if (s >= next && me.died == died) { Mine($"own_{shot:00}"); if (shot % 2 == 0) Mine($"bare_{shot:00}", true); shot++; next += 0.3f; } if (s > 12) { Say("NEVER ENDS"); break; } }
+        Say($"caught: {watch}; dead {me.died - died} after {t - start:F2} s (want {Goo.Strike + Goo.Dies:F2}); view turned {Quaternion.Angle(q, me.view):F0} degrees; black {me.mimic.Blind}; shook {shakes} times; heard {string.Join(" ", heard.GroupBy(x => x).Select(x => x.Key + "x" + x.Count()))}"); Say("afterwards: " + Whole(me, me.ape));
         Say($"arms in it {goo.Limbs}, reaches {goo.look.reach:F1} m, eaten {goo.look.eaten:F2}"); Play(6); Say($"back {me.mimic.Now}, arms missing {me.ape.gone[0]} {me.ape.gone[1]}, is {Vector3.Distance(me.loco.Head, goo.look.heart.Spot):F0} m from it, goo {goo.Now}"); Play(20, () => { if (goo.Holds) me.died += 100; }); Say($"20 s later: goo {goo.Now}, died {me.died - died} times");
+        // where the ceiling is low, and with one arm
+        foreach (string kind in new[] { "low", "one arm" })
+        {
+            goo.Clear(); me.arms.Died(); me.arms.blood.Clear(); var k = kind == "low" ? Cell(c => Tunnels.IsLow(c)) : c; int w = Way(k); Stand(me, C(k) + V(0.2, 0, 0.3), C(k + Tunnels.Steps[w])); Play(0.3f); if (kind == "one arm") { Rip(); Throw(V(0, 0, 0)); Play(0.5f); }
+            died = me.died; goo.Call(me.loco.Head); float e = t + 60; while (t < e && goo.Now != Goo.Stage.Holds) Play(Dt); watch = new Torn(me, me.ape); q = me.view; start = t; next = 0; shot = 0; while (goo.Holds && t < start + 12) { Play(Dt); watch.Look(t - start); if (t - start >= next && me.died == died) { Mine($"{kind.Replace(' ', '_')}_own_{shot:00}"); shot++; next += 0.5f; } }
+            Say($"{kind}: {watch}; dead {me.died - died}, view turned {Quaternion.Angle(q, me.view):F0} degrees; " + Whole(me, me.ape)); Play(8);
+        }
         var it = UnityEngine.Object.FindAnyObjectByType<Goo>(); Say($"frame {me.took.Elapsed.TotalMilliseconds / Math.Max(1, t / Dt):F3} ms on average");
     }
 
-    // The same on somebody else, seen from outside: a test dummy.
+    // What happens to somebody whom it has: when each piece comes off, how they hang, and where their eyes get to.
+    class Torn
+    {
+        readonly NestCheck.Player of; readonly Ape ape; readonly bool mine; float held = -1, head = -1, one = -1, two = -1, stretched = -1, halved = -1, fastest, wall = 9, tilt, low = 99, high, aside, apart; Vector3 last; int frames, blind; readonly bool[] had;
+        public Torn(NestCheck.Player of, Ape ape) { this.of = of; this.ape = ape; mine = ape == of.ape; last = of.loco.Head; had = new[] { !ape.gone[0], !ape.gone[1] }; }
+        public void Look(float s)
+        {
+            var goo = of.goo; if (goo.Now != Goo.Stage.Holds || ape == null) { last = of.loco.Head; return; } if (held < 0) held = s; frames++; float a = goo.Since; int off = (had[0] && ape.gone[0] ? 1 : 0) + (had[1] && ape.gone[1] ? 1 : 0);
+            if (off > 0 && one < 0) one = a; if (off > 1 && two < 0) two = a; var w = goo.wreck; if (w.Beheaded && head < 0) head = a; if (w.Stretched && stretched < 0) stretched = a; if (w.Halved && halved < 0) halved = a;
+            if (a > Goo.Lifted + 0.1f && a < Goo.Splits) { float k = Vector3.Angle(goo.Hung.q * G.Up, G.Up); tilt = Mathf.Max(tilt, k); low = Mathf.Min(low, k); aside = Mathf.Max(aside, Vector3.Distance(goo.Hung.p, goo.Place_)); }
+            if (a < Goo.Drawn) for (int i = 0; i < 3; i++) if (World.Touch(goo.Hung.Apply(V(0, -0.1 - 0.15 * i, 0)), 0.05f, out _, out _) || World.Touch(goo.Lower.Apply(V(0, -0.45, 0)), 0.05f, out _, out _)) { blind++; break; }
+            if (!mine) { last = of.loco.Head; return; } Vector3 now = of.loco.Head; fastest = Mathf.Max(fastest, Vector3.Distance(now, last) / Dt); last = now; if (a > 0.5f) for (float r = 0.05f; r < wall; r += 0.05f) if (World.Touch(now, r, out _, out _)) { wall = r; break; } if (w.Beheaded) apart = Mathf.Max(apart, Vector3.Distance(now, goo.Hung.p));
+        }
+        public override string ToString() => $"held after {held:F2} s; then head off {head:F2}, arms {one:F2} and {two:F2}, body longer {stretched:F2}, in two {halved:F2}; hangs up to {aside:F2} m from its place, tilted {low:F0} to {tilt:F0} degrees, in a wall {blind} of {frames} frames" + (mine ? $"; eyes at most {fastest:F1} m/s, never nearer than {wall:F2} m to a wall, up to {apart:F2} m from the body" : "");
+    }
+    // Is somebody in one piece, and nothing left of the kill?
+    static string Whole(NestCheck.Player of, Ape ape)
+    {
+        var l = of.arms.Find(ape); var left = of.goo.wreck.GetComponentsInChildren<Renderer>(true).Count(r => r.enabled); var skins = ape.GetComponentsInChildren<SkinnedMeshRenderer>(true).Where(r => r.transform.parent == ape.transform).ToArray();
+        return $"arms {!ape.gone[0]} {!ape.gone[1]}, head {ape.head.gameObject.activeSelf}, skin shown {skins.All(r => r.enabled)}, whole skin {skins.All(r => r.sharedMesh == of.arms.whole || r.sharedMesh == of.arms.wholeOwn)}, clean {l == null || l.neckRed == 0 && l.waistRed == 0 && !l.headless && !l.halved}, pieces left {left} (want 0), strands {of.goo.look.strands.Count(s => s.on)}";
+    }
+
+    // The same on somebody else, seen from outside: a test dummy. And on one with a single arm, where the ceiling is low, and when it loses them in the middle of it.
     public static void Dummy()
     {
-        Open(); var goo = me.goo; Tunnels.Arrive(3); var c = Cell(c => Plain(c) && Tunnels.LampOf(c) == 1); int d = Way(c); Vector3 along = (C(c + Tunnels.Steps[d]) - C(c)).normalized, side = Vector3.Cross(along, Vector3.up); me.ape.gameObject.SetActive(false);
+        Open(); var goo = me.goo; Tunnels.Arrive(3); var c = Cell(c => Plain(c) && Tunnels.LampOf(c) == 1); int d = Way(c); Vector3 along = (C(c + Tunnels.Steps[d]) - C(c)).normalized, side = Vector3.Cross(along, Vector3.up); me.ape.gameObject.SetActive(false); me.there = false;
         Stand(me, C(c) - along * 2.9f + side * 0.9f, C(c)); var x = me.dummies.Spawn(C(c) + along * 0.6f + V(0, 1.2, 0)); x.mode = Dummies.Mode.Stay; Play(1); me.there = false; goo.Call(x.Head + along * 10); float e = t + 60; while (t < e && goo.Now != Goo.Stage.Strikes) Play(Dt); Say($"strikes at {goo.Who} (want {Goo.Puppet + x.index})");
-        float start = t, next = 0; int shot = 0; while (goo.Now is Goo.Stage.Strikes or Goo.Stage.Holds && t < start + 9) { Play(Dt); if (t - start >= next) { Vector3 h = x.ape.Chest.p; Shot($"dummy_{shot:00}", C(c) - along * 1.9f + side * 0.9f + V(0, 1.75, 0), C(c) + along * 0.6f + V(0, 1.0, 0), 72); shot++; next += 0.3f; } }
-        Say($"dummy: gone {x.Gone}, goo {goo.Now}, arms in it {goo.Limbs}"); Play(9); Say($"dummy back {!x.Gone}, both arms {!x.ape.gone[0] && !x.ape.gone[1]}, {Vector3.Distance(x.Head, me.loco.Head):F1} m from you, inside {Tunnels.Inside(x.Head, 0.2f)}");
+        float start = t, next = 0; int shot = 0; var watch = new Torn(me, x.ape); while (goo.Now is Goo.Stage.Strikes or Goo.Stage.Holds && t < start + 12) { Play(Dt); watch.Look(t - start); if (t - start >= next) { Around($"dummy_{shot:00}"); shot++; next += 0.3f; } }
+        Say($"dummy: {watch}; gone {x.Gone}, goo {goo.Now}, arms in it {goo.Limbs}; " + Whole(me, x.ape)); Play(9); Say($"dummy back {!x.Gone}, {Vector3.Distance(x.Head, me.loco.Head):F1} m from you, inside {Tunnels.Inside(x.Head, 0.2f)}; " + Whole(me, x.ape));
+        void Around(string name) { Vector3 front = new Vector3(Mathf.Sin(goo.Faces), 0, Mathf.Cos(goo.Faces)), at = goo.Since > 0 ? goo.Place_ : x.ape.Chest.p; Shot(name, at + front * 1.9f + Vector3.Cross(front, G.Up) * 0.75f, at - V(0, 0.15, 0), 78); }
+        // one that has lost an arm before, in a tunnel with a low ceiling; and one that is let go in the middle of it
+        foreach (string kind in new[] { "one arm", "low", "let go" })
+        {
+            goo.Clear(); me.arms.blood.Clear(); var k = kind == "low" ? Cell(c => Tunnels.IsLow(c)) : c; int w = Way(k); along = (C(k + Tunnels.Steps[w]) - C(k)).normalized; Stand(me, C(k) - along * 3.4f, C(k)); me.dummies.Clear(); x = me.dummies.Spawn(C(k) + along * 0.3f + V(0, 1.0, 0)); x.mode = Dummies.Mode.Stay; Play(1.5f);
+            if (kind == "one arm") { me.arms.Tug(x.ape, 1, x.ape.Posed(1).wrist, G.Up); var b = x.ape.Posed(1); Play(0.1f); me.arms.Tug(x.ape, 1, b.from + (b.wrist - b.from).normalized * 0.95f, G.Up); me.arms.Find(x.ape).heard = 1e9f; Play(0.1f); Say($"arms before: {!x.ape.gone[0]} {!x.ape.gone[1]}"); }
+            goo.Call(x.Head + along * 10); e = t + 60; while (t < e && goo.Now != Goo.Stage.Holds) Play(Dt); watch = new Torn(me, x.ape); start = t; next = 0.9f; shot = 0; while (goo.Now == Goo.Stage.Holds && t < start + 12) { Play(Dt); watch.Look(t - start); if (t - start >= next) { Around($"{kind.Replace(' ', '_')}_{shot:00}"); shot++; next += 0.6f; } if (kind == "let go" && t - start > 4.6f) { x.ape.gameObject.SetActive(false); Play(Dt); x.ape.gameObject.SetActive(true); break; } }
+            Say($"{kind}: {watch}; " + Whole(me, x.ape)); Play(1.2f); if (kind == "let go") Say("1 s later: " + Whole(me, x.ape) + $", goo {goo.Now}");
+        }
+    }
+
+    // The gore from near, just when something gives way.
+    public static void Close()
+    {
+        Open(); var goo = me.goo; Tunnels.Arrive(3); var c = Cell(c => Plain(c) && Tunnels.LampOf(c) == 1); int d = Way(c); Vector3 along = (C(c + Tunnels.Steps[d]) - C(c)).normalized; me.ape.gameObject.SetActive(false); me.there = false; Stand(me, C(c) - along * 3.4f, C(c)); var x = me.dummies.Spawn(C(c) + along * 0.6f + V(0, 1.2, 0)); x.mode = Dummies.Mode.Stay; Play(1);
+        float e; int shot = 0; { // how long its frames take, the second time it does that
+            var w = System.Diagnostics.Stopwatch.StartNew(); var slow = new List<(float ms, string when)>();
+            for (int i = 0; i < 2; i++) { slow.Clear(); goo.Call(x.Head + along * 10); e = t + 60; while (t < e && goo.Now != Goo.Stage.Strikes) Play(Dt); while (goo.Now is Goo.Stage.Strikes or Goo.Stage.Holds) { w.Restart(); Play(Dt); slow.Add(((float)w.Elapsed.TotalMilliseconds, $"{goo.Now} {(goo.Now == Goo.Stage.Holds ? goo.Since : goo.Age):F2}")); } goo.Clear(); Play(9); }
+            Say($"{slow.Count} frames of it, {slow.Average(s => s.ms):F2} ms on average, the slowest: {string.Join(", ", slow.OrderByDescending(s => s.ms).Take(8).Select(s => $"{s.ms:F1} ms at {s.when}"))}"); me.dummies.Clear(); x = me.dummies.Spawn(C(c) + along * 0.6f + V(0, 1.2, 0)); x.mode = Dummies.Mode.Stay; Play(1); }
+        goo.Call(x.Head + along * 10); e = t + 60; while (t < e && goo.Now != Goo.Stage.Holds) Play(Dt);
+        foreach (var (from, to, every) in new[] { (Goo.Rips - 0.05f, Goo.Rips + 0.35f, 0.1f), (Goo.Beheads - 0.05f, Goo.Beheads + 0.75f, 0.1f), (Goo.First - 0.12f, Goo.First + 0.28f, 0.1f), (Goo.Stretches + 0.6f, Goo.Splits - 0.02f, 0.18f), (Goo.Splits, Goo.Drawn + 0.3f, 0.1f) })
+            for (float a = from; a <= to; a += every)
+            {
+                while (goo.Since < a && goo.Now == Goo.Stage.Holds) Play(Dt); Vector3 front = new Vector3(Mathf.Sin(goo.Faces), 0, Mathf.Cos(goo.Faces)), side = Vector3.Cross(front, G.Up), at = goo.Hung.Apply(V(0, a < Goo.Stretches ? 0 : -0.3, 0));
+                Shot($"close_{shot:00}", at + front * 0.85f - side * 0.55f + V(0, 0.25, 0), at, 62); if (shot % 2 == 0) Shot($"away_{shot:00}", at - side * 1.5f - front * 0.3f + V(0, 0.1, 0), at, 62); shot++;
+            }
+    }
+
+    // In every kind of place, and wherever in it somebody is caught: do they hang free, and does everything that holds them come out of a wall?
+    public static void Places()
+    {
+        Open(); var goo = me.goo; me.ape.gameObject.SetActive(false); var r = new System.Random(11); Tunnels.Arrive(3); var kinds = new (string name, Func<Vector2Int, bool> f)[] { ("straight", Plain), ("crossing", c => Tunnels.Shape(c) == 15), ("tee", c => Tunnels.Shape(c) is 7 or 11 or 13 or 14), ("corner", c => Tunnels.Shape(c) is 3 or 6 or 9 or 12), ("low", c => Tunnels.IsLow(c)), ("door of a hall", c => !Tunnels.IsLow(c) && !Tunnels.IsHall(c) && Enumerable.Range(0, 4).Any(d => (Tunnels.Open(c) >> d & 1) != 0 && Tunnels.IsHall(c + Tunnels.Steps[d]))) };
+        foreach (var (name, f) in kinds)
+        {
+            int loose = 0, hands = 0, inWall = 0, all = 0, caught = 0, lines = 99; float tilt = 0, apart = 99, head = 99; var bad = new List<string>();
+            for (int k = 0; k < 8; k++)
+            {
+                goo.Clear(); me.dummies.Clear(); me.arms.blood.Clear(); var c = Cell(f); Vector3 at = Vector3.zero; for (int i = 0; i < 60; i++) { at = C(c) + V(r.NextDouble() * 7 - 3.5, 1.2, r.NextDouble() * 7 - 3.5); if (Tunnels.Inside(at, 0.3f) && !World.Touch(at, 0.25f, out _, out _)) break; }
+                Stand(me, at + V(0, -1, 0), at + V(1, 0, 0)); me.there = false; var x = me.dummies.Spawn(at); x.mode = Dummies.Mode.Stay; Play(0.6f); goo.Call(x.Head + V(2, 0, 1)); float e = t + 40; while (t < e && goo.Now != Goo.Stage.Holds) Play(Dt); if (goo.Now != Goo.Stage.Holds) continue; caught++;
+                while (goo.Now == Goo.Stage.Holds && goo.Since < Goo.Drawn - 0.05f)
+                {
+                    Play(Dt); float a = goo.Since; all++; bool stuck = false; for (int i = 0; i < 3; i++) { float y = -0.1f - 0.15f * i; stuck |= World.Touch(goo.Hung.Apply(V(0, y, 0)), 0.08f, out _, out _) || World.Touch(goo.Lower.Apply(V(0, -0.45, 0)), 0.05f, out _, out _); } if (stuck) inWall++;
+                    for (int i = 0; i < 6; i++) { var g = goo.look.grabs[i]; if (!g.on) continue; hands++; if (!World.Touch(g.root + g.n * 0.2f, 0.25f, out _, out _)) { loose++; if (bad.Count < 6) bad.Add($"{k}:{i} at {a:F1}"); } }
+                    if (a > 1.2f && a < Goo.Rips) lines = Mathf.Min(lines, goo.look.strands.Count(s => s.on)); if (a > 1.2f) for (float q = 0.1f; q < apart; q += 0.1f) if (World.Touch(goo.Hung.p, q, out _, out _)) { apart = q; break; } if (goo.wreck.Beheaded) for (float q = 0.05f; q < head; q += 0.05f) if (World.Touch(G.U(x.ape.head.position) + V(0, 0.2, 0), q, out _, out _)) { head = q; break; }
+                }
+                tilt = Vector3.Angle(goo.Hung.q * G.Up, G.Up); if (k < 2) { Vector3 front = new Vector3(Mathf.Sin(goo.Faces), 0, Mathf.Cos(goo.Faces)), p = goo.Place_; Shot($"{name.Replace(' ', '_')}_{k}", p + front * 1.5f + V(0, 0.1, 0), p - V(0, 0.15, 0), 80); }
+            }
+            Say($"{name}: caught {caught} of 8; {loose} of {hands} hands come out of the air (want 0) {string.Join(", ", bad)}; in a wall {inWall} of {all} frames (want 0); neck at least {apart:F1} m from a wall, the head {head:F2} m; at least {lines} strands");
+        }
     }
 
     // You run through it, or away from it.
@@ -235,10 +313,14 @@ public static class GooCheck
         {
             // the one who is meant stands nearer, and the other one goes far back
             var who = mine ? me : guest; var far = mine ? guest : me; byte n = mine ? mn : gn; goo.Clear(); Play(0.5f); Stand(who, here, here + on); Vector3 off = here - on * 30; Stand(far, here, here + on); far.there = false; who.there = true; Play(1); apart = size = ages = other = frames = 0; int died = who.died, otherDied = far.died;
-            goo.Call(who.loco.Head); float e = t + 60; while (t < e && goo.Now != Goo.Stage.Strikes) { Play(Dt, Same); } float s0 = t, off1 = -1, off2 = -1, gone = -1, held = -1; int shot = 0; float next = 0; var ape = Seen(far, n); bool sinks = false; float y0 = ape.Chest.p.y;
-            while (t < s0 + 8) { Play(Dt, Same); if (held < 0 && who.goo.Holds) held = t - s0; int count = (ape.gone[0] ? 1 : 0) + (ape.gone[1] ? 1 : 0); if (count > 0 && off1 < 0) off1 = t - s0; if (count > 1 && off2 < 0) off2 = t - s0; if (ape.isActiveAndEnabled && y0 - ape.Chest.p.y > 0.6f) sinks = true; if (gone < 0 && Hid(far, n)) gone = t - s0; if (!mine && t - s0 > next && shot < 12) { Shot($"guest_{shot:00}", here - on * 2.4f + side * 0.6f + V(0, 1.7, 0), here + V(0, 1, 0), 72); shot++; next += 0.45f; } }
-            Say($"{(mine ? "the host" : "the guest")} is caught: held after {held:F2} s, dead {who.died - died} (want 1), the other one dead {far.died - otherDied} (want 0); the other one sees the first arm come off after {off1:F2} s, the second after {off2:F2} s, sinks {sinks}, gone after {gone:F2} s; both the same but {100f * other / Mathf.Max(1, frames):F1} % of the time, hearts up to {apart:F2} m apart, reach {size:F2} m, clock {ages:F2} s");
-            Play(8); ape = Seen(far, n); Say($"8 s later: has both arms {!who.ape.gone[0] && !who.ape.gone[1]}, for the other one too {ape != null && !ape.gone[0] && !ape.gone[1]}, arms in it {goo.Limbs} and {theirs.Limbs}, goo {goo.Now} and {theirs.Now}"); far.there = true;
+            goo.Call(who.loco.Head); float e = t + 60; while (t < e && goo.Now != Goo.Stage.Strikes) { Play(Dt, Same); } float s0 = t, gone = -1, between = 0, heads = 0; int shot = 0; float next = 0; var ape = Seen(far, n); var own = new Torn(who, who.ape); var other_ = new Torn(far, ape);
+            while (t < s0 + 10.5f)
+            {
+                Play(Dt, Same); own.Look(t - s0); other_.Look(t - s0); if (gone < 0 && Hid(far, n)) gone = t - s0; bool both = who.goo.Holds && far.goo.Now == Goo.Stage.Holds && who.goo.Since is > 1.2f and < Goo.Drawn && far.goo.Since > 1.2f; if (both) { between = Mathf.Max(between, Vector3.Distance(who.goo.Hung.p, far.goo.Hung.p)); if (far.goo.wreck.Beheaded && far.goo.Since > Goo.Beheads + 0.3f) heads = Mathf.Max(heads, Vector3.Distance(G.U(ape.head.position) + G.Up * 0.22f, who.loco.Head)); }
+                if (!mine && t - s0 > next && shot < 18) { Vector3 front = new Vector3(Mathf.Sin(far.goo.Faces), 0, Mathf.Cos(far.goo.Faces)), at = far.goo.Since > 0 ? far.goo.Place_ : ape.Chest.p; Shot($"guest_{shot:00}", at + front * 2 - Vector3.Cross(front, G.Up) * 0.75f, at - V(0, 0.15, 0), 78); shot++; next += 0.45f; }
+            }
+            Say($"{(mine ? "the host" : "the guest")} is caught: {own}; dead {who.died - died} (want 1), the other one dead {far.died - otherDied} (want 0)"); Say($"the other one sees: {other_}; gone after {gone:F2} s; bodies up to {between:F2} m apart, heads {heads:F2} m; both the same but {100f * other / Mathf.Max(1, frames):F1} % of the time, hearts up to {apart:F2} m apart, reach {size:F2} m, clock {ages:F2} s");
+            Play(8); ape = Seen(far, n); Say($"8 s later: {Whole(who, who.ape)}; for the other one: {(ape == null ? "nobody there" : Whole(far, ape))}; arms in it {goo.Limbs} and {theirs.Limbs}, goo {goo.Now} and {theirs.Now}"); far.there = true;
         }
 
         // an arm that the guest throws into it, and one that hears nobody: the guest only speaks
@@ -250,7 +332,7 @@ public static class GooCheck
         float Until(Func<bool> f, float most) { float s = t; while (t < s + most) { if (f()) return t - s; Play(Dt); } return -1; }
     }
 
-    public static void Run() { Some("ways hunt through grab dummy fuse halls guest"); }
+    public static void Run() { Some("ways hunt through grab dummy places fuse halls guest"); }
     public static void Part() => Some(Environment.GetEnvironmentVariable("PARTS") ?? ""); // PARTS: only these
-    static void Some(string parts) { foreach (string p in parts.Split(' ')) { var w = System.Diagnostics.Stopwatch.StartNew(); if (p == "ways") { Ways(); Folds(); } else if (p == "hunt") Hunt(); else if (p == "grab") Grab(); else if (p == "dummy") Dummy(); else if (p == "through") Through(); else if (p == "fuse") Fuse(); else if (p == "halls") Halls(); else if (p == "guest") Guest(); else { Say("unknown part " + p); continue; } Say($"{p} took {w.Elapsed.TotalSeconds:F0} s"); } Say("goo check done"); }
+    static void Some(string parts) { foreach (string p in parts.Split(' ')) { var w = System.Diagnostics.Stopwatch.StartNew(); if (p == "ways") { Ways(); Folds(); } else if (p == "hunt") Hunt(); else if (p == "grab") Grab(); else if (p == "dummy") Dummy(); else if (p == "close") Close(); else if (p == "places") Places(); else if (p == "through") Through(); else if (p == "fuse") Fuse(); else if (p == "halls") Halls(); else if (p == "guest") Guest(); else { Say("unknown part " + p); continue; } Say($"{p} took {w.Elapsed.TotalSeconds:F0} s"); } Say("goo check done"); }
 }

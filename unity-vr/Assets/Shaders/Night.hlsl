@@ -91,6 +91,10 @@ half3 Fog(half3 c, float3 away)
 // Hides the steps between very dark colours.
 half3 Grain(half3 c, float2 pixel) { return max(0, c + (frac(52.9829 * frac(dot(pixel, float2(0.0671106, 0.0058372)))) - 0.5) * 0.0006); }
 
+// The dim light all round that whatever moves is painted with. It is made for the night up there: in the tunnels the sky takes more away from it than there is, first of all the green and the blue,
+// so that hands glow red and blood turns black. Down there is only the little that _SkyLight says.
+half3 Dim(half3 light) { return lerp(light, _SkyLight.rgb, _Below); }
+
 // The coloured glows and the head torch. n points out of the surface.
 half3 Extra(float3 at, half3 n)
 {

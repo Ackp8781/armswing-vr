@@ -41,7 +41,7 @@ Shader "Game/Splat"
                 // nearly flat, like a liquid: only small spots of it send the light back
                 half3 n = normalize(i.normal + (half3(v.g, 0.5, big.b) - 0.5) * 0.55), view = -normalize(i.away); float3 at = i.away + _WorldSpaceCameraPos;
                 half moon = Moonlight(at); half2 g = Ground(at.xz); half3 lamp = LAMP * g.x * (_LampPower * _Night);
-                half3 light = GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 * (1 + 2 * _Flash) + (_SkyLight.rgb - SKYLIGHT) * _Night + Extra(at, n) + _Direct.rgb * 0.85 * saturate(dot(n, _LightDir.xyz)) * moon + lamp * 0.6;
+                half3 light = Dim(GammaToLinearSpace(half3(0.55, 0.66, 0.9)) * 0.20 * (1 + 2 * _Flash) + (_SkyLight.rgb - SKYLIGHT) * _Night) + Extra(at, n) + _Direct.rgb * 0.85 * saturate(dot(n, _LightDir.xyz)) * moon + lamp * 0.6;
                 return half4(Fog(Red((0.95 - 0.65 * thick) * (1 - 0.7 * dry)) * light + Shine(n, view, i.away, moon, lamp * 0.6, 0.14 * (1 - 0.85 * dry)), i.away), there * 0.96 * i.life.z);
             }
             ENDHLSL

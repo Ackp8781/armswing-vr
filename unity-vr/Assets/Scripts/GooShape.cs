@@ -145,4 +145,7 @@ public static class GooShape
             });
         return Many("goo_hands", m, many);
     }
+
+    // Strands: how far along, and which way round. There are more rings where they come out of something.
+    public static Mesh Strings(int many) { var m = new Made(); Net(m, 14, 4, true, (r, s) => (new Vector3(0.5f - 0.5f * Mathf.Cos(r / 13f * Mathf.PI), s * Mathf.PI / 2, 0), default, default)); return Many("goo_strings", m, many); }
 }

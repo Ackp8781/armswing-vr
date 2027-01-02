@@ -8,8 +8,8 @@ using UnityEngine;
 // The same numbers are in Goo.hlsl, where the shape is made; here they are needed for its eyes and hands and for who touches it. What it does is in Goo.cs. Places are in map coordinates.
 public class GooLook : MonoBehaviour
 {
-    public Material skin, eye, hand; public Tunnels tunnels;
-    public const int Eyes = 36, Hands = 24, Blots = 8, Grabs = 8, Crawls = 5; public const float Most = 16; // how far it can reach. Grabs and Crawls: so many of the hands hold somebody, and pull it along
+    public Material skin, eye, hand, line; public Tunnels tunnels;
+    public const int Eyes = 36, Hands = 24, Blots = 8, Grabs = 8, Crawls = 5, Strands = 56; public const float Most = 16; // how far it can reach. Grabs and Crawls: so many of the hands hold somebody, and pull it along
     const float Cell = Tunnels.Cell;
 
     // The heart is always somewhere on the way from the middle of one cell to the next.
@@ -60,6 +60,7 @@ public class GooLook : MonoBehaviour
     [NonSerialized] public Heart heart; [NonSerialized] public float reach = -9, eaten, pace, rage; // pace: how fast it moves, rage: 0 to 1, its eyes are wide open
     [NonSerialized] public Vector3 prey; [NonSerialized] public float close; // what it closes round, and how much
     [NonSerialized] public int furry;              // so many of its hands have been somebody's
+    public float clear; public Vector3 clearFrom, clearTo; // so far from this line its hands stay, all but those that hold somebody: there one has to see what they do, see GooKill.cs
     public readonly List<Vector3> heads = new List<Vector3>(); // what its eyes look at and its hands reach for
     public bool On => reach > 0;
 
@@ -157,18 +158,19 @@ public class GooLook : MonoBehaviour
     // ---------------------------------------------------------------- every frame
 
     readonly System.Random dice = new System.Random(7); float Any(float a, float b) => a + (b - a) * (float)dice.NextDouble(); static float Part(float x) => x - Mathf.Floor(x);
-    Renderer allEyes, allHands; float chooseIn;
+    Renderer allEyes, allHands, allLines; bool fresh = true; float chooseIn;
     public event Action<Vector3> Slapped;          // one of its hands has come down here
     public event Action<Vector3> Blinked, Snatched; // one of its eyes shuts here, one of its hands grabs at somebody here and gets nothing
 
     public void Step(float dt, float t, Vector3 viewer)
     {
         block ??= new MaterialPropertyBlock(); Upload();
-        if (allEyes == null) { allEyes = Draw("Goo eyes", GooShape.Eyes(Eyes), eye, out _); allHands = Draw("Goo hands", GooShape.Hands(Hands), hand, out _); allEyes.enabled = allHands.enabled = false; }
-        if (!On && patches.Count == 0 && blink.Count == 0 && !allHands.enabled) { Shader.SetGlobalFloat(EatenId, 0); return; }
+        if (allEyes == null) { allEyes = Draw("Goo eyes", GooShape.Eyes(Eyes), eye, out _); allHands = Draw("Goo hands", GooShape.Hands(Hands), hand, out _); allLines = Draw("Goo strands", GooShape.Strings(Strands), line, out _); return; } // that time they are all drawn once, while the picture is still black
+        if (fresh) { fresh = false; allEyes.enabled = allHands.enabled = allLines.enabled = false; }
+        if (!On && patches.Count == 0 && blink.Count == 0 && !allHands.enabled && !allLines.enabled) { Shader.SetGlobalFloat(EatenId, 0); return; }
         Shader.SetGlobalVector(PreyId, With(Local(prey), close)); Shader.SetGlobalVector(HeadId, With(G.U(viewer), 0.15f)); Shader.SetGlobalFloat(EatenId, eaten); inside = Tunnels.At(viewer); Lay(); Soak(dt);
         if ((chooseIn -= dt) <= 0) { chooseIn = 0.2f; Choose(viewer); }
-        Look(dt, t); Reach(dt, t);
+        Look(dt, t); Reach(dt, t); Spin();
     }
     static Vector4 With(Vector3 v, float w) => new Vector4(v.x, v.y, v.z, w);
 
@@ -239,6 +241,7 @@ public class GooLook : MonoBehaviour
 
     public static Vector3 Across(Vector3 way, Vector3 up) { var r = Vector3.Cross(way, up); return r.sqrMagnitude > 1e-4f ? r.normalized : Vector3.Cross(way, Mathf.Abs(way.y) < 0.9f ? G.Up : G.Right).normalized; }
 
+    float Beside(Vector3 p) { Vector3 d = clearTo - clearFrom; return Vector3.Distance(p, clearFrom + d * Mathf.Clamp01(Vector3.Dot(p - clearFrom, d) / Mathf.Max(1e-5f, d.sqrMagnitude))); }
     void Reach(float dt, float t)
     {
         int n = 0; void Put(in Hold h)
@@ -259,6 +262,7 @@ public class GooLook : MonoBehaviour
                 if ((h.snatchIn -= dt) <= 0) { h.snatchIn = Any(0.6f, 2.2f); h.snatch = 1; Snatched?.Invoke(h.wrist); } curl = h.snatch > 0.5f ? 0.9f : 0.10f + 0.10f * Sin(t * 3 + a);
             }
             else { way = (x.n + side * (0.7f * Sin(t * 0.55f + a)) + over * (0.7f * Sin(t * 0.43f + a * 1.7f))).normalized; want = root + (x.n + side * (0.45f * Sin(t * 0.62f + a * 1.3f)) + over * (0.45f * Sin(t * 0.48f + a * 2.1f))).normalized * (long_ * (0.88f + 0.12f * Sin(t * 0.9f + a))); curl = 0.34f + 0.26f * Sin(t * 0.8f + a * 3); }
+            if (clear > 0) for (int k = 0; k < 9 && Beside(want) < clear; k++) want = Vector3.Lerp(want, root + x.n * 0.1f, 0.2f);
             h.snatch = Mathf.Max(0, h.snatch - dt * 1.4f); if (!h.begun) { h.begun = true; h.wrist = root; h.way = x.n; }
             for (float left = Mathf.Min(dt, 0.05f); left > 1e-4f; left -= 0.012f) { float s = Mathf.Min(left, 0.012f); h.speed += ((want - h.wrist) * 34 - h.speed * 8) * s; h.wrist += h.speed * s; }
             h.way = Vector3.Slerp(h.way, way, 1 - Mathf.Exp(-dt * 5)).normalized; h.curl = Mathf.Lerp(h.curl, curl, 1 - Mathf.Exp(-dt * 11));
@@ -289,6 +293,17 @@ public class GooLook : MonoBehaviour
         }
     }
 
+    // ---------------------------------------------------------------- the strands on which somebody hangs
+
+    // One of them as it is now. from: where it comes out of the goo. sag: how far it hangs through, shiver: how far it trembles to each side, red: how much blood is on it. wall: it ends in the goo again.
+    public struct Strand { public bool on, wall; public Vector3 from, to; public float thick, sag, shiver, red, any; }
+    public readonly Strand[] strands = new Strand[Strands]; readonly Vector4[] lines = new Vector4[Strands * 3]; static readonly int StringsId = Shader.PropertyToID("_Strings"); // see GooKill.cs
+    void Spin()
+    {
+        int n = 0; foreach (var s in strands) if (s.on) { int i = n++ * 3; lines[i] = With(G.U(s.from), s.thick); lines[i + 1] = With(G.U(s.to), s.sag); lines[i + 2] = new Vector4(s.shiver, s.red, s.wall ? 1 : 0, s.any); }
+        if (allLines.enabled != n > 0) allLines.enabled = n > 0; if (n == 0) return; for (; n < Strands; n++) { lines[n * 3] = lines[n * 3 + 1] = With(new Vector3(0, -500, 0), 0); lines[n * 3 + 2] = Vector4.zero; } block.Clear(); block.SetVectorArray(StringsId, lines); allLines.SetPropertyBlock(block);
+    }
+
     // At once, for when somebody is put somewhere else.
-    public void Hide() { reach = -9; close = 0; for (int i = 0; i < Grabs; i++) grabs[i].on = false; foreach (var c in crawls) c.age = 9; blink.Clear(); wave.Clear(); if (block != null) Lay(); if (allEyes != null) allEyes.enabled = allHands.enabled = false; }
+    public void Hide() { reach = -9; close = 0; for (int i = 0; i < Grabs; i++) grabs[i].on = false; for (int i = 0; i < Strands; i++) strands[i].on = false; foreach (var c in crawls) c.age = 9; blink.Clear(); wave.Clear(); if (block != null) Lay(); if (allEyes != null) allEyes.enabled = allHands.enabled = allLines.enabled = false; }
 }

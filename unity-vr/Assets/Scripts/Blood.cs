@@ -24,7 +24,7 @@ public class Blood : MonoBehaviour
             this.most = most; this.each = each; all = new Corner[most * each]; var index = new int[most * tris.Length];
             for (int i = 0; i < most; i++) for (int k = 0; k < tris.Length; k++) index[i * tris.Length + k] = i * each + tris[k];
             mesh = new Mesh { name = name, hideFlags = HideFlags.DontSave }; mesh.MarkDynamic(); mesh.SetVertexBufferParams(all.Length, Layout); mesh.SetVertexBufferData(all, 0, 0, all.Length, 0, Quiet);
-            mesh.SetIndices(index, MeshTopology.Triangles, 0, false); mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 400); on.sharedMesh = mesh; look = on.GetComponent<Renderer>(); look.enabled = false;
+            mesh.SetIndices(index, MeshTopology.Triangles, 0, false); mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 1e5f); on.sharedMesh = mesh; /* the tunnels are kilometres away from the playground */ look = on.GetComponent<Renderer>(); look.enabled = false;
         }
         public int Take(float stays) { int k = next; next = (next + 1) % most; fresh = Mathf.Min(fresh + 1, most); until = Mathf.Max(until, stays); return k * each; }
         public void Send()
