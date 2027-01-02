@@ -7,6 +7,7 @@ static const float3 MOON = float3(0.41917, 0.49901, 0.75850); // the way to the 
 static const half3 MOONLIGHT = half3(0.50, 0.78, 1.25), SKYLIGHT = half3(0.085, 0.140, 0.235); // linear
 half _LampPower;                                    // 1 is normal, 0 is a power cut
 half _Night;                                        // 1 in the playground; 0 on the loading screen, which has no sky and no shadows
+half _Below;                                        // 1 in the tunnels: what is far away is black, there is no sky
 half _Flash;                                        // far lightning
 float4 _GlowPos[3];                                 // xyz place, w = 1 / reach
 half4 _GlowColor[3];
@@ -45,7 +46,7 @@ half3 Haze(float3 dir)
     half red = saturate(-dot(dir.xz, normalize(MOON.xz))); c += half3(0.034, 0.0062, 0.0022) * red * red * exp(-up * 9);
     c = c * (1 - _Day) * 0.20 + lerp(_HazeHigh.rgb, _HazeLow.rgb, low);
     half s = saturate(dot(dir, _SunDir.xyz)); s *= s; s *= s; c += _SunGlow.rgb * (s * 0.5 + s * s * s);
-    return lerp(GammaToLinearSpace(NIGHT), c + _Flash * half3(0.020, 0.026, 0.040) * low, _Night);
+    return lerp(GammaToLinearSpace(NIGHT), c + _Flash * half3(0.020, 0.026, 0.040) * low, _Night) * (1 - _Below);
 }
 
 // Does light that comes this way reach the place? 1 is yes.

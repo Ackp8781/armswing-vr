@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// Finds the way of the hunter to somebody, over everything solid: along the ground, up walls and poles, across roofs, and with a leap where there is nothing to hold on to.
+// Finds the way of the hunter to somebody, over everything solid: along the ground, up walls and poles, across roofs, and down through the air where there is nothing to hold on to.
 // The air of the playground is cut into cubes of half a metre, and those close to something solid are cheap. It looks at a few of them in each frame, so that no frame gets long.
 // All places are in map coordinates.
 public class Route
@@ -21,13 +21,15 @@ public class Route
     // The playground has changed.
     public void Forget() { System.Array.Clear(kind, 0, kind.Length); way.Clear(); Seeks = false; }
 
-    static Vector3 Middle(int c) => new Vector3((c % Wide + 0.5f - Wide / 2) * Cell, c / (Wide * Wide) * Cell + Low, (c / Wide % Wide + 0.5f - Wide / 2) * Cell);
+    Vector3 home; // where the middle of all the cubes is: the playground, or somewhere in the tunnels
+    Vector3 Middle(int c) => home + new Vector3((c % Wide + 0.5f - Wide / 2) * Cell, c / (Wide * Wide) * Cell + Low, (c / Wide % Wide + 0.5f - Wide / 2) * Cell);
     static int At(int x, int y, int z) => x < 0 || z < 0 || y < 0 || x >= Wide || z >= Wide || y >= High ? -1 : y * Wide * Wide + z * Wide + x;
-    static int At(Vector3 p) => At(Mathf.FloorToInt(p.x / Cell) + Wide / 2, Mathf.RoundToInt((p.y - Low) / Cell), Mathf.FloorToInt(p.z / Cell) + Wide / 2);
+    int At(Vector3 p) { p -= home; return At(Mathf.FloorToInt(p.x / Cell) + Wide / 2, Mathf.RoundToInt((p.y - Low) / Cell), Mathf.FloorToInt(p.z / Cell) + Wide / 2); }
 
     byte Kind(int c)
     {
         if (kind[c] != Unknown) return kind[c];
+        if (Tunnels.In(home)) { Vector3 m = Middle(c); if (!Tunnels.There(m)) return Blocked; if (!Tunnels.Inside(m, 0.1f)) return kind[c] = Blocked; } // there is nothing between the tunnels
         checks++; Vector3 p = G.U(Middle(c)); if (Physics.CheckSphere(p, Body, 1, QueryTriggerInteraction.Ignore)) return kind[c] = Blocked;
         checks++; return kind[c] = Physics.CheckSphere(p, Holds, 1, QueryTriggerInteraction.Ignore) ? Near : Open;
     }
@@ -35,7 +37,7 @@ public class Route
     // The free cube nearest to a place, with nothing between them.
     int Free(Vector3 p)
     {
-        int c = At(p), found = -1; float near = 1e9f; if (c < 0) c = At(new Vector3(Mathf.Clamp(p.x, -58, 58), Mathf.Clamp(p.y, Low, 11), Mathf.Clamp(p.z, -58, 58)));
+        int c = At(p), found = -1; float near = 1e9f; if (c < 0) c = At(home + new Vector3(Mathf.Clamp(p.x - home.x, -58, 58), Mathf.Clamp(p.y, Low, 11), Mathf.Clamp(p.z - home.z, -58, 58)));
         for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) for (int x = -1; x <= 1; x++)
         {
             int k = At(c % Wide + x, c / (Wide * Wide) + y, c / Wide % Wide + z); if (k < 0 || Kind(k) == Blocked) continue;
@@ -48,6 +50,8 @@ public class Route
     // Begins to look. The old way stays until the new one is there.
     public void Seek(Vector3 from, Vector3 to)
     {
+        // in the tunnels the cubes go along with it
+        bool below = Tunnels.In(from); if (below != Tunnels.In(home) || below && Mathf.Max(Mathf.Abs(from.x - home.x), Mathf.Abs(from.z - home.z)) > 24) { home = below ? Tunnels.Centre(Tunnels.At(from)) : Vector3.zero; Forget(); }
         int a = Free(from), b = Free(to); Seeks = false; if (a < 0 || b < 0) return;
         round++; heap.Clear(); goal = b; end = to; looked = 0; best = a; bestFar = 1e9f; Seeks = true; seen[a] = round; cost[a] = 0; came[a] = -1; Push(Far(a), a);
     }
@@ -68,8 +72,9 @@ public class Route
             {
                 int steps = x * x + y * y + z * z; if (steps == 0) continue;
                 int k = At(cx + x, cy + y, cz + z); if (k < 0) continue; byte what = Kind(k); if (what == Blocked) continue;
-                // through the air is dear, but less so downwards; and the ground is better than a wall
-                float long_ = (steps == 1 ? 1 : steps == 2 ? 1.4142f : 1.7321f) * Cell, g = cost[c] + long_ * (what == Near && mine == Near ? y > 0 ? 1.25f : 1 : y < 0 ? 1.7f : 4);
+                // through the air it can only fall, and it rather climbs down; and the ground is better than a wall
+                bool holds = what == Near && mine == Near; if (!holds && y >= 0 && mine != Near) continue; // it may step off an edge
+                float long_ = (steps == 1 ? 1 : steps == 2 ? 1.4142f : 1.7321f) * Cell, g = cost[c] + long_ * (holds ? y > 0 ? 1.25f : 1 : y < 0 ? 2.2f : 4);
                 if (seen[k] == round && cost[k] <= g + 0.0001f) continue;
                 if (steps > 1) { checks++; if (Between(here, Middle(k))) continue; }
                 seen[k] = round; cost[k] = g; came[k] = c; Push(g + Far(k), k);
@@ -120,7 +125,7 @@ public class Route
 
     // ---------------------------------------------------------------- what it holds on to
 
-    static readonly Vector3[] Round = Rays();
+    const float Thin = 0.95f; static readonly Vector3[] Round = Rays();
     static Vector3[] Rays() { var all = new List<Vector3>(); for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) for (int x = -1; x <= 1; x++) { int n = x * x + y * y + z * z; if (n == 1 || n == 3) all.Add(new Vector3(x, y, z).normalized); } return all.ToArray(); }
 
     // The surface at a place in the air near it. going: which way it moves; what lies across that way counts less, so it leaves the ground when it goes up a wall. False when there is nothing.
@@ -133,7 +138,13 @@ public class Route
             Vector3 w = G.U(h.normal); float much = 1.1f - h.distance; much *= much * (w.y > 0.6f ? 2.2f : 1) * (1 - 0.92f * Mathf.Abs(Vector3.Dot(w, going)));
             sum += w * much; if (h.distance < near) { near = h.distance; nearest = G.U(h.point); }
         }
-        at = nearest; n = up; if (near > 1e8f || sum.sqrMagnitude < 1e-6f) return near < 1e8f;
+        at = nearest; n = up; if (near > 1e8f)
+        {
+            // thin things, like a pole, are between the rays
+            if (!World.Touch(mid, Thin, out var off, out float depth)) return false;
+            n = off; at = mid - off * (Thin - depth); return true;
+        }
+        if (sum.sqrMagnitude < 1e-6f) return true;
         n = sum.normalized; if (Physics.Raycast(from, G.U(-n), out var hit, 1.3f, 1, QueryTriggerInteraction.Ignore)) at = G.U(hit.point);
         return true;
     }

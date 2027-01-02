@@ -40,7 +40,7 @@ public class Mood : MonoBehaviour
     // torch: how strong the torch is, 1 is as strong as in the playground.
     public static void OnlyLamp(float power, Vector3 head, Vector3 look, float torch = 1)
     {
-        Shader.SetGlobalFloat(DreadId, 0); Shader.SetGlobalFloat(GrayId, 0); Shader.SetGlobalFloat("_Break", 0); Shader.SetGlobalFloat(PowerId, power); Shader.SetGlobalFloat(NightId, 0); Shader.SetGlobalFloat(FlashId, 0);
+        Shader.SetGlobalFloat(DreadId, 0); Shader.SetGlobalFloat(GrayId, 0); Shader.SetGlobalFloat("_Break", 0); Shader.SetGlobalFloat(BelowId, 0); Shader.SetGlobalFloat(PowerId, power); Shader.SetGlobalFloat(NightId, 0); Shader.SetGlobalFloat(FlashId, 0);
         Shader.SetGlobalVectorArray(PosId, Nowhere);
         Shader.SetGlobalVectorArray(ColorId, Nothing);
         Midnight();
@@ -99,10 +99,30 @@ public class Mood : MonoBehaviour
 
     public static float Dread;                     // 0 to 1: how red the world is, see Mimic.Hunt
     public static float Gray;                      // 0 to 1: how little colour is left, see Stare.cs
-    static readonly int DreadId = Shader.PropertyToID("_Dread"), GrayId = Shader.PropertyToID("_Gray");
+    static readonly int DreadId = Shader.PropertyToID("_Dread"), GrayId = Shader.PropertyToID("_Gray"), BelowId = Shader.PropertyToID("_Below");
+
+    [NonSerialized] public Glow[] below;           // the lamps of the tunnels that are nearest to you, as bright as they are now, see Tunnels.cs
+
+    // In the tunnels there is neither sky nor time: only their own lamps and your torch.
+    void Below(float t, Vector3 head, Vector3 look)
+    {
+        Shader.SetGlobalFloat(BelowId, 1); Shader.SetGlobalFloat(DreadId, Dread); Shader.SetGlobalFloat(GrayId, Gray); Shader.SetGlobalFloat(PowerId, 0); Shader.SetGlobalFloat(NightId, 1); Shader.SetGlobalFloat(FlashId, 0); Shader.SetGlobalFloat(TimeId, t); Shader.SetGlobalFloat(DayId, 0); Shader.SetGlobalFloat(MoonOnId, 0);
+        Shader.SetGlobalVector(LightDirId, With(Sun.Moon, 0)); Shader.SetGlobalVector(DirectId, Vector4.zero); Shader.SetGlobalVector(SkyLightId, new Vector4(0.0008f, 0.0009f, 0.0010f, 1)); Shader.SetGlobalVector(LowId, Vector4.zero); Shader.SetGlobalVector(HighId, Vector4.zero); Shader.SetGlobalVector(GlowId, Vector4.zero);
+        Shader.SetGlobalTexture(MapAId, moonMap); Shader.SetGlobalTexture(MapBId, moonMap); Shader.SetGlobalVector(WayAId, With(Sun.Moon, moonMap.width)); Shader.SetGlobalVector(WayBId, With(Sun.Moon, moonMap.width)); Shader.SetGlobalFloat(MixId, 0);
+        Shader.SetGlobalVector(FogId, new Vector4(0.085f, 0.03f, 1.1f, 0)); Shader.SetGlobalVector(RoundId, G.U(head)); Shader.SetGlobalTexture("_MoonMap", moonMap); Shader.SetGlobalTexture("_GroundMap", groundMap); Shader.SetGlobalTexture("_Clouds", clouds);
+        for (int k = 0; k < 3; k++)
+        {
+            var g = below != null ? below[k] : default; bool own = k == 2 && guestPower > 0; if (own) g = guest; if (g.reach <= 0) { places[k] = new Vector4(0, -100, 0, 1); colors[k] = Vector4.zero; continue; }
+            Vector3 u = G.U(g.at); places[k] = new Vector4(u.x, u.y, u.z, 1 / g.reach); colors[k] = (Vector4)g.color * (own ? guestPower * 1.5f : 1);
+        }
+        Shader.SetGlobalVectorArray(PosId, places); Shader.SetGlobalVectorArray(ColorId, colors);
+        Torch(head, look, new Vector3(0.92f, 0.88f, 0.74f) * (0.72f * (1 - Weak * (0.45f + 0.35f * Mathf.Sin(t * 9) * Mathf.Sin(t * 2.3f))) * (0.94f + 0.06f * Mathf.Sin(t * 2.3f) * Mathf.Sin(t * 3.7f))));
+    }
 
     public void Step(float t, Vector3 head, Vector3 look)
     {
+        if (Tunnels.In(head)) { Below(t, head, look); return; }
+        Shader.SetGlobalFloat(BelowId, 0);
         float power = LampPower(t), s = Sun.Now, night = 1 - Sun.Day(s);
         Hour(s, head); Shader.SetGlobalFloat(DreadId, Dread); Shader.SetGlobalFloat(GrayId, Gray);
         Shader.SetGlobalFloat(PowerId, power);

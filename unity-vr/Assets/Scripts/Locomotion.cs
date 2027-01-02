@@ -50,8 +50,15 @@ public class Locomotion
     // Puts the player somewhere else at once.
     public void Teleport(Vector3 p)
     {
-        origin = p; velocity = Vector3.zero; lastHead = null;
+        Tunnels.Under(p); origin = p; velocity = Vector3.zero; lastHead = null;
         Forget();
+    }
+
+    // To the same place somewhere else, without anybody noticing, see Tunnels.cs.
+    public void Shift(Vector3 by)
+    {
+        origin += by; if (lastHead != null) lastHead += by;
+        for (int i = 0; i < 2; i++) { anchors[i] += by; freeSpots[i] += by; stopped[i] += by; }
     }
 
     void Forget()
@@ -78,7 +85,7 @@ public class Locomotion
         hit = default;
         if (freeSpots[i] == null) freeSpots[i] = Head;
         // Nothing beyond the fence can be held, so nobody can pull themselves over the top.
-        if (hand.y > FenceTop - 0.15f && Mathf.Max(Mathf.Abs(hand.x), Mathf.Abs(hand.z)) > Fence - 0.15f) return false;
+        if (!Tunnels.In(hand) && hand.y > FenceTop - 0.15f && Mathf.Max(Mathf.Abs(hand.x), Mathf.Abs(hand.z)) > Fence - 0.15f) return false;
         if (World.Sweep(freeSpots[i].Value, hand, HandRadius, out hit) && hit.at.y > 0) { hit.skin = HandRadius; return true; }
         if (hand.y < 0)
         {
@@ -186,7 +193,7 @@ public class Locomotion
         origin += velocity * dt;
         if (ghost) lastHead = null;
         else BodyCollide(dt);
-        Vector3 head = Head, kept = new Vector3(Mathf.Clamp(head.x, -Edge, Edge), Mathf.Clamp(head.y, HeadRadius, Owner.Ceiling), Mathf.Clamp(head.z, -Edge, Edge));
+        Vector3 head = Head, kept = Tunnels.Keep(new Vector3(head.x, Mathf.Clamp(head.y, HeadRadius, Owner.Ceiling), head.z));
         origin += kept - head;
         if (!ghost) lastHead = kept; else Sliding = false;
     }
@@ -244,7 +251,7 @@ public class Locomotion
             if (gentle) velocity.y = Mathf.Max(0, velocity.y); else if (into < 0) velocity -= n * into;
         }
         // The barrier goes on above the fence: it stops you and takes away your outward speed.
-        for (int axis = 0; axis < 3; axis += 2)
+        if (!Tunnels.In(head)) for (int axis = 0; axis < 3; axis += 2)
             if (Mathf.Abs(head[axis]) > Edge)
             {
                 head[axis] = Mathf.Sign(head[axis]) * Edge;

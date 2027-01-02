@@ -40,6 +40,9 @@ public class Escape : MonoBehaviour
     public bool Out { get; private set; }          // you are through the mouth
     public float Broken { get; private set; }      // 0 to 1: how far the world has fallen apart
     public bool Ending => Now == Phase.Run;
+    public bool Here => !Tunnels.In(loco.Head);     // you are in the playground. Nothing of this matters to those in the tunnels
+    public bool Ends => Ending && Here;
+    public event Action<byte> Below;               // you go down into the tunnels; the number of the round you come from
     public int Held { get; private set; } = -1;    // which cube you hold
     public readonly int[] chosen = new int[Count];
     public int Done { get { int n = 0; foreach (int i in chosen) if (cubes[i].pose == 0) n++; return n; } }
@@ -102,12 +105,13 @@ public class Escape : MonoBehaviour
         if (next == Phase.Run)
         {
             Left = Runs; Out = false; crashIn = 0.6f; gone.Clear(); if (Rules) bells.Hush();
-            shownSecond = -1; film.Tear(1); Sounds.Play("smash", null, 1, 0.6f); Sounds.Play("roar", mouth, 1, 0.7f, 25); Buzz.Both(1, 0.8f);
+            if (Rules) foreach (var p in net.peers) if (p.Value.Read(net.Clock, out var s) && Tunnels.In(s.neck.p)) gone.Add(p.Key);
+            shownSecond = -1; if (!Here) return; film.Tear(1); Sounds.Play("smash", null, 1, 0.6f); Sounds.Play("roar", mouth, 1, 0.7f, 25); Buzz.Both(1, 0.8f);
         }
-        else if (next == Phase.Over) { Left = Gap; if (!Out) Lose(); }
+        else if (next == Phase.Over) { Left = Gap; if (!Out && Here) Lose(); }
         else
         {
-            if (Out) { loco.Teleport(Game.StartSpot(net.MyNumber)); Sounds.Play("lampon", null, 0.8f, 0.7f); Buzz.Both(0.4f, 0.2f); }
+            if (Out) { Below?.Invoke(Seed); Sounds.Play("lampon", null, 0.8f, 0.7f); Buzz.Both(0.4f, 0.2f); }
             Out = false; if (Rules) NewRound(); else Left = 0;
         }
     }
@@ -203,8 +207,8 @@ public class Escape : MonoBehaviour
         if (on && (net.Running || ready && !menu))
         {
             float before = Left; Left = Mathf.Max(0, Left - dt);
-            if (ready && Ending && !Out && Mathf.Ceil(Left) != Mathf.Ceil(before)) { Sounds.Play("heart", null, 1, 1); Buzz.Both(0.5f, 0.1f); }
-            if (Ending && ready && !Out)
+            if (ready && Ends && !Out && Mathf.Ceil(Left) != Mathf.Ceil(before)) { Sounds.Play("heart", null, 1, 1); Buzz.Both(0.5f, 0.1f); }
+            if (Ends && ready && !Out)
             {
                 Vector3 h = loco.Head - mouth; if (Mathf.Abs(h.x) < 1.9f && h.z > -0.55f && h.y < 2) Leave_();
             }
@@ -213,7 +217,7 @@ public class Escape : MonoBehaviour
                 if (Now == Phase.Mend && Done == Count) Enter(Phase.Run);
                 else if (Ending)
                 {
-                    bool all = gone.Contains(net.MyNumber); foreach (byte p in net.peers.Keys) all &= gone.Contains(p);
+                    bool all = gone.Contains(net.MyNumber) || !Here; foreach (byte p in net.peers.Keys) all &= gone.Contains(p);
                     if (all) Left = Mathf.Min(Left, 1.5f); if (Left <= 0) Enter(Phase.Over);
                 }
                 else if (Now == Phase.Over && Left <= 0) Enter(Phase.Mend);
@@ -241,10 +245,10 @@ public class Escape : MonoBehaviour
             mood.cubes[k] = new Mood.Glow { at = c.at + new Vector3(0, c.half + 0.3f, 0), reach = 5, color = new Color(1, 0.06f, 0.04f) * (wrong ? 0.55f : 0) };
         }
         // the end of the world
-        float much = Ending ? Mathf.Pow(1 - Left / Runs, 0.45f) : 0; Broken = Mathf.MoveTowards(Broken, much, dt * (much > Broken ? 2 : 0.8f));
-        Shader.SetGlobalFloat(BreakId, Broken); Shader.SetGlobalFloat(TickId, Mathf.Floor(t * 2.5f)); bool open = Ending && !Out; Vector4 way = G.U(mouth); way.w = open ? 1 : 0; Shader.SetGlobalVector(MouthId, way); // w: show the way to it on the ground
-        Sounds.Hold("escape", "escape", null, Ending ? Out ? 0.25f : Mathf.Lerp(0.35f, 1, (1 - Left / Runs) * 1.15f) : 0, 1, 1, true); // louder and louder
-        if (Ending && !Out)
+        float much = Ends ? Mathf.Pow(1 - Left / Runs, 0.45f) : 0; Broken = Mathf.MoveTowards(Broken, much, dt * (much > Broken ? 2 : 0.8f));
+        Shader.SetGlobalFloat(BreakId, Broken); Shader.SetGlobalFloat(TickId, Mathf.Floor(t * 2.5f)); bool open = Ends && !Out; Vector4 way = G.U(mouth); way.w = open ? 1 : 0; Shader.SetGlobalVector(MouthId, way); // w: show the way to it on the ground
+        Sounds.Hold("escape", "escape", null, Ending && (Here || Out) ? Out ? 0.25f : Mathf.Lerp(0.35f, 1, (1 - Left / Runs) * 1.15f) : 0, 1, 1, true); // louder and louder
+        if (Ends && !Out)
         {
             if ((crashIn -= dt) <= 0)
             {
@@ -266,7 +270,7 @@ public class Escape : MonoBehaviour
 
     void Watch(bool on)
     {
-        bool shows = on && ape.gameObject.activeInHierarchy; if (watch.gameObject.activeSelf != shows) watch.gameObject.SetActive(shows); if (!shows) return;
+        bool shows = on && Here && ape.gameObject.activeInHierarchy; if (watch.gameObject.activeSelf != shows) watch.gameObject.SetActive(shows); if (!shows) return;
         int i = Arm; var palm = ape.Palm(i); Vector3 wrist = G.U(Ape.WristOf(palm)), along = (wrist - ape.fore[i].position).normalized, back = Vector3.ProjectOnPlane(G.U(palm.q * G.Up), along).normalized;
         // as on any watch, three o'clock points to the hand when it is on the left arm
         Vector3 right = i == 0 ? along : -along; watch.SetPositionAndRotation(wrist - along * 0.045f, Quaternion.LookRotation(-back, Vector3.Cross(-back, right)));

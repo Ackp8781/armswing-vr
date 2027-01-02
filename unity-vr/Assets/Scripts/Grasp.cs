@@ -21,9 +21,10 @@ public class Grasp : MonoBehaviour
     public bool Scares => scare >= 0;
     public void Scare() => scare = 0;
     public float Shut;                             // 0 to 1: you are through the mouth of the clown, where it is dark, see Escape.cs
+    [System.NonSerialized] public float cover;     // the same for a hand of the goo over your eyes, see Goo.cs
     void Jump(float dt, ref float black)
     {
-        black = Mathf.Max(black, Shut);
+        black = Mathf.Max(black, Mathf.Max(Shut, cover));
         if (scare >= 0 && (scare += dt) > Stays + Fades) scare = -1;
         if (face.enabled != scare >= 0) face.enabled = scare >= 0;
         if (scare < 0) return;
@@ -37,8 +38,8 @@ public class Grasp : MonoBehaviour
     // A screaming mimic flies at you. much: how far the red has come, near: how close it is, beat: your heart, each from 0 to 1. run only ever grows.
     Vector4 hunt; float hunted;
     public void Hunted(float much, float near, float run, float beat) { hunted = much; hunt = new Vector4(near, run, beat, 0); }
-    // Something hurts: the same red, but nothing races at you. Being hunted counts more.
-    public float Pain { get; private set; } float throb; public void Hurt(float much, float beat) { Pain = much; throb = beat; }
+    // Something hurts: the same red, but nothing races at you. Being hunted counts more. Whatever hurts says so in every frame, and the worst of it counts.
+    public float Pain { get; private set; } float throb, worst, its; public void Hurt(float much, float beat) { if (much < worst) return; worst = much; its = beat; }
 
     public void Tell(string what, string more, float seconds) { big.text = what; small.text = more; left = seconds; }
 
@@ -53,7 +54,7 @@ public class Grasp : MonoBehaviour
     // hold: how much it has you, 0 to 1. will: how far you have shaken it off, or -1. black: everything dark, 0 to 1.
     public void Step(float dt, float hold, float will, bool fight, float black)
     {
-        block ??= new MaterialPropertyBlock(); age += dt; left -= dt; Jump(dt, ref black);
+        block ??= new MaterialPropertyBlock(); age += dt; left -= dt; Jump(dt, ref black); Pain = worst; throb = its; worst = its = 0;
         strong = Mathf.MoveTowards(strong, hold, dt * 1.6f);
         // the words stay for as long as it has you
         if (will >= 0 && left <= 0) { big.text = "SOMETHING HAS YOUR BODY"; small.text = "Shake your hands"; }

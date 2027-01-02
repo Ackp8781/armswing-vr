@@ -1,7 +1,7 @@
 # Arms that come off: cuts the game's own monkey at its shoulders and makes what is raw inside. python arms.py OUTDIR [LOOK.npz]
 # It uses the tools and the modelled bone and flesh of ../burst. Lengths are centimetres in the axes of the 3D design: front is -Y, Z is up, +X is its left side.
 # Writes arms.bytes for SceneMaker.Arms: skin and skinown (the whole monkey, as others see it and as you see yourself, with hands that can close), and for each side (L, R) body and own (the same without this arm),
-# arm (the skin of the arm), stump (what is raw on the body) and end (what is raw on the arm). Afterwards let Unity build the scenes again (SceneMaker.Make) and look at it with ArmCheck.MakeAndRun.
+# arm (the skin of the arm), stump (what is raw on the body) and end (what is raw on the arm); and bare and ownbare, the same monkey without either arm. Afterwards let Unity build the scenes again (SceneMaker.Make) and look at it with ArmCheck.MakeAndRun.
 import os, sys, warnings, numpy as np
 D = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, D + '/../burst'); warnings.simplefilter('ignore')
 import victim as vi, gore as go
@@ -37,9 +37,10 @@ def closed(p, n, s):
     back = lambda v: turn_back(v, s); return p + back(o - q), unit(back(k))
 
 # ---------------------------------------------------------------- the skin in two
-def cut(which, side):
-    """The skin as triangles, cut round one shoulder, and which of them belong to the arm."""
+def cut(which, side, of=None):
+    """The skin as triangles, cut round one shoulder, and which of them belong to the arm. of: what there is of the skin, when the other arm is off already."""
     s = SIDES[side]; skin, _, names = vi.load(APE, which); I = [8 + names.index(n + side) for n in ('Upper', 'Fore', 'Twist', 'Hand')]; arm = lambda d: d[..., I].sum(-1); o, ax = line(s); knuckles(skin, names)
+    if of is not None: skin.d = of
     skin.refine(lambda p: np.where(np.linalg.norm(p - o, axis=1) < 13, 3.6, 99)); before = skin.d.copy()
     e1 = unit(np.cross(ax, [0, 1, 0])); e2 = np.cross(ax, e1); f = lambda d: (d[..., :3] - o) @ ax - TEETH[side](np.degrees(np.arctan2((d[..., :3] - o) @ e1, (d[..., :3] - o) @ e2)))
     skin.cut(f, lambda d: (np.linalg.norm(d[..., :3] - o, axis=-1) < 12).any(1) & (arm(d).mean(1) > .2)); d = skin.d; on = (f(d).mean(1) > 0) & (arm(d).mean(1) > .5); d, keep = vi.collapse(d, before); return d, on[keep], names, arm
@@ -162,6 +163,7 @@ for side, s in SIDES.items():
     for name, a, seed in (('stump_', ax, 3), ('end_', -ax, 5)):
         f = Face(P, u, a, seed + (s < 0) * 10, name == 'end_'); raw(name + side, f.fill()); turn = (np.arange(4) + .5) * 1.5708; pivots.append(np.stack([to_game(f.at(.55 * np.cos(turn), .55 * np.sin(turn))), np.repeat(turn_game(a)[None], 4, 0)], 1)); things[name + side + '_middle'] = np.stack([to_game(f.c), turn_game(a)])
     things['shreds_' + side] = np.stack(pivots).reshape(-1, 3)                          # stump, end: four each: the place it hangs from, and the way it points
+for which, name in (('Skin', 'bare'), ('SkinOwn', 'ownbare')): d, on, names, _ = cut(which, 'L'); d, on, names, _ = cut(which, 'R', d[~on]); skin(name, d[~on], names, edges)
 # loose bits that fly when it tears
 parts = go.parts(); bits = [['chunk_1'], ['chunk_2'], ['chunk_3'], ['chunk_4'], ['chunk_5_bone', 'chunk_5_meat'], ['chunk_6_bone', 'chunk_6_meat']]
 for i, b in enumerate(bits): raw(f'bit_{i}', go.dress([('bone' if n.endswith('bone') else 'meat', parts[n][0] * .8, parts[n][1], np.tile([1., 0, 0, 0], (len(parts[n][0]), 1))) for n in b])); things[f'bit_{i}_at'] = to_game(look[f'bit_{i}'][0] + [0, 3, 73])

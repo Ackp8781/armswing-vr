@@ -27,6 +27,7 @@ public class Dummies
         internal readonly Vector3?[] hands = new Vector3?[2]; internal readonly Quaternion[] turns = { Quaternion.identity, Quaternion.identity }; internal Quaternion head = Quaternion.identity;
         internal readonly Vector3?[] held = new Vector3?[2]; internal readonly Vector3[] slip = new Vector3[2], down = new Vector3[2];
         internal float found, gone, talks, sayIn, way, flight, avoid, stuck, detour, aside, rest, eyes; internal bool going; internal Stance stood; internal Vector3 home, speed, stuckAt, beside, goal; internal Quaternion lookAt = Quaternion.identity;
+        internal bool caught, eaten; // the goo has it, see Goo.cs
         internal AudioSource mouth; internal AudioClip clip; internal Line? answer; internal Words.Kind asked; internal string question;
     }
     public readonly List<Dummy> all = new List<Dummy>();
@@ -83,7 +84,7 @@ public class Dummies
     // The mimic gets into it, or leaves it.
     public void Take(Dummy d, bool on)
     {
-        if (d.Gone || d.mimic == on) return;
+        if (d.Gone || d.mimic == on || on && Tunnels.In(d.Head)) return;
         if (d.screams) Calm(d, false);
         d.mimic = on; Hush(d); d.sayIn = Between(1.5f, 3); Sounds.Play(on ? "neck" : "breath", d.Head, 0.9f, on ? 0.7f : 1.2f, 3); if (on) Sounds.Play("moan", d.Head, 0.5f, 0.7f, 3);
     }
@@ -92,7 +93,7 @@ public class Dummies
     public bool Scream(Dummy d)
     {
         d.found = 0;
-        if (d.Gone || d.screams || !mimic.Howl(d.ape)) return false;
+        if (d.Gone || d.screams || Tunnels.In(d.Head) || Tunnels.In(me.Head) || !mimic.Howl(d.ape)) return false;
         d.stood = d.ape.Read(d.loco.turn * d.head); d.home = d.Head;
         Hush(d); d.mimic = d.screams = true; d.frozen = false; d.flight = 0; d.speed = Vector3.zero; if (driven == d) driven = null;
         return true;
@@ -111,6 +112,7 @@ public class Dummies
     {
         Vector3 head = d.Head, at = new Vector3(head.x, World.FloorUnder(head), head.z);
         if (d.Gone) return d.name + " has no body right now";
+        if (Tunnels.In(head)) return "Only in level 1";
         if (burst.Busy && burst.Now < Burst.Gone) return "One monster at a time";
         if (d.screams) Calm(d, false);
         if (head.y - at.y > 1.6f || !World.Clear(at + new Vector3(0, 1.5f, 0), 0.9f)) return "No room for the monster there";
@@ -120,6 +122,21 @@ public class Dummies
         d.gone = Back; d.mimic = d.frozen = false; d.ape.gameObject.SetActive(false); if (driven == d) driven = null;
         if (Vector3.Distance(head, me.Head) < 12) Buzz.Both(0.8f, 0.3f);
         return null;
+    }
+
+    // ---- what the goo in the tunnels does to them, see Goo.cs
+    public IEnumerable<(byte index, Ape ape, Vector3 head)> Standing { get { foreach (var d in all) if (!d.Gone) yield return (d.index, d.ape, d.Head); foreach (var (k, s) in seen) if (s.ape.gameObject.activeSelf) yield return (k, s.ape, s.ape.Chest.p + new Vector3(0, 0.22f, 0)); } }
+    public void Hold(byte index, bool on) { var d = all.Find(x => x.index == index); if (d == null || d.caught == on) return; d.caught = on; if (on) { Hush(d); d.going = false; if (driven == d) driven = null; } }
+    // It went down in it, and comes back somewhere near you.
+    public void Swallow(byte index)
+    {
+        if (seen.TryGetValue(index, out var s)) { s.hidden = 1; s.ape.gameObject.SetActive(false); }
+        var d = all.Find(x => x.index == index); if (d == null || d.Gone) return; Hush(d); d.caught = d.frozen = d.mimic = false; d.eaten = true; d.gone = Mimic.Black; d.ape.gameObject.SetActive(false);
+    }
+    Vector3 Again(Dummy d)
+    {
+        if (!d.eaten) return d.Head + new Vector3(0, 0.3f, 0);
+        d.eaten = false; if (!Tunnels.In(me.Head)) return d.Head; for (int i = 0; i < 12; i++) { Vector3 at = me.Head + G.Turn(G.Up, i * 2.4f) * G.Forward * 1.4f; if (Tunnels.Inside(at, 0.4f) && !World.Sweep(me.Head, at, 0.2f, out _)) return at; } return me.Head;
     }
 
     public void Speak(Dummy d) { d.answer = Line.Talk; d.asked = Words.Kind.Nothing; d.question = null; d.sayIn = 0; }
@@ -153,13 +170,15 @@ public class Dummies
         if (d.gone > 0)
         {
             if ((d.gone -= dt) > 0) return;
-            d.ape.gameObject.SetActive(true); d.gone = 0; Put(d, d.Head + new Vector3(0, 0.3f, 0)); Sounds.Play("join", d.Head, 0.7f, 0.6f, 6); Answer(d, Line.Gasp, 0.5f);
+            d.ape.gameObject.SetActive(true); d.gone = 0; Put(d, Again(d)); Sounds.Play("join", d.Head, 0.7f, 0.6f, 6); Answer(d, Line.Gasp, 0.5f);
         }
         if (d.talks > 0) { d.talks -= dt; if (d.mouth != null) d.mouth.transform.position = G.U(d.Head); }
+        if (d.screams && Tunnels.In(me.Head)) Calm(d, false); if (d.mimic && Tunnels.In(d.Head)) Take(d, false); // there are no monsters in the tunnels
         if (d.found > 0 && !mimic.stare.On) d.found = 0;
         if (d.found > 0 && (d.found -= dt) <= 0 && !Scream(d)) mimic.stare.End();
         if (mimic.stare.On) { mimic.stare.Turn(d.ape, d.ape.Read(d.loco.turn * d.head)); Name(d.label, d.Head + new Vector3(0, 0.3f, 0)); return; }
         if (d.screams) Fly(d, dt);
+        else if (d.caught) { for (int i = 0; i < 2; i++) if (d.hands[i] is Vector3 h) d.hands[i] = h + new Vector3(Mathf.Sin(t * 23 + i * 2), Mathf.Sin(t * 19 + i), Mathf.Sin(t * 29 + i * 3)) * (dt * 0.25f); }
         else if (!d.frozen)
         {
             float speed = d == driven ? Drive(d, stick) : Think(d, dt);
@@ -217,7 +236,7 @@ public class Dummies
             // another place: next to you, or somewhere round here
             bool follow = d.mode == Mode.Follow; d.rest = follow ? Between(4, 9) : Between(1, 4);
             d.beside = G.Turn(G.Up, Between(0, 6.28f)) * G.Forward * (follow ? Between(1.3f, 2.6f) : Between(3, 9));
-            if (!follow) d.goal = new Vector3(Mathf.Clamp(my.x + d.beside.x, -Locomotion.Edge + 1, Locomotion.Edge - 1), my.y, Mathf.Clamp(my.z + d.beside.z, -Locomotion.Edge + 1, Locomotion.Edge - 1));
+            if (!follow) d.goal = Tunnels.Keep(new Vector3(my.x + d.beside.x, my.y, my.z + d.beside.z), 1);
         }
         if (d.mode == Mode.Follow) d.goal = me.Head + d.beside;
         Vector3 line = d.goal - my; line.y = 0; float dist = line.magnitude;

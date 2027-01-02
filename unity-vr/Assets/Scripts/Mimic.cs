@@ -266,14 +266,23 @@ public class Mimic
         if (scare) { grasp.Scare(); Sounds.Play("caught", null, 1); Buzz.Both(1, 1.2f); }
     }
 
-    // The host chooses. Everybody has the same chance, but nobody is taken twice in a row while there are others.
+    // There is no mimic in the tunnels: whoever goes down there with one is rid of it, and nothing flies at you there.
+    void Spare()
+    {
+        if (Now == State.Taken) Free();
+        if (stare.On) stare.End();
+        if (screamFor > 0) { screamFor = Mathf.Min(screamFor, 0.001f); others.wraith = null; }
+    }
+
+    // The host chooses, among those who are in the playground. Everybody has the same chance, but nobody is taken twice in a row while there are others.
     void Fate(float dt)
     {
         if (!net.Hosting || net.peers.Count == 0) { untilNext = Mathf.Max(untilNext, 60); return; }
         if (untilNext < 0) untilNext = firstWait;
         if ((untilNext -= dt) > 0) return;
         untilNext = Between(shortest, longest);
-        var who = new List<int> { 0 }; foreach (var k in net.peers.Keys) who.Add(k);
+        var who = new List<int>(); if (!Tunnels.In(loco.Head)) who.Add(0); foreach (var p in net.peers) if (!p.Value.Read(net.Clock, out var s) || !Tunnels.In(s.neck.p)) who.Add(p.Key);
+        if (who.Count == 0) { untilNext = 20; return; }
         if (who.Count > 2) who.Remove(last);
         last = who[dice.Next(who.Count)];
         if (last == 0) Take(); else net.Take((byte)last);
@@ -303,7 +312,7 @@ public class Mimic
     // soon: the owner wants the monster, so it comes after a few seconds and wherever the others are
     public void Take(bool soon)
     {
-        if (Now != State.You || !able || immune || nested || stare.On || hunted || here < (soon ? 3 : 25) || net.peers.Count == 0) return;
+        if (Now != State.You || Tunnels.In(loco.Head) || !able || immune || nested || stare.On || hunted || here < (soon ? 3 : 25) || net.peers.Count == 0) return;
         Now = State.Taken; left = soon ? 6 : Between(shortestStay, longestStay); turnsMonster = soon || dice.NextDouble() < monster; anywhere = soon;
         Control = Will = 0; struggle = 0; untilStruggle = Between(10, 16); screamIn = -1; carries = false; held[0] = held[1] = null; beat = 0; sayIn = Between(2.5f, 5); retarget = detour = avoid = stuck = 0; answered = true; friend = null; stuckAt = loco.Head;
         way = loco.bodyYaw;
@@ -329,7 +338,7 @@ public class Mimic
     // real, realTurns, headTurn: your own hands and head. can: you are in the playground and not reading the menu.
     public void Step(float dt, float t, Quaternion headTurn, Vector3?[] real, Quaternion[] realTurns, bool menu, bool can)
     {
-        here += dt; Fate(dt);
+        here += dt; Fate(dt); if (Tunnels.In(loco.Head)) Spare();
         able = can && !menu && !burst.Busy && (real[0] != null || real[1] != null);
         parrot.Step(dt, Now == State.You || Now == State.Taken && Control > 0.6f, dummySpeaks);
         ears.echo = dummySpeaks; Gazing(dt);
@@ -539,7 +548,7 @@ public class Mimic
         loco.velocity = Vector3.zero; hands[0] = hands[1] = null;
         if ((dead += dt) < blackAt + Black) return;
         ape.gameObject.SetActive(true); Now = State.You; talk.Possessed = false; fade = 1;
-        loco.Teleport(Game.StartSpot(net.MyNumber));
+        loco.Teleport(Tunnels.Again(loco.Head, net.MyNumber));
         Sounds.Play("breath", null, 0.7f, 1.2f); Buzz.Both(0.5f, 0.2f);
     }
 

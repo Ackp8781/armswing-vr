@@ -56,9 +56,9 @@ public class Peer
 public class Net : INetworkHandler
 {
     public const int MaxPlayers = 8;
-    const float SendEvery = 0.05f, Fine = 500; // positions travel in steps of 2 mm
-    const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5, Taken = 6, Changed = 7, Claim = 8, Challenge = 9, Proof = 10, Obeys = 11, Order = 12, Ordering = 13, Scream = 14, Puppets = 16, PuppetDid = 17, Bell = 18, AllBells = 19, Lurk = 20, Grabbed = 21, Here = 22, Found = 23, Limb = 24, Lake = 25, Cube = 26, Round = 27, Crown = 28, Inside = 29;
-    public const byte Bring = 1, Freeze = 2, Mimic = 3, Monster = 4, Kick = 5, Hour = 6, Yell = 7, Be = 8, Ban = 9, Rerank = 10, All = 255; // what the owner can order, see Owner.cs; who else may do what is in Ranks.cs
+    const float SendEvery = 0.05f, Fine = 500, Block = 64; // positions travel in steps of 2 mm, and as the number of a block of 64 m: the tunnels are far away
+    const byte Hello = 1, Welcome = 2, Named = 3, Moved = 4, Left = 5, Taken = 6, Changed = 7, Claim = 8, Challenge = 9, Proof = 10, Obeys = 11, Order = 12, Ordering = 13, Scream = 14, Puppets = 16, PuppetDid = 17, Bell = 18, AllBells = 19, Lurk = 20, Grabbed = 21, Here = 22, Found = 23, Limb = 24, Lake = 25, Cube = 26, Round = 27, Crown = 28, Inside = 29, Flood = 30;
+    public const byte Bring = 1, Freeze = 2, Mimic = 3, Monster = 4, Kick = 5, Hour = 6, Yell = 7, Be = 8, Ban = 9, Rerank = 10, Pour = 11, All = 255; // what the owner can order, see Owner.cs; who else may do what is in Ranks.cs
 
     public readonly Dictionary<byte, Peer> peers = new Dictionary<byte, Peer>();
     public bool Running { get; private set; }
@@ -98,6 +98,10 @@ public class Net : INetworkHandler
     public event Action<Vector3, float, float> PoolIs;
     // Who has the hunter inside, see Nest.cs: what it does there, in whom, for how long, and the number that its ways come from.
     public event Action<byte, byte, float, byte> NestIs;
+    // The goo in the tunnels, see Goo.cs: what it does, with whom (a test dummy has Goo.Puppet more than its number), for how long, where its heart is, and how big it is.
+    // turn: counts what it has done, so what arrives late does not take it back. roars: how often it has noticed somebody. seed: what its ways come from.
+    public struct Ooze { public byte stage, who, seed, limbs, roars, turn, way; public sbyte x, z; public float age, off, reach, eaten, speed; public bool hunts; }
+    public event Action<Ooze> OozeIs; public event Action<Vector3> Poured; // the owner calls it to this place, or sends it away
     public event Action Lost;                   // the connection to the host broke
 
     NetworkDriver driver;
@@ -289,10 +293,11 @@ public class Net : INetworkHandler
     {
         byte f = r.ReadByte(); t = new Torn { side = (byte)(f & 1), fresh = (f & 2) != 0, flip = (f & 4) != 0, way = (byte)(f >> 3), along = r.ReadShort() / Fine };
         t.a = Spot(ref r); t.b = Spot(ref r); t.c = Spot(ref r); t.d = Spot(ref r); t.speed = Spot(ref r); t.back = Spot(ref r);
-        return !r.HasFailedReads && t.way <= (byte)Arms.Way.Loose && t.along >= 0 && t.along <= Ape.UpperLength + Ape.ForeLength;
+        return !r.HasFailedReads && t.way <= (byte)Arms.Way.Fused && t.along >= 0 && t.along <= Ape.UpperLength + Ape.ForeLength;
     }
-    static void Spot(ref DataStreamWriter w, Vector3 v) { w.WriteShort(Step(v.x)); w.WriteShort(Step(v.y)); w.WriteShort(Step(v.z)); }
-    static Vector3 Spot(ref DataStreamReader r) => new Vector3(r.ReadShort(), r.ReadShort(), r.ReadShort()) / Fine;
+    static sbyte In(float v) => (sbyte)Mathf.Clamp(Mathf.RoundToInt(v / Block), sbyte.MinValue, sbyte.MaxValue);
+    static void Spot(ref DataStreamWriter w, Vector3 v) { sbyte x = In(v.x), z = In(v.z); w.WriteByte((byte)x); w.WriteByte((byte)z); w.WriteShort(Step(v.x - x * Block)); w.WriteShort(Step(v.y)); w.WriteShort(Step(v.z - z * Block)); }
+    static Vector3 Spot(ref DataStreamReader r) { var block = new Vector3((sbyte)r.ReadByte(), 0, (sbyte)r.ReadByte()) * Block; return block + new Vector3(r.ReadShort(), r.ReadShort(), r.ReadShort()) / Fine; }
 
     // False when there is no room for it now, so it has to be tried again.
     public bool SendPool(byte to, Vector3 at, float area, float idle)
@@ -318,6 +323,22 @@ public class Net : INetworkHandler
     public bool Marked(byte number) => marked.Contains(number);
     public void Mark(byte number) { if (Hosting && number != 0) marked.Add(number); }
     public void Unmark(byte number) => marked.Remove(number);
+    public void SendOoze(Ooze o, bool must)
+    {
+        if (!Hosting) return;
+        foreach (var l in links) if (l.number != 0 && driver.BeginSend(must ? sure : fast, l.link, out var w) == 0)
+        {
+            w.WriteByte(Flood); w.WriteByte(0); w.WriteByte(o.stage); w.WriteByte(o.who); w.WriteByte(o.seed); w.WriteByte(o.limbs); w.WriteByte(o.roars); w.WriteByte(o.turn); w.WriteByte((byte)(o.way | (o.hunts ? 4 : 0))); w.WriteByte((byte)o.x); w.WriteByte((byte)o.z);
+            w.WriteFloat(o.age); w.WriteShort(Step(o.off)); w.WriteShort(Step(o.reach)); w.WriteShort(Step(o.eaten)); w.WriteShort(Step(o.speed)); driver.EndSend(w);
+        }
+    }
+    static bool ReadOoze(ref DataStreamReader r, out Ooze o)
+    {
+        o = new Ooze { stage = r.ReadByte(), who = r.ReadByte(), seed = r.ReadByte(), limbs = r.ReadByte(), roars = r.ReadByte(), turn = r.ReadByte() }; byte w = r.ReadByte(); o.way = (byte)(w & 3); o.hunts = (w & 4) != 0; o.x = (sbyte)r.ReadByte(); o.z = (sbyte)r.ReadByte();
+        o.age = r.ReadFloat(); o.off = r.ReadShort() / Fine; o.reach = r.ReadShort() / Fine; o.eaten = r.ReadShort() / Fine; o.speed = r.ReadShort() / Fine;
+        return !r.HasFailedReads && w < 8 && o.stage <= (byte)Goo.Stage.Drains && (o.who < MaxPlayers || o.who >= Goo.Puppet && o.who < Goo.Puppet + MaxPuppets) && o.limbs <= Goo.Arms_ && o.age >= 0 && o.age < 36000
+            && o.off >= 0 && o.off <= Tunnels.Cell && o.reach >= -10 && o.reach <= GooLook.Most + 8 && o.eaten >= 0 && o.eaten <= 1 && o.speed >= 0 && o.speed < 8;
+    }
     public void SendLurk(Vector3 at, Quaternion way)
     {
         if (!Hosting) return;
@@ -412,13 +433,14 @@ public class Net : INetworkHandler
     static bool ReadOrder(ref DataStreamReader r, out byte what, out Vector3 v)
     {
         what = r.ReadByte(); v = new Vector3(r.ReadFloat(), r.ReadFloat(), r.ReadFloat());
-        return !r.HasFailedReads && Mathf.Abs(v.x) < 1000 && Mathf.Abs(v.y) < 1000 && Mathf.Abs(v.z) < 1000; // also false for what is not a number
+        return !r.HasFailedReads && Mathf.Abs(v.x) < 8192 && Mathf.Abs(v.y) < 1000 && Mathf.Abs(v.z) < 8192; // the tunnels are far away. Also false for what is not a number
     }
 
     // Host only: does what the owner (by) wants, or somebody with another rank, as far as that rank goes.
     void Obey(byte by, byte what, byte who, Vector3 v)
     {
         byte rank = RankOf(by); if (!Ranks.May(rank, what)) return;
+        if (what == Pour) { Poured?.Invoke(v); return; }
         if (what != Hour && who != by && RankOf(who) >= rank) return; // nobody can do anything to their equals or to those above them
         if (what == Hour)
         {
@@ -545,6 +567,7 @@ public class Net : INetworkHandler
         }
         else if (kind == Lurk) { var p = Place(ref r); if (!r.HasFailedReads) Lurks?.Invoke(p.p, p.q); }
         else if (kind == Inside) { byte stage = r.ReadByte(), whom = r.ReadByte(); float age = r.ReadFloat(); byte seed = r.ReadByte(); if (!r.HasFailedReads && stage <= (byte)Nest.Stage.Stirs && whom < MaxPlayers && age >= 0 && age < 3600) NestIs?.Invoke(stage, whom, age, seed); }
+        else if (kind == Flood) { if (ReadOoze(ref r, out var o)) OozeIs?.Invoke(o); }
         else if (kind == Limb && who != MyNumber) { if (ReadTorn(ref r, out var torn)) TornIs?.Invoke(who, torn); }
         else if (kind == Obeys && who == MyNumber) { byte rank = r.ReadByte(); Given = r.HasFailedReads ? Ranks.Owner : rank <= Ranks.Owner ? rank : Ranks.None; } // an older host only knows the owner
         else if (kind == Crown)
@@ -604,8 +627,8 @@ public class Net : INetworkHandler
     }
 
     static short Step(float v) => (short)Mathf.Clamp(Mathf.RoundToInt(v * Fine), short.MinValue, short.MaxValue);
-    static void Place(ref DataStreamWriter w, Pose3 p) { w.WriteShort(Step(p.p.x)); w.WriteShort(Step(p.p.y)); w.WriteShort(Step(p.p.z)); Turn(ref w, p.q); }
-    static Pose3 Place(ref DataStreamReader r) { var p = new Vector3(r.ReadShort(), r.ReadShort(), r.ReadShort()) / Fine; return new Pose3(p, Turn(ref r)); }
+    static void Place(ref DataStreamWriter w, Pose3 p) { Spot(ref w, p.p); Turn(ref w, p.q); }
+    static Pose3 Place(ref DataStreamReader r) { var p = Spot(ref r); return new Pose3(p, Turn(ref r)); }
     static void Turn(ref DataStreamWriter w, Quaternion q) { for (int i = 0; i < 4; i++) w.WriteShort((short)Mathf.RoundToInt(Mathf.Clamp(q[i], -1, 1) * 32767)); }
     static Quaternion Turn(ref DataStreamReader r)
     {

@@ -8,7 +8,7 @@ public class Monster : MonoBehaviour
     public Transform[] upper, fore, hand, fingers; // left, right
     public Renderer skin;
     public Legs legs;                              // only the hunter has them; the loading screen shows nothing that far down
-    public Transform[] halos;                      // the shine of its eyes, only seen from far away
+    public Transform[] halos;                      // the shine of its eyes, only seen from far away, and only on the loading screen
     public Vector3 lamp;                           // the lamp above it, in map coordinates
     public float yaw;                              // which way the body faces; 0 is +z on the map
 
@@ -39,6 +39,9 @@ public class Monster : MonoBehaviour
     float near, nextLook, tilt, swing, swingSpeed;
     bool begun; Transform rings;
 
+    // The eyes of the hunter do not shine by themselves: only the light of the playground and your torch fall on them.
+    MaterialPropertyBlock dull; public static readonly Color Dim = new Color(0.30f, 0.28f, 0.25f); static MaterialPropertyBlock Dull() { var b = new MaterialPropertyBlock(); b.SetFloat("_Glow", 0); b.SetColor("_Color", Dim); return b; }
+
     // A slow random value from -1 to 1. Every line has its own rhythm.
     static float Drift(float t, float line) => Mathf.Clamp(Mathf.PerlinNoise(t, line * 7.31f) * 2 - 1, -1, 1);
 
@@ -53,8 +56,8 @@ public class Monster : MonoBehaviour
         Vector3 feet = player - G.U(transform.position);
         float away = new Vector2(feet.x, feet.z).magnitude;
         near = s.bend;
-        bool eaten = gulp.w > 0 && Vector3.Dot(head.position - (Vector3)gulp, throat) > -0.3f; if (s.free) { if (rings == null) rings = head.Find("Rings"); if (rings != null) rings.localScale = eaten ? Vector3.zero : Vector3.one; }
-        foreach (var h in halos) h.localScale = new Vector3(1, 1, 0) * (eaten ? 0 : 0.03f + 0.17f * G.Smooth(5, 16, away)) + Vector3.forward;
+        bool eaten = gulp.w > 0 && Vector3.Dot(head.position - (Vector3)gulp, throat) > -0.3f; if (s.free) { if (rings == null) rings = head.Find("Rings"); if (rings != null) { rings.localScale = eaten ? Vector3.zero : Vector3.one; dull ??= Dull(); rings.GetComponent<Renderer>().SetPropertyBlock(dull); } }
+        foreach (var h in halos) h.localScale = new Vector3(1, 1, 0) * (s.free ? 0 : 0.03f + 0.17f * G.Smooth(5, 16, away)) + Vector3.forward;
 
         // the head stays still, then jumps to where you are now
         var want = new Vector2(Mathf.Clamp(G.Wrap(way - yaw), -1.25f, 1.25f), Mathf.Clamp(Mathf.Atan2(-to.y, Mathf.Max(flat, 0.3f)), -0.6f, 0.95f));

@@ -18,7 +18,9 @@ public static class NestCheck
     public class Player
     {
         public Net net = new Net(); public Locomotion loco = new Locomotion(); public Bells bells; public Nest nest; public Mimic mimic; public Grasp grasp; public Burst burst; public Arms arms; public Ape ape; public Others others;
-        public Quaternion view = Quaternion.identity; public Vector3?[] hands = { V(-0.3, 0.9, -0.45), V(0.3, 0.9, -0.45) }; public bool there = true; public int died; readonly Vector3?[] none = new Vector3?[2];
+        public Goo goo; public Tunnels it; public Dummies dummies; public float voice; public readonly System.Diagnostics.Stopwatch took = new System.Diagnostics.Stopwatch(); // only for somebody in the tunnels: voice is how loud you speak, took is the time that the goo needs
+        public Quaternion view = Quaternion.identity; public Vector3?[] hands = { V(-0.3, 0.9, -0.45), V(0.3, 0.9, -0.45) }; public bool there = true; public int died; public readonly Pose3?[] put = new Pose3?[2]; public bool[] grips; // put: a hand that is somewhere else than where it hangs by itself. grips: they may take hold of an arm
+        readonly Vector3?[] none = new Vector3?[2];
         public Player(Game g, bool first, int seed)
         {
             T Copy<T>(T o, Transform p = null) where T : UnityEngine.Object => first ? o : UnityEngine.Object.Instantiate(o, p);
@@ -27,12 +29,20 @@ public static class NestCheck
             mimic = new Mimic(net, new Talk(() => null), loco, ape, others, burst, grasp, seed); mimic.firstWait = 1e9f; mimic.untilNextForCheck = 1e9f; ape.TuckNeck();
             loco.headLocal = new Vector3(0, 1.2f, 0); bells.Begin(net, loco, mimic, others, grasp, seed); arms.Begin(net, ape, others, grasp, g.camcorder); nest.Begin(net, loco, mimic, others, ape, bells, burst, grasp, arms.blood, g.camcorder, seed); bells.nest = nest; bells.burst = burst; bells.Died += () => died++;
         }
+        // With the tunnels and what lives there.
+        public Player Below(Game g, bool first, int seed)
+        {
+            it = first ? g.tunnels : UnityEngine.Object.Instantiate(g.tunnels); goo = first ? g.goo : UnityEngine.Object.Instantiate(g.goo); goo.look.tunnels = it; dummies = new Dummies(net, loco, mimic, g.otherApe, burst, seed); arms.dummies = dummies;
+            goo.Begin(net, loco, mimic, others, arms, dummies, ape, grasp, g.camcorder, it, seed); goo.Died += arms.Died; goo.Died += () => died++; goo.Voice = n => n == net.MyNumber ? voice : 0; return this;
+        }
         public void Step(float t)
         {
-            mimic.Step(Dt, t, view, hands, new[] { Quaternion.identity, Quaternion.identity }, false, true); loco.sits = nest.Holds;
-            if (nest.Holds) { loco.velocity = Vector3.zero; loco.Step(Dt, none); }
-            ape.PoseBody(new Pose3(loco.Head - new Vector3(0, 0.15f, 0), G.Turn(G.Up, G.Heading(view) + Mathf.PI))); for (int i = 0; i < 2; i++) ape.PoseArm(i, new Pose3(loco.Head + view * V(i == 0 ? -0.3 : 0.3, -0.35, -0.45), view));
-            net.Step(Dt, ape.Read(view)); others.Step(net, loco.Head); bells.Step(Dt, t, view, none, there, false); nest.Step(Dt, t, view, there); arms.Step(Dt, t, loco.Head, view * G.Forward); burst.Step(Dt, t, loco.Head, view * G.Forward);
+            mimic.Step(Dt, t, view, hands, new[] { Quaternion.identity, Quaternion.identity }, false, true); loco.sits = nest.Holds || goo != null && goo.Holds;
+            if (grips != null) arms.Grip(hands, grips, goo == null || !goo.Holds, false); if (loco.sits) { loco.velocity = Vector3.zero; loco.Step(Dt, none); }
+            ape.PoseBody(new Pose3(loco.Head - new Vector3(0, 0.15f, 0), G.Turn(G.Up, G.Heading(view) + Mathf.PI))); for (int i = 0; i < 2; i++) ape.PoseArm(i, put[i] ?? new Pose3(loco.Head + view * V(i == 0 ? -0.3 : 0.3, -0.35, -0.45), view));
+            net.Step(Dt, ape.Read(view)); others.Step(net, loco.Head); bells.Step(Dt, t, view, none, there, false); nest.Step(Dt, t, view, there);
+            if (goo != null) { dummies.Step(Dt, t, view, Vector2.zero); foreach (var d in dummies.all) it.Also(d.Head); it.Step(Dt, t, loco, false); took.Start(); goo.Step(Dt, t, view, there && mimic.Now == Mimic.State.You); took.Stop(); }
+            arms.Step(Dt, t, loco.Head, view * G.Forward); burst.Step(Dt, t, loco.Head, view * G.Forward);
         }
         public void Face(Vector3 at) { Vector3 w = at - loco.Head; view = Quaternion.LookRotation(-w.normalized, Vector3.up); }
     }

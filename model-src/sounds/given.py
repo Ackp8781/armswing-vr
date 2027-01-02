@@ -3,6 +3,7 @@
 usage: python -I given.py FIRST SECOND OUT     FIRST: the long scream, SECOND: the short one (video or sound files); needs numpy and imageio_ffmpeg
        python -I given.py SONG OUT             SONG: the one for the stare
        python -I given.py SONG OUT escape      SONG: the one for the last ten seconds
+       python -I given.py SONG OUT theme       SONG: the one that goes round the hunter
 """
 import sys, subprocess
 import numpy as np, imageio_ffmpeg
@@ -33,6 +34,17 @@ def last(file, out):
     subprocess.run([FF, '-v', 'error', '-y', '-f', 'f32le', '-ac', '2', '-ar', str(R), '-i', '-', '-c:a', 'libvorbis', '-q:a', '5', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', out], input=x.astype('f4').tobytes(), check=True)
     print(out, f'{len(x) / R:.2f} s, rms {np.sqrt((x ** 2).mean()):.2f}, top {np.abs(x).max():.2f}')
 
-if __name__ == '__main__' and sys.argv[-1] == 'escape': last(sys.argv[1], sys.argv[2] + '/escape_loop.ogg')
+# Its notes come every 0.1995 s. The loop is exactly forty of them, and the end fades into what was before the beginning, so the next note comes on time and nobody hears where it goes round.
+NOTE, FIRST, NOTES = 0.1995, 0.4035, 40
+def theme(file, out):
+    raw = subprocess.run([FF, '-v', 'error', '-i', file, '-vn', '-f', 'f32le', '-ac', '1', '-ar', str(R), '-'], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, 'f4').astype(float); a = int(FIRST * R) - 400; b = a + round(NOTE * NOTES * R); n = int(0.16 * R)   # 400: a little before the note, so its beginning stays whole
+    k = np.linspace(0, 1, n); y = x[a:b].copy(); y[-n:] = x[b - n:b] * np.cos(k * np.pi / 2) + x[a - n:a] * np.sin(k * np.pi / 2)
+    y *= min(0.9 / np.abs(y).max(), 0.2 / np.sqrt((y ** 2).mean()))
+    subprocess.run([FF, '-v', 'error', '-y', '-f', 'f32le', '-ac', '1', '-ar', str(R), '-i', '-', '-c:a', 'libvorbis', '-q:a', '6', '-map_metadata', '-1', '-fflags', '+bitexact', '-flags:a', '+bitexact', out], input=y.astype('f4').tobytes(), check=True)
+    print(out, f'{len(y) / R:.3f} s, rms {np.sqrt((y ** 2).mean()):.2f}, top {np.abs(y).max():.2f}')
+
+if __name__ == '__main__' and sys.argv[-1] == 'theme': theme(sys.argv[1], sys.argv[2] + '/theme_loop.ogg')
+elif __name__ == '__main__' and sys.argv[-1] == 'escape': last(sys.argv[1], sys.argv[2] + '/escape_loop.ogg')
 elif __name__ == '__main__' and len(sys.argv) == 3: song(sys.argv[1], sys.argv[2] + '/stare_loop.ogg')
 elif __name__ == '__main__': cut(sys.argv[1], sys.argv[3] + '/demon_1.ogg'); cut(sys.argv[2], sys.argv[3] + '/caught_1.ogg')

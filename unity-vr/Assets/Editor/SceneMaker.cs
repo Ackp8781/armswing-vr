@@ -142,6 +142,7 @@ public static class SceneMaker
         game.bells = Bells(game);
         game.nest = Nest(face);
         game.escape = Escape(game, parts["Skin"]);
+        game.tunnels = Tunnels(game); game.goo = Goo(game.tunnels);
         game.grasp = Hold(cam.transform);
         game.menu = new GameObject("Menu").AddComponent<Menu>();
         game.menu.quad = Resources.GetBuiltinResource<Mesh>("Quad.fbx");
@@ -159,6 +160,23 @@ public static class SceneMaker
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(LoadingPath, true), new EditorBuildSettingsScene(ScenePath, true) };
         AssetDatabase.SaveAssets();
         Debug.Log("[game] scenes built");
+    }
+
+    // The second level: only the pieces, the game lays them (Tunnels.cs).
+    static Tunnels Tunnels(Game game)
+    {
+        var it = new GameObject("Tunnels").AddComponent<Tunnels>(); TunnelMaker.Build(out var shapes, out var waters); it.shapes = shapes.Select(m => m == null ? null : Save(m, m.name)).ToArray(); it.waters = waters.Select(m => m == null ? null : Save(m, m.name)).ToArray(); it.lamp = Save(TunnelMaker.Lamp(), "tunnel_lamp");
+        Material Look(string name, int kind) { var m = Paint("Game/Tunnel", name, "brick"); m.SetTexture("_Stone", Picture("stone")); m.SetFloat("_Kind", kind); return m; }
+        it.wall = Look("tunnel_wall", 0); it.water = Look("tunnel_water", 1); it.bulb = Look("tunnel_lamp", 2); it.mood = game.mood; it.cam = game.cam;
+        it.outside = new[] { "Sky", "Stars", "Fog banks", "Tall grass" }.Select(n => game.playground.transform.Find(n).GetComponent<Renderer>()).ToArray();
+        return it;
+    }
+
+    // What lives there. It makes its shapes itself when the game starts (GooLook.cs).
+    static Goo Goo(Tunnels tunnels)
+    {
+        var look = new GameObject("Goo").AddComponent<GooLook>(); look.tunnels = tunnels; look.skin = Paint("Game/Goo", "goo", null); look.eye = Paint("Game/Goo eye", "goo_eye", null); look.hand = Paint("Game/Goo hand", "goo_hand", null);
+        var it = look.gameObject.AddComponent<Goo>(); it.look = look; return it;
     }
 
     static void NoSky()
@@ -413,6 +431,7 @@ public static class SceneMaker
             var s = (AudioImporter)AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(id));
             var how = s.defaultSampleSettings; bool round = s.assetPath.EndsWith("_loop.ogg");
             how.loadType = round ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad; how.compressionFormat = AudioCompressionFormat.Vorbis; how.quality = 0.7f; how.preloadAudioData = true;
+            if (s.assetPath.EndsWith("theme_loop.ogg")) { how.loadType = AudioClipLoadType.DecompressOnLoad; how.compressionFormat = AudioCompressionFormat.PCM; } // music: nothing may be lost where it goes round
             s.defaultSampleSettings = how; s.SaveAndReimport();
         }
     }
@@ -841,7 +860,7 @@ public static class SceneMaker
             if (skin) mesh.SetUVs(3, mesh.vertices); // where each corner is on the resting monkey: blood from a pool sticks to places there
             mesh.RecalculateBounds(); return Save(mesh, kind + name);
         }
-        var body = bones.Select(b => Rest(b).inverse).ToArray(); it.whole = Build("skin", "arm_", body); it.wholeOwn = Build("skinown", "arm_", body);
+        var body = bones.Select(b => Rest(b).inverse).ToArray(); it.whole = Build("skin", "arm_", body); it.wholeOwn = Build("skinown", "arm_", body); it.bare = Build("bare", "arm_", body); it.bareOwn = Build("ownbare", "arm_", body);
         it.sides = new[] { "L", "R" }.Select(s =>
         {
             Pack.Table shreds = p["shreds_" + s], middle = p["stump_" + s + "_middle"]; Matrix4x4[] Raw(int first) => new[] { Matrix4x4.identity, Rest("Upper" + s).inverse }.Concat(Enumerable.Range(first, 4).Select(i => Matrix4x4.Translate(-At(shreds, i * 2)))).ToArray();

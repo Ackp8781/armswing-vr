@@ -80,6 +80,7 @@ public class Nest : MonoBehaviour
         if (Rules) bells.Emerge(at, yaw, Burst.Stands, who);
     }
 
+    bool Below => Tunnels.In(Who == net.MyNumber ? loco.Head : net.peers.TryGetValue(Who, out var p) && p.Read(net.Clock, out var s) ? s.neck.p : Vector3.zero);
     Ape Body => Who == net.MyNumber ? own : net.peers.TryGetValue(Who, out var p) ? others.Find(p) : null;
 
     // headTurn: how you hold your head. ready: nothing else is going on that it would have to wait for.
@@ -89,14 +90,15 @@ public class Nest : MonoBehaviour
         Age += dt; var body = Body;
         if (Rules)
         {
-            if (Who != net.MyNumber && !net.peers.ContainsKey(Who)) { End(); bells.Return(6); return; }
+            if (Who != net.MyNumber && !net.peers.ContainsKey(Who) || Below) { // or they went down into the tunnels, where it does not follow
+                End(); bells.Return(6); return; }
             if (Now == Stage.Enters && Age >= Long) { Set(Stage.Inside, Who, 0, seed); leaveAt = Between(shortest, longest); tellIn = 0; }
             else if (Now == Stage.Inside && Age >= leaveAt && ready && bells.Rest <= 0) { Set(Stage.Stirs, Who, 0, seed); tellIn = 0; }
             else if (Now == Stage.Stirs && Age > GivesUp) { End(); bells.Return(3); return; }
         }
         else if (Now == Stage.Enters && Age >= Long) Set(Stage.Inside, Who, Age - Long, seed);
         Tell(dt);
-        if (Now == Stage.Stirs && Mine && Age >= Stirring && ready)
+        if (Now == Stage.Stirs && Mine && Age >= Stirring && ready && !Below)
         {
             Vector3 to = view * G.Forward; float near = 12; foreach (var p in net.peers.Values) if (p.Read(net.Clock, out var s) && Vector3.Distance(s.neck.p, loco.Head) < near) { near = Vector3.Distance(s.neck.p, loco.Head); to = s.neck.p - loco.Head; }
             if (mimic.BreakOpen(Mathf.Atan2(to.x, to.z), Age > 12, out var at, out float yaw)) { Out(at, yaw); return; }

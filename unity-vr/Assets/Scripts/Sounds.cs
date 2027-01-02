@@ -26,6 +26,7 @@ public class Sounds : MonoBehaviour
     // 0 to 1: how little you hear of anything, because you are dead. The controllers keep still as well then.
     static float deaf; public static float Deaf { get => deaf; set { if (deaf == value) return; deaf = value; AudioListener.volume = 1 - value; } }
     public static event Action<string, Vector3, float> Heard; // for the checks: name, place, how loud
+    public static float HeardPitch, HeardNear;             // and how high that one was, and up to how far away it is at its loudest
 
     void Awake() => Learn();
     public void Learn() { foreach (var g in groups) all[g.name] = g; }
@@ -73,7 +74,7 @@ public class Sounds : MonoBehaviour
     public static void Play(string name, Vector3? at, float volume = 1, float pitch = 1, float near = 1.5f, string tag = null)
     {
         if (quiet || volume < 0.01f) return;
-        Heard?.Invoke(name, at ?? Vector3.zero, volume);
+        HeardPitch = pitch; HeardNear = near; Heard?.Invoke(name, at ?? Vector3.zero, volume);
         var clip = Pick(name);
         if (clip == null || !Application.isPlaying) return;
         var v = Free(); v.tag = tag; v.held = false;
@@ -90,7 +91,7 @@ public class Sounds : MonoBehaviour
         if (v == null)
         {
             if (volume < 0.005f) return;
-            Heard?.Invoke(name, at ?? Vector3.zero, volume);
+            HeardPitch = pitch; HeardNear = near; Heard?.Invoke(name, at ?? Vector3.zero, volume);
             var clip = Pick(name);
             if (clip == null || !Application.isPlaying) return;
             v = Free(); v.tag = key; v.held = true;

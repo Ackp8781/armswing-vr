@@ -36,6 +36,8 @@ public class Feel
         Sounds.Hold("rush", "rush", null, wind < 0.02f ? 0 : wind, 0.8f + 0.06f * Mathf.Min(speed, 9));
         if (loco.Sliding && speed > 0.8f && (slid += dt) > 0.05f) { slid = 0; Buzz.Both(Mathf.Min(0.3f, 0.04f * speed), 0.06f); }
 
+        if (Tunnels.In(head)) { hour = -1; Asked(online); return; } // what is to be heard down there, Tunnels.cs plays
+
         // the night. The crickets fall silent when the lamps go out
         float s = Sun.Now, day = Sun.Day(s), on = Sun.Lamps(s), power = Mood.LampPower(t), dark = (1 - G.Smooth(0, 0.2f, power)) * (1 - day) * on;
         Hours(s, day, head, t, dt);
@@ -55,7 +57,12 @@ public class Feel
         if (Sounds.Every(t, dt, 47, 24.4f)) { Sounds.Play("thunder", null, 0.5f, 0.85f); Buzz.Both(0.10f, 0.7f); }
         if (Sounds.Every(t, dt, 29, 11)) Sounds.Play("tree", Around(head, 16, t), 0.6f, 0.9f, 5);
 
-        // somebody wants to be your friend
+        Asked(online);
+    }
+
+    // somebody wants to be your friend
+    void Asked(Online online)
+    {
         int now = 0;
         foreach (var f in online.friends) if (f.bond == Online.Bond.AsksYou) now++;
         if (now > asks && asks >= 0) { Sounds.Play("request", null, 0.4f, 0.8f); Buzz.Both(0.4f, 0.12f); }

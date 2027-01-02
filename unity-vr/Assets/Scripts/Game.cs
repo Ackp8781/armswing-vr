@@ -38,6 +38,8 @@ public class Game : MonoBehaviour
     public Nest nest;
     public Arms arms;
     public Escape escape;
+    public Tunnels tunnels;
+    public Goo goo;
     bool told, frozen, wasOnline;
     readonly bool[] grips = new bool[2]; Vector2 leftStick; bool yDown;
     public Feel feel;
@@ -67,6 +69,9 @@ public class Game : MonoBehaviour
         arms.Begin(online.net, playerApe, others, grasp, camcorder); arms.dummies = dummies; mimic.Died += arms.Died; bells.Died += arms.Died;
         nest.Begin(online.net, loco, mimic, others, playerApe, bells, burst, grasp, arms.blood, camcorder, System.Environment.TickCount + 3); bells.nest = nest; bells.burst = burst;
         escape.Begin(online.net, loco, mimic, arms, bells, grasp, playerApe, System.Environment.TickCount + 2); escape.Died += arms.Died;
+        owner.level = () => { if (Tunnels.In(loco.Head)) Rise(); else Descend((byte)Random.Range(0, 256)); };
+        escape.Below += Descend; tunnels.Sank += Rise;
+        goo.Begin(online.net, loco, mimic, others, arms, dummies, playerApe, grasp, camcorder, tunnels, System.Environment.TickCount + 4); goo.Voice = bells.Voice; goo.Died += arms.Died; owner.goo = goo;
         online.net.Ordered += Obey;
         online.RankIs += rank => { grasp.Tell(rank > 0 ? Ranks.Title(rank) : "RANK REMOVED", "", 5); Sounds.Play(rank > 0 ? "bell" : "close", null, 0.7f, 0.7f); Buzz.Both(0.6f, 0.3f); };
         online.Joined += () => { arms.Open(); mimic.Joined(); if (!told) { told = true; if (Parrot.Allowed) grasp.Tell("THE MIMIC CAN REPEAT YOUR VOICE", "Off switch: menu, MIMIC VOICE", 6); } loco.Teleport(StartSpot(online.net.MyNumber)); Sounds.Play("notice", null, 0.5f, 0.6f); Buzz.Both(0.4f, 0.2f); };
@@ -89,16 +94,16 @@ public class Game : MonoBehaviour
         if (!waiting && !mimic.Blind) Buttons(); else { yDown = false; for (int i = 0; i < 2; i++) grips[i] = triggers[i] = false; leftStick = Vector2.zero; }
         for (int i = 0; i < 2; i++) if (waiting) hands[i] = null; else ReadHand(i);
         bool yours = (mimic.Now == Mimic.State.You || mimic.Mine); // your body does what you want
-        bool may = yours && !nest.Holds && !waiting && !menu.Open && !owner.Open; var free = arms.Grip(hands, grips, may, !yours);
+        bool may = yours && !nest.Holds && !goo.Holds && !waiting && !menu.Open && !owner.Open; var free = arms.Grip(hands, grips, may, !yours);
         owner.Step(dt, hands, handTurns, yDown, free); others.allNames = owner.names;
         if (owner.Open) arms.Open(); // it hangs on one hand, and the other one presses
         mimic.Step(dt, t, headTurn, hands, handTurns, menu.Open, !waiting); // the body may listen to somebody else
         if (blind != (mimic.Blind && !waiting)) { blind = !blind; Darken(cam, blind); }
         Sounds.Deaf = mimic.Deaf; online.talk.Deaf = mimic.Deaf > 0.5f;
         arms.Hide(mimic.hands); mimic.busy = arms.Busy;
-        escape.Grab(mimic.hands, mimic.turns, free, may && !owner.Open && !frozen); loco.sits = arms.Busy || escape.Held >= 0 || nest.Holds;
+        escape.Grab(mimic.hands, mimic.turns, free, may && !owner.Open && !frozen); loco.sits = arms.Busy || escape.Held >= 0 || nest.Holds || goo.Holds;
         if (frozen || escape.Out) loco.velocity = Vector3.zero;
-        else if (nest.Holds) { loco.velocity = new Vector3(0, Mathf.Min(0, loco.velocity.y), 0); loco.Step(Mathf.Min(dt, 0.05f), noHands); } // it has you, and you only sink to the ground
+        else if (nest.Holds || goo.Holds) { loco.velocity = new Vector3(0, Mathf.Min(0, loco.velocity.y), 0); loco.Step(Mathf.Min(dt, 0.05f), noHands); } // it has you, and you only sink to the ground
         else if (mimic.Carries) loco.Carry(Mathf.Min(dt, 0.05f), mimic.habits.Went, mimic.habits.High);
         else if (owner.Flies && (mimic.Now == Mimic.State.You || mimic.Mine)) loco.Glide(Mathf.Min(dt, 0.05f), owner.Push(loco.turn * headTurn, dummies.driven != null ? Vector2.zero : leftStick), owner.ghost);
         else if (mimic.Now != Mimic.State.Dead) loco.Step(Mathf.Min(dt, 0.05f), mimic.hands);
@@ -106,7 +111,7 @@ public class Game : MonoBehaviour
         PoseAvatar(playerApe, loco, mimic.head, arms.Shown(mimic.hands), mimic.turns, dt);
         PlaceCamera();
         // what the owner of a server did to you ends with it
-        if (online.net.Running != wasOnline) { wasOnline = online.net.Running; frozen = false; Sun.Fixed = null; owner.Fresh(); dummies.Clear(); arms.Open(); }
+        if (online.net.Running != wasOnline) { wasOnline = online.net.Running; frozen = false; Sun.Fixed = null; owner.Fresh(); dummies.Clear(); arms.Open(); goo.Clear(); }
         if (!online.isOwner && dummies.all.Count > 0) dummies.Clear();
         online.Step(dt);
         var mine = playerApe.Read(loco.turn * mimic.head);
@@ -117,15 +122,18 @@ public class Game : MonoBehaviour
         online.talk.Step(dt, loco.Head, loco.turn * headTurn);
         if (!waiting) settled += dt;
         if (settled > 2 && online.needsName && !menu.Open && !menu.later) menu.Toggle(loco, headTurn); // first time: choose a name
-        bells.Step(dt, t, mimic.head, mimic.hands, !waiting && !menu.Open && !menu.Choosing && !mimic.stare.On && !mimic.Hunted && !escape.Ending, menu.Open);
-        nest.Step(dt, t, mimic.head, !waiting && !mimic.stare.On && !mimic.Hunted && !escape.Ending);
+        if (dummies.all.Count > 0) foreach (var d in dummies.all) tunnels.Also(d.Head);
+        tunnels.Step(dt, t, loco, !waiting && mimic.Now == Mimic.State.You && !owner.ghost && !goo.Holds);
+        goo.Step(dt, t, headTurn, !waiting && mimic.Now == Mimic.State.You && !owner.ghost && !owner.hidden);
+        bells.Step(dt, t, mimic.head, mimic.hands, !waiting && !menu.Open && !menu.Choosing && !mimic.stare.On && !mimic.Hunted && !escape.Ends, menu.Open);
+        nest.Step(dt, t, mimic.head, !waiting && !mimic.stare.On && !mimic.Hunted && !escape.Ends);
         escape.Step(dt, t, mimic.head, !waiting, menu.Open || menu.Choosing);
         menu.Step(loco, arms.Left(hands), handTurns, triggers, dt);
         arms.Step(dt, t, loco.Head, loco.turn * headTurn * G.Forward);
         burst.Step(dt, t, loco.Head, loco.turn * headTurn * G.Forward);
         playground.Step(dt, t, loco.Head);
-        playground.faces.Step(dt, loco.Head, (mimic.stare.On || mimic.Hunted) && !escape.Ending); // the clown has to keep its mouth where it is
-        Mood.Gray = Mathf.Max(mimic.stare.Gray, escape.Ending ? 0.35f + 0.65f * escape.Broken : escape.Broken); Mood.Dread = mimic.Hunt; mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
+        playground.faces.Step(dt, loco.Head, (mimic.stare.On || mimic.Hunted) && !escape.Ends); // the clown has to keep its mouth where it is
+        Mood.Gray = Mathf.Max(mimic.stare.Gray, escape.Ends ? 0.35f + 0.65f * escape.Broken : escape.Broken); Mood.Dread = mimic.Hunt; mood.Step(t, loco.Head, loco.turn * headTurn * G.Forward);
         feel.Step(dt, t, loco.Head, online);
         if (!waiting) camcorder.Step(dt, menu.Open, Sounds.Every(t, dt, 38, 33.1f) && Sun.Lamps(Sun.Now) > 0.5f, Mathf.Max(mimic.Hunt, 0.8f * escape.Broken));
         Sounds.quiet = false; // the loading screen is not part of this
@@ -146,10 +154,21 @@ public class Game : MonoBehaviour
         }
         else if (what == Net.Bring && mimic.Now != Mimic.State.Dead)
         {
-            Vector3 head = new Vector3(Mathf.Clamp(v.x, -Locomotion.Edge, Locomotion.Edge), Mathf.Clamp(v.y, Locomotion.HeadRadius, Owner.Ceiling), Mathf.Clamp(v.z, -Locomotion.Edge, Locomotion.Edge));
+            Vector3 head = Tunnels.Keep(new Vector3(v.x, Mathf.Clamp(v.y, Locomotion.HeadRadius, Owner.Ceiling), v.z)); if (Tunnels.In(head)) tunnels.Ready(head);
             loco.Teleport(head - loco.turn * loco.headLocal); Sounds.Play("jump", null, 0.7f, 0.7f); Buzz.Both(0.6f, 0.15f);
         }
         else if (what is Net.Kick or Net.Ban) { Sounds.Play("bang", null, 0.7f, 0.8f); Buzz.Both(0.8f, 0.3f); grasp.Tell(what == Net.Ban ? "BANNED" : "THROWN OUT", "", 6); _ = online.Leave(what == Net.Ban ? "You were banned from that server." : "You were removed."); }
+    }
+
+    // Through the mouth of the clown: everybody who got out in the same round comes out at the same place down there.
+    public void Descend(byte round)
+    {
+        Tunnels.Arrive(round); Vector3 at = Tunnels.Spot(online.net.MyNumber); tunnels.Ready(at); loco.Teleport(at); grasp.Tell("LEVEL 2", "", 4); Sounds.Play("splash", null, 0.9f, 0.7f); Buzz.Both(0.8f, 0.2f);
+    }
+    // Through the black water of a hall, back to the playground.
+    public void Rise()
+    {
+        loco.Teleport(StartSpot(online.net.MyNumber)); grasp.Shut = 1; grasp.Tell("LEVEL 1", "", 4); Sounds.Play("splash", null, 1, 0.55f); Sounds.Play("breath", null, 0.8f, 1.2f); Buzz.Both(1, 0.4f);
     }
 
     // Players start in a ring, so nobody begins inside somebody else.

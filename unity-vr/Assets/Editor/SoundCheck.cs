@@ -11,7 +11,7 @@ public static class SoundCheck
 {
     const float Dt = 1f / 72;
     static readonly Dictionary<string, (int count, float loud)> heard = new Dictionary<string, (int, float)>();
-    static readonly string[] Lasting = { "wind", "rush", "crickets", "ghost", "hum", "breath", "tape", "demon" }; // without play mode these start anew every frame, so they are not counted
+    static readonly string[] Lasting = { "wind", "rush", "crickets", "ghost", "hum", "breath", "tape", "demon", "theme", "deep", "flow", "ooze", "drown", "dread" }; // without play mode these start anew every frame, so they are not counted
     static int left, right; static float strongest, now; static readonly List<float> times = new List<float>();
     static void Say(string s) => Debug.Log("[check] " + s);
     static Vector3 V(double x, double y, double z) => new Vector3((float)x, (float)y, (float)z);

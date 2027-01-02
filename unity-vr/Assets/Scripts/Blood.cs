@@ -9,6 +9,7 @@ public class Blood : MonoBehaviour
     public Transform[] bits;                       // loose flesh
     public MeshRenderer[] puddles;                 // the pools, each with a mesh of its own
     public Vector3[] lamps;                        // the nearest one shines in everything that is wet
+    [System.NonSerialized] public System.Func<Vector3, float, bool> drinks; // something is at this place that takes the blood which comes there: how much, in square metres. See Goo.cs
 
     struct Corner { public Vector3 at, way; public Vector2 uv; public Vector4 when; }
     static readonly VertexAttributeDescriptor[] Layout = { new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3), new(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3), new(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2), new(VertexAttribute.TexCoord1, VertexAttributeFormat.Float32, 4) };
@@ -106,7 +107,7 @@ public class Blood : MonoBehaviour
     // Blood on a surface. n points out of it, size is its radius in metres, late: in how many seconds, grows: for how many seconds it spreads, along: the way it came, which makes it longer.
     public void Mark(Vector3 at, Vector3 n, float size, float late, float grows, Vector3 along = default)
     {
-        Ready(); Landed++; if (n.y > 0.5f && In(at, 0.1f)) return; // it falls into a pool
+        Ready(); Landed++; if (drinks != null && drinks(at, size * size * 0.5f)) return; if (n.y > 0.5f && In(at, 0.1f)) return; // it falls into a pool
         Vector3 v = Vector3.Cross(n, Mathf.Abs(n.y) < 0.9f ? G.Up : G.Right).normalized, flat = along - n * Vector3.Dot(along, n); v = Quaternion.AngleAxis(Any(0, 360), n) * v; float stretch = 1;
         if (flat.magnitude > 0.4f) { v = flat.normalized; stretch = 1 + Mathf.Min(1.1f, flat.magnitude * 0.16f); }
         Vector3 u = Vector3.Cross(n, v); int k = marks.Take(now + late + Stays); var when = new Vector4(now + late, grows, Any(0, 1), size);
@@ -167,7 +168,7 @@ public class Blood : MonoBehaviour
     // More blood runs into the pool that is here: so many square metres of it. False when there is none.
     public bool Feed(Vector3 at, float more)
     {
-        Ready(); Lake best = null; float near = 1e9f;
+        Ready(); if (drinks != null && drinks(at, more)) return true; Lake best = null; float near = 1e9f;
         foreach (var p in pools) if (p.Lies && Mathf.Abs(p.at.y - at.y) < 0.4f) { float d = new Vector2(at.x - p.at.x, at.z - p.at.z).magnitude; if (d < p.reach * 0.8f + 0.25f && d < near) { near = d; best = p; } }
         if (best == null) return false;
         best.area = Mathf.Min(best.area + more, Mathf.PI * Widest * Widest); best.idle = 0; return true;
@@ -175,7 +176,7 @@ public class Blood : MonoBehaviour
     // A new one. When there are too many, the one that was left alone for longest makes room.
     public void Pool(Vector3 at, float area)
     {
-        Ready(); var p = pools[0]; foreach (var q in pools) if (q.idle > p.idle) p = q;
+        Ready(); if (drinks != null && drinks(at, area)) return; var p = pools[0]; foreach (var q in pools) if (q.idle > p.idle) p = q;
         if (outwards == null) { outwards = new int[Side * Side]; var far = new float[Side * Side]; for (int i = 0; i < far.Length; i++) { outwards[i] = i; far[i] = new Vector2(i % Side - Side / 2, i / Side - Side / 2).sqrMagnitude; } System.Array.Sort(far, outwards); }
         p.Begin(at, area, Any(0, 1));
     }
@@ -192,6 +193,7 @@ public class Blood : MonoBehaviour
         foreach (var p in pools)
         {
             if (!p.Lies) { if (p.look.enabled) p.Dry(); continue; }
+            if (drinks != null && drinks(p.at, Mathf.Min(p.area, dt * 0.5f))) { p.area -= dt * 0.5f; p.idle = Mathf.Min(p.idle, 30); if (p.area < 0.01f) { p.Dry(); continue; } }
             p.Learn(); p.idle += dt; p.reach = Mathf.Lerp(p.reach, Mathf.Sqrt(p.area / Mathf.PI), 1 - Mathf.Exp(-dt * 2.5f));
             p.look.GetPropertyBlock(block); block.SetVector(PoolId, new Vector4(p.reach, p.seed, G.Smooth(40, 150, p.idle), 1 - G.Smooth(PoolStays - 25, PoolStays, p.idle))); p.look.SetPropertyBlock(block); block.Clear();
         }

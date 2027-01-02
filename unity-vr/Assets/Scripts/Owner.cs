@@ -91,7 +91,7 @@ public class Owner : MonoBehaviour
         if (!look.Open) Shader.SetGlobalFloat(LightId, 1);
         string now = !online.InServer || Rules ? "" : online.ownerWaits ? "Asking the server..." : "No power over others here";
         if (now != status) { status = now; stale = true; }
-        if ((redraw -= dt) < 0) { redraw = 1; if (page is "players" or "one" or "mimic" or "dummies" or "dummy" or "ranks" or "rank") stale = true; }
+        if ((redraw -= dt) < 0) { redraw = 1; if (page is "players" or "world" or "one" or "mimic" or "dummies" or "dummy" or "ranks" or "rank") stale = true; }
         if (stale) Draw();
         cool -= dt;
         if (hands[0] != null)
@@ -149,7 +149,7 @@ public class Owner : MonoBehaviour
         {
             Vector3 at = me + G.Turn(G.Up, loco.bodyYaw + ((n + i + 1) / 2) * 0.7f * ((n + i) % 2 == 1 ? 1 : -1)) * G.Forward * 1.4f;
             at.y = Mathf.Max(me.y, World.FloorUnder(at) + 0.6f);
-            if (Mathf.Max(Mathf.Abs(at.x), Mathf.Abs(at.z)) < Locomotion.Edge && World.Clear(at, 0.3f)) return at;
+            if (Tunnels.Fits(at, 0) && World.Clear(at, 0.3f)) return at;
         }
         return me;
     }
@@ -158,12 +158,14 @@ public class Owner : MonoBehaviour
     {
         if (!p.Read(online.net.Clock, out var s) || s.neck.p.y < -20) { said = "Not here"; return; }
         Vector3 to = s.neck.p + new Vector3(0, 0.25f, 0), spot = to;
-        for (int i = 0; i < 12; i++) { Vector3 at = to + G.Turn(G.Up, i * 0.55f) * G.Back * 1.4f; if (Mathf.Max(Mathf.Abs(at.x), Mathf.Abs(at.z)) < Locomotion.Edge && World.Clear(at, 0.3f)) { spot = at; break; } }
+        for (int i = 0; i < 12; i++) { Vector3 at = to + G.Turn(G.Up, i * 0.55f) * G.Back * 1.4f; if (Tunnels.Fits(at, 0) && World.Clear(at, 0.3f)) { spot = at; break; } }
         loco.Teleport(spot - loco.turn * loco.headLocal); Sounds.Play("jump", null, 0.6f, 0.8f); Buzz.Both(0.5f, 0.1f);
     }
 
     // ---------------------------------------------------------------- drawing
 
+    public System.Action level;                    // takes you to the other level, see Game.cs
+    [System.NonSerialized] public Goo goo;         // in the tunnels it can be called, and sent away
     byte rank;
     bool Can(string power) => Ranks.Has(online.Rank, power);
     bool May(byte what) => Ranks.May(online.Rank, what);
@@ -239,7 +241,7 @@ public class Owner : MonoBehaviour
     // You as the mimic. Also shows whether its ears work and what they have just understood, so you can try them out with a friend.
     void Myself()
     {
-        bool can = Rules && online.InServer && online.net.peers.Count > 0, taken = mimic.Now == Mimic.State.Taken, free = can && mimic.Now != Mimic.State.Dead;
+        bool can = Rules && online.InServer && online.net.peers.Count > 0, taken = mimic.Now == Mimic.State.Taken, free = can && mimic.Now != Mimic.State.Dead && !Tunnels.In(loco.Head);
         Key("BE THE MIMIC", 2, 27, 47, 17, !free ? null : () => { if (mimic.Mine) mimic.Free(); else Self(Net.Be); }, mimic.Mine, 5);
         Key("LET IT TAKE ME", 51, 27, 47, 17, !free ? null : () => Self(Net.Mimic), taken && !mimic.Mine, 5);
         Key("SCREAM", 2, 46, 47, 17, !free ? null : () => Self(Net.Yell), false, 5);
@@ -280,7 +282,7 @@ public class Owner : MonoBehaviour
 
     void Puppet()
     {
-        var d = puppet; int n = 0; bool here = !d.Gone, calm = here && !d.screams, drives = dummies.driven == d;
+        var d = puppet; int n = 0; bool here = !d.Gone, calm = here && !d.screams, drives = dummies.driven == d, up = !Tunnels.In(d.Head) && !Tunnels.In(loco.Head); // up: in the playground, the only place with monsters
         Say(d.name + (d.Doing != "" ? "  (" + d.Doing + ")" : ""), W / 2, 29, 5.5f, Cream, 0, W - 10);
         void Do(string text, Action act, bool lit = false) { Key(text, 2 + n % 3 * 32.4f, 34 + n / 3 * 14.3f, 31, 13, act, lit, 4.4f); n++; }
         void Goes(Dummies.Mode how) { dummies.driven = null; d.frozen = false; d.mode = how; Done(); }
@@ -290,11 +292,11 @@ public class Owner : MonoBehaviour
         Do("WALK AROUND", !calm ? null : () => Goes(Dummies.Mode.Walk), Is(Dummies.Mode.Walk));
         Do("DRIVE", !calm ? null : () => { dummies.driven = drives ? null : d; d.frozen = false; Done(); }, drives);
         Do("BRING HERE", !here ? null : () => { dummies.Put(d, Beside(d.index)); Done("jump"); });
-        Do("GO THERE", !here ? null : () => { Vector3 to = d.Head, spot = to; for (int i = 0; i < 12; i++) { Vector3 at = to + G.Turn(G.Up, i * 0.55f) * G.Back * 1.4f; if (Mathf.Max(Mathf.Abs(at.x), Mathf.Abs(at.z)) < Locomotion.Edge && World.Clear(at, 0.3f)) { spot = at; break; } } loco.Teleport(spot - loco.turn * loco.headLocal); Done("jump"); });
+        Do("GO THERE", !here ? null : () => { Vector3 to = d.Head, spot = to; for (int i = 0; i < 12; i++) { Vector3 at = to + G.Turn(G.Up, i * 0.55f) * G.Back * 1.4f; if (Tunnels.Fits(at, 0) && World.Clear(at, 0.3f)) { spot = at; break; } } loco.Teleport(spot - loco.turn * loco.headLocal); Done("jump"); });
         Do("TALK", !calm || d.frozen ? null : () => dummies.Speak(d));
-        Do(d.mimic ? "NO MIMIC NOW" : "MAKE MIMIC", !calm ? null : () => { dummies.Take(d, !d.mimic); Buzz.Both(0.6f, 0.2f); }, d.mimic);
-        Do("SCREAM", !calm ? null : () => said = dummies.Scream(d) ? "" : "Something else screams already", d.screams);
-        Do("MONSTER", !here ? null : () => said = dummies.Monster(d) ?? "");
+        Do(d.mimic ? "NO MIMIC NOW" : "MAKE MIMIC", !calm || !up ? null : () => { dummies.Take(d, !d.mimic); Buzz.Both(0.6f, 0.2f); }, d.mimic);
+        Do("SCREAM", !calm || !up ? null : () => said = dummies.Scream(d) ? "" : "Something else screams already", d.screams);
+        Do("MONSTER", !here || !up ? null : () => said = dummies.Monster(d) ?? "");
         Do(d.frozen ? "UNFREEZE" : "FREEZE", !calm ? null : () => { d.frozen = !d.frozen; if (d.frozen && drives) dummies.driven = null; Done(d.frozen ? "lampoff" : "lampon"); }, d.frozen);
         Do("REMOVE", () => { dummies.Remove(d); page = "dummies"; Done("close"); });
         Key("BACK", 26.5f, 92, 47, 11, () => { page = "dummies"; said = ""; }, false, 4.4f);
@@ -319,14 +321,14 @@ public class Owner : MonoBehaviour
         var p = online.net.peers[chosen]; byte who = chosen; string name = Online.Short(p.name); bool cold = frozen.Contains(who), host = !online.net.Hosting && who == 0;
         Say(name, W / 2, 30, 6, Cream, 0, W - 10);
         byte has = online.net.RankOf(who); if (has > 0) Say(Ranks.Title(has), W / 2, 35.5f, 3.6f, Ranks.Paint(has), 0, W - 10);
-        bool can = Rules && Below(who); int n = 0;
+        bool can = Rules && Below(who), up = can && !(p.Read(online.net.Clock, out var at) && Tunnels.In(at.neck.p)); int n = 0;
         void Do(string text, byte what, Action act, bool lit = false) { if (what != 0 && !May(what)) return; Key(text, n % 2 == 0 ? 2 : 51, 39 + n / 2 * 13.4f, 47, 12.2f, act, lit, 5); n++; }
         Do("GO TO", 0, () => GoTo(p));
         Do("BRING", Net.Bring, !can ? null : () => Order(Net.Bring, who, Beside(0)));
         Do(cold ? "UNFREEZE" : "FREEZE", Net.Freeze, !can ? null : () => { if (cold) frozen.Remove(who); else frozen.Add(who); Order(Net.Freeze, who, new Vector3(cold ? 0 : 1, 0, 0)); }, cold);
-        Do("MIMIC", Net.Mimic, !can ? null : () => Order(Net.Mimic, who, Vector3.zero));
-        Do("MONSTER", Net.Monster, !can ? null : () => Order(Net.Monster, who, Vector3.zero));
-        Do("SCREAM", Net.Yell, !can ? null : () => Order(Net.Yell, who, Vector3.zero));
+        Do("MIMIC", Net.Mimic, !up ? null : () => Order(Net.Mimic, who, Vector3.zero));
+        Do("MONSTER", Net.Monster, !up ? null : () => Order(Net.Monster, who, Vector3.zero));
+        Do("SCREAM", Net.Yell, !up ? null : () => Order(Net.Yell, who, Vector3.zero));
         // the host carries the server, so it cannot be thrown out of it. Asks once more, so a slip of the hand throws nobody out
         void Out(string text, byte what)
         {
@@ -377,8 +379,12 @@ public class Owner : MonoBehaviour
         Key("DAY", 2, 27, 47, 17, !can ? null : () => Time(360), Sun.Fixed == 360, 5);
         Key("NIGHT", 51, 27, 47, 17, !can ? null : () => Time(0), Sun.Fixed == 0, 5);
         Key("NORMAL TIME", 2, 46, 47, 17, !can ? null : () => Time(-1), Sun.Fixed == null, 5);
+        bool below = Tunnels.In(loco.Head);
+        if (online.isOwner && level != null) Key(below ? "LEVEL 1" : "LEVEL 2", below ? 2 : 26.5f, 84, 47, 15, mimic.Now != Mimic.State.You ? null : () => level(), false, 5);
+        if (online.isOwner && below && goo != null) Key("GOO", 51, 84, 47, 15, !can || goo.Holds ? null : () => { if (online.InServer) Order(Net.Pour, Net.All, loco.Head); else { goo.Call(loco.Head); Sounds.Play("notice", null, 0.4f, 0.7f); Buzz.Both(0.4f, 0.1f); } }, goo.There, 5);
         if (!May(Net.Mimic)) return;
-        Key("MIMIC SOMEBODY", 51, 46, 47, 17, !some ? null : () => Order(Net.Mimic, low[UnityEngine.Random.Range(0, low.Count)], Vector3.zero), false, 5);
+        var above = low.Where(k => !(online.net.peers[k].Read(online.net.Clock, out var at) && Tunnels.In(at.neck.p))).ToList();
+        Key("MIMIC SOMEBODY", 51, 46, 47, 17, !some || above.Count == 0 ? null : () => Order(Net.Mimic, above[UnityEngine.Random.Range(0, above.Count)], Vector3.zero), false, 5);
         Key("BRING ALL", 2, 65, 47, 17, !some ? null : () => { int n = 0; foreach (byte who in low) Order(Net.Bring, who, Beside(n++)); }, false, 5);
         Key(allFrozen ? "UNFREEZE ALL" : "FREEZE ALL", 51, 65, 47, 17, !some ? null : () =>
         {

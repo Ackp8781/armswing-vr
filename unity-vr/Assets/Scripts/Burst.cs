@@ -221,7 +221,7 @@ public class Burst : MonoBehaviour
         legs.grown = G.Smooth(8.1f, 10.5f, now); legs.hold = now > Sinks; legs.sink = Mathf.Clamp01((now - Sinks) / (Gone - 0.1f - Sinks));
         legs.Step(dt, transform.rotation, transform.position.y, now > Stands && now < Sinks ? G.U(eye) : null);
         Vector3 u = G.U(lamp); block.Clear(); block.SetVector(OverId, new Vector4(u.x, u.y, u.z, Mood.LampPower(t))); block.SetFloat(BloodId, Track(14)); monster.SetPropertyBlock(block); legs.skin.SetPropertyBlock(block);
-        block.Clear(); block.SetFloat(GlowId, 1.4f * Track(15)); rings.SetPropertyBlock(block);
+        block.Clear(); block.SetFloat(GlowId, 0); block.SetColor("_Color", Monster.Dim); rings.SetPropertyBlock(block);
     }
 
     // Measures the ground, and lays the blood on it: the same flat triangles of one metre as the ground itself (Bumps.cs), so it fits without gaps.

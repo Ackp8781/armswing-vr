@@ -23,7 +23,7 @@ public static class EscapeCheck
             T Copy<T>(T o, Transform p = null) where T : UnityEngine.Object => first ? o : UnityEngine.Object.Instantiate(o, p);
             grasp = Copy(g.grasp, g.grasp.transform.parent); bells = Copy(g.bells); escape = Copy(g.escape); ape = Copy(g.playerApe); var others = new Others(g.otherApe); if (!first) { bells.beast = UnityEngine.Object.Instantiate(g.bells.beast); ape.gameObject.SetActive(false); }
             mimic = new Mimic(net, new Talk(() => null), loco, ape, others, Copy(g.burst), grasp, seed); mimic.firstWait = 1e9f; mimic.untilNextForCheck = 1e9f;
-            loco.headLocal = new Vector3(0, 1.3f, 0); bells.Begin(net, loco, mimic, others, grasp, seed); escape.Begin(net, loco, mimic, null, bells, grasp, ape, seed); escape.Died += () => died++;
+            loco.headLocal = new Vector3(0, 1.3f, 0); bells.Begin(net, loco, mimic, others, grasp, seed); escape.Begin(net, loco, mimic, null, bells, grasp, ape, seed); escape.Died += () => died++; escape.Below += _ => loco.Teleport(Game.StartSpot(net.MyNumber)); // the tunnels have a check of their own
         }
         public void Step(float t)
         {

@@ -17,7 +17,7 @@ public static class Ranks
     // What a rank can order from the host, see Net.Obey.
     public static bool May(byte rank, byte what) => rank switch
     {
-        Owner => true,
+        Owner => true, // and only the owner can call the goo of the tunnels, Net.Pour
         Admin => what is Net.Bring or Net.Freeze or Net.Mimic or Net.Monster or Net.Yell or Net.Be or Net.Kick or Net.Ban or Net.Hour,
         Moderator => what is Net.Bring or Net.Freeze or Net.Kick,
         Creator => what is Net.Hour,

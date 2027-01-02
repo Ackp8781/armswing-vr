@@ -76,6 +76,52 @@ public static class BellCheck
         guest.net.Close(); me.net.Close(); Say("sense check done");
     }
 
+    // Does it catch somebody who keeps moving, and does it ever fly? PICS: also takes pictures for a video.
+    public static void RunChase()
+    {
+        EditorSceneManager.OpenScene(SceneMaker.ScenePath); Physics.SyncTransforms(); var game = UnityEngine.Object.FindAnyObjectByType<Game>(); game.GetComponent<Sounds>().Learn(); game.updateLabel.text = "";
+        var me = new Player(game, true, 3); var bells = me.bells; float t = 0; int died = 0; bells.Died += () => died++; var r = new System.Random(11); int floats = 0, air = 0, frames = 0; float head = 0; int heads = 0, lands = 0; Sounds.Heard += (n, a, l) => { if (n == "land") lands++; };
+        Vector3 Floor(Vector3 p) { p.y = World.FloorUnder(p + V(0, 2, 0)); return p; } bool Free(Vector3 p) => Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.z)) < 57 && World.FloorUnder(p + V(0, 2, 0)) < 0.35f && World.Clear(Floor(p) + V(0, 1, 0), 0.5f);
+        void Step() { me.Step(t); t += Dt; if (!bells.Out) return; frames++; if (bells.Air) air++; else if (!Physics.CheckSphere(G.U(bells.Mid), 1.06f, 1)) floats++; if (bells.Aware && !bells.Air) { head += Vector3.Dot(G.U(bells.beast.head.position) - bells.Mid, bells.Way * G.Back); heads++; } }
+        // from: where it stands. path: where the feet of the player are after so many seconds
+        float Chase(Vector3 from, float tall, Func<float, Vector3> path, float most, out float gap)
+        {
+            bells.Hush(); me.mimic.Free(); me.loco.headLocal = V(0, tall, 0); me.loco.Teleport(path(0)); for (int i = 0; i < 17 * 8; i++) { t += 0.125f; bells.Step(0.125f, t, me.view, me.hands, true, false); } bells.Hush();
+            Vector3 to = path(0) - from; bells.Emerge(from, Mathf.Atan2(to.x, to.z), 0.02f, 99); for (int i = 0; i < 60; i++) Step(); int before = died; gap = 0;
+            for (float s = 0; s < most; s += Dt) { me.loco.Teleport(path(s)); Step(); if (died > before) { Vector3 h = me.loco.Head; gap = Vector3.Distance(G.U(bells.beast.head.position), h); return s; } } return -1;
+        }
+        void Many(string name, float tall, Func<Vector3, Vector3, float, Vector3> how, float need, float start)
+        {
+            int got = 0, all = 0; float sum = 0, longest = 0, gaps = 0, widest = 0; float[] off = { floats, air, frames };
+            for (int i = 0; i < 4000 && all < 12; i++)
+            {
+                Vector3 p = Floor(V(r.NextDouble() * 90 - 45, 0, r.NextDouble() * 90 - 45)); float q = (float)r.NextDouble() * 6.283f; Vector3 d = V(Mathf.Sin(q), 0, Mathf.Cos(q)), from = Floor(p - d * start); bool ok = Free(from) && !World.Sweep(from + V(0, 1, 0), p + V(0, 1, 0), 0.2f, out _); for (float s = 0; ok && s < need; s += 0.1f) { Vector3 w = how(p, d, s); ok = Free(w); } if (!ok) continue;
+                all++; float took = Chase(from, tall, s => { Vector3 w = how(p, d, Mathf.Min(s, need)); float y = w.y; w = Floor(w); w.y += y - p.y; return w; }, need, out float gap); if (took >= 0) { got++; sum += took; longest = Mathf.Max(longest, took); gaps += gap; widest = Mathf.Max(widest, gap); }
+            }
+            Say($"{name}: caught {got} of {all}, after {sum / Mathf.Max(1, got):F1} s, at most {longest:F1}; its head then {gaps / Mathf.Max(1, got):F1} m from yours, at most {widest:F1}; in the air {100 * (air - off[1]) / Mathf.Max(1, frames - off[2]):F0}%, floated in {floats - off[0]} frames (want 0)");
+        }
+        foreach (float tall in new[] { 1.6f, 0.9f })
+        {
+            Many($"head {tall} m up, runs straight away at 4 m/s", tall, (p, d, s) => p + d * 4 * s, 4, 6); Many($"head {tall} m up, runs straight away at 6 m/s", tall, (p, d, s) => p + d * 6 * s, 5, 5);
+            Many($"head {tall} m up, in circles at 5 m/s", tall, (p, d, s) => p + V(Mathf.Cos(s * 2) - 1, 0, Mathf.Sin(s * 2)) * 2.5f, 8, 7); Many($"head {tall} m up, zigzag at 5 m/s", tall, (p, d, s) => p + d * 3.2f * s + Vector3.Cross(d, Vector3.up) * (Mathf.Abs(Mathf.Repeat(s, 1.2f) - 0.6f) - 0.6f) * 6, 5, 6);
+            Many($"head {tall} m up, hops at 4 m/s, 1.2 m high", tall, (p, d, s) => p + d * 4 * s + V(0, 1.2f * Mathf.Sin(Mathf.PI * Mathf.Repeat(s, 1)), 0), 5, 6);
+        }
+        Say($"its head is {head / heads:F2} m in front of its hips");
+        // up on something high: it comes up, and then the player jumps down and runs
+        int down = 0, tries = 0; float over = 0; var notes = new List<string>(); floats = air = frames = 0; lands = 0;
+        for (int i = 0; i < 60000 && tries < 10; i++)
+        {
+            Vector3 p = V(r.NextDouble() * 90 - 45, 8, r.NextDouble() * 90 - 45); p.y = World.FloorUnder(p); if (p.y < 1.8f || p.y > 5 || !World.Clear(p + V(0, 1, 0), 0.4f)) continue; float q = (float)r.NextDouble() * 6.283f; Vector3 d = V(Mathf.Sin(q), 0, Mathf.Cos(q)); if (Enumerable.Range(4, 10).Any(k => !Free(p + d * k) ) || World.Sweep(p + V(0, 1, 0), p + d * 4 + V(0, 1, 0), 0.25f, out _)) continue;
+            tries++; bells.Hush(); me.mimic.Free(); me.loco.headLocal = V(0, 1.2, 0); me.loco.Teleport(p); for (int k = 0; k < 17 * 8; k++) { t += 0.125f; bells.Step(0.125f, t, me.view, me.hands, true, false); } bells.Hush(); Vector3 from = Floor(p + d * 9); bells.Emerge(from, Mathf.Atan2(-d.x, -d.z), 0.02f, 99); int before = died; float e = t + 25;
+            while (t < e && died == before && !(bells.Out && bells.Mid.y > p.y - 0.9f && Vector3.Distance(bells.Mid, p) < 5)) { me.loco.Teleport(p); if (bells.Out && !bells.Knows) bells.Noise(p, 500); Step(); } bool came = died == before && t < e; float high = bells.Mid.y, jumped = t, at = p.y, fast = 0; Vector3 w = p; int f0 = floats, a0 = air;
+            // you are down there already, and run on
+            me.grasp.gameObject.SetActive(false); w = Floor(p + d * 6); float top = bells.Mid.y, lowest = top, ground = -1, sink = 0; Vector3 last = bells.Mid;
+            while (came && t < jumped + 7 && died == before) { float s = t - jumped; Vector3 n = Floor(p + d * Mathf.Min(13, 6 + 3 * s)); me.loco.Teleport(n); if (!bells.Knows) bells.Noise(n, 500); Step(); sink = Mathf.Max(sink, Mathf.Abs(bells.Mid.y - last.y) / Dt); if (!bells.Air) { lowest = Mathf.Min(lowest, bells.Mid.y); } last = bells.Mid; if (ground < 0 && bells.Mid.y < World.FloorUnder(n + V(0, 0.5, 0)) + 0.9f) ground = t - jumped; }
+            if (came && died > before) down++; notes.Add(came ? $"{p.y:F1} m: {(died > before ? $"caught {t - jumped:F1} s after you were down, it was down after {ground:F1} s, {sink:F1} m/s up or down at most" : $"not caught, {Vector3.Distance(bells.Mid, me.loco.Head):F1} m away at {bells.Mid}")}, floated {floats - f0}, fell {(air - a0) * Dt:F1} s" : died > before ? $"{p.y:F1} m: caught up there" : $"{p.y:F1} m: NEVER CAME UP, at {bells.Mid}");
+        }
+        Say($"jumped down from something high, {tries} times: {string.Join("; ", notes)}"); Say($"floated in {floats} of {frames} frames (want 0), landed {lands} times"); Say("chase check done");
+    }
+
     public static void Run()
     {
         EditorSceneManager.OpenScene(SceneMaker.ScenePath); Physics.SyncTransforms();
